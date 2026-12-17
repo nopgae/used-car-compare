@@ -1,6 +1,7 @@
 import { Suspense } from "react";
+import clusterFile from "../../data/clusters.json";
 import metrics from "../../data/metrics.json";
-import { won } from "../../lib/format";
+import { km, won } from "../../lib/format";
 import { EstimateView } from "./EstimateView";
 
 const pctText = (v: number) => `${Math.round(v * 100)}%`;
@@ -80,6 +81,35 @@ export default function EstimatePage() {
         <p className="summary">
           최저입찰가를 변수로 넣은 식은 기간에 따라 오르내림이 커서 쓰지 않고, 하한 규칙만 씁니다.
           가격대별 오차 중앙값(4개 기간 합산, 그 회차 하한 / 첫 회차 하한): {m.byPrice.map((b) => `${b.label} ${pctText(b.floor)} / ${pctText(b.floorFirst)}`).join(" · ")}.
+        </p>
+      </section>
+
+      <section className="method">
+        <h2>비슷한 차 묶기 (k-평균 군집)</h2>
+        <p>
+          공고 시점에 아는 특징(차령, 주행거리, 추정 시세, 차종)으로 차 {clusterFile.n.toLocaleString()}대를 묶었습니다.
+          단위가 다른 숫자는 평균 0·표준편차 1로 맞추고, 차종은 0/1로 넣었습니다. 묶음 수(k)는 실루엣 점수가 가장 높은 값을 골랐습니다.
+          실루엣 점수는 &ldquo;자기 묶음 안에서는 가깝고 다른 묶음과는 먼가&rdquo;를 −1~1로 나타냅니다(1에 가까울수록 또렷하게 갈림).
+        </p>
+        <p className="summary">k별 실루엣 점수: {clusterFile.silhouetteByK.map((s) => `k=${s.k} ${s.silhouette.toFixed(2)}`).join(" · ")} → k={clusterFile.k}</p>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>묶음</th><th className="num">대수</th><th className="num">차령</th><th className="num">주행거리</th><th className="num">추정 시세</th><th>차종</th><th>많은 모델 계열</th><th className="num">첫 회차 낙찰</th><th className="num">낙찰가÷추정 시세</th><th className="num">낙찰가÷첫 최저입찰가</th></tr></thead>
+            <tbody>
+              {clusterFile.clusters.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.id + 1}</td><td className="num">{c.n.toLocaleString()}</td><td className="num">{c.age!.toFixed(1)}년</td><td className="num">{km(c.km)}</td>
+                  <td className="num">{won(c.estimate)}</td><td>{c.categories.map((x) => `${x.name} ${pctText(x.share!)}`).join(", ")}</td>
+                  <td>{c.groups.map((x) => x.name).join(", ")}</td><td className="num">{pctText(c.soldAtFirstRate!)}</td>
+                  <td className="num">{c.priceToEstimate}배</td><td className="num">{c.priceToFirstMinBid}배</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="summary">
+          차령·주행거리·추정 시세는 중앙값입니다. 실루엣 점수가 낮아(0에 가까움) 차들이 또렷한 덩어리로 나뉘지는 않습니다.
+          묶음마다 여러 차종이 섞여 있고 첫 회차 낙찰 비율도 비슷하므로, 묶음은 대략적인 요약으로만 쓰고 실제 비교는 같은 모델 계열의 가까운 사례로 합니다.
         </p>
       </section>
     </>

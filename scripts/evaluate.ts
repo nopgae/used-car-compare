@@ -13,7 +13,7 @@ const WINDOWS = 4, MONTHS = 6;
 const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
 const [rows] = await db.query<mysql.RowDataPacket[]>(
   // first_mb·first_at: 그 물건이 처음 실제로 열린 회차(낙찰·유찰·수의계약가능, lib/timing.ts와 같은 정의)의 최저입찰가·개찰일
-  `SELECT model_group g, price_won p, year y, mileage_km km, opened_at t, min_bid_won mb, f.first_mb fmb, f.first_at fat FROM bids
+  `SELECT model_group g, property_type pt, price_won p, year y, mileage_km km, opened_at t, min_bid_won mb, f.first_mb fmb, f.first_at fat FROM bids
    LEFT JOIN (SELECT cltr_mng_no, min_bid_won first_mb, opened_at first_at FROM (
      SELECT cltr_mng_no, min_bid_won, opened_at, ROW_NUMBER() OVER (PARTITION BY cltr_mng_no ORDER BY opened_at, pbct_cdtn_no) rn
      FROM bids WHERE status_cd IN ('0010', '0011', '0009')) x WHERE rn = 1) f USING (cltr_mng_no)
@@ -25,9 +25,9 @@ const [roundRows] = await db.query<mysql.RowDataPacket[]>(
 );
 await db.end();
 
-type Row = { g: string; firstMinBid: number | null; firstAt: Date | null; sale: Sale };
+type Row = { g: string; pt: string; firstMinBid: number | null; firstAt: Date | null; sale: Sale };
 const all: Row[] = rows.map((r) => ({
-  g: r.g, firstMinBid: r.fmb === null ? null : Number(r.fmb), firstAt: r.fat === null ? null : new Date(`${r.fat}Z`),
+  g: r.g, pt: r.pt, firstMinBid: r.fmb === null ? null : Number(r.fmb), firstAt: r.fat === null ? null : new Date(`${r.fat}Z`),
   sale: { price: Number(r.p), year: r.y, km: r.km, soldAt: new Date(`${r.t}Z`), minBid: r.mb === null ? null : Number(r.mb) },
 }));
 const last = new Date(Math.max(...all.map((r) => r.sale.soldAt.getTime())));
@@ -36,7 +36,7 @@ const monthsBefore = (n: number) => { const d = new Date(last); d.setUTCMonth(d.
 // 한 테스트 건의 결과. floor(기본 모델+그 회차 최저입찰가 하한)·floorFirst(첫 회차 최저입찰가 하한)·mb(최저입찰가를 변수로 넣은 변형)는
 // 그 회차와 첫 회차 최저입찰가가 모두 있는 건에만 있다.
 type Guess = { model: number; inBand: boolean };
-type Pair = { y: number; model: number; base: number; inBand: boolean; floor?: Guess; floorFirst?: Guess; mb?: Guess };
+type Pair = { y: number; pt: string; model: number; base: number; inBand: boolean; floor?: Guess; floorFirst?: Guess; mb?: Guess };
 type Pick = (p: Pair) => number;
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
@@ -64,12 +64,12 @@ function runWindow(from: Date, to: Date) {
   const mbFits = new Map([...byGroup].map(([g, s]) => [g, fit(s.filter((x) => x.minBid), withMinBid)]));
   const pairs: Pair[] = [];
   let notCompared = 0;
-  for (const { g, firstMinBid, firstAt, sale } of test) {
+  for (const { g, pt, firstMinBid, firstAt, sale } of test) {
     const f = fits.get(g);
     const b = baseline(byGroup.get(g) ?? [], sale.year);
     if (!f || b === null) { notCompared++; continue; }
     const m = predict(f, sale.year, sale.km, sale.soldAt);
-    const pair: Pair = { y: sale.price, model: m.price, base: b, inBand: sale.price >= m.low && sale.price <= m.high };
+    const pair: Pair = { y: sale.price, pt, model: m.price, base: b, inBand: sale.price >= m.low && sale.price <= m.high };
     const guess = (q: { price: number; low: number; high: number }): Guess => ({ model: q.price, inBand: sale.price >= q.low && sale.price <= q.high });
     const mf = mbFits.get(g);
     if (mf && sale.minBid && firstMinBid) {
@@ -115,6 +115,13 @@ const segment = (ps: Pair[]) => ({
   n: withMb(ps).length, model: score(withMb(ps), (p) => p.model).medianApe,
   floor: score(withMb(ps), (p) => p.floor!.model).medianApe, floorFirst: score(withMb(ps), (p) => p.floorFirst!.model).medianApe,
 });
+
+// 재산 유형별(4개 창 합산, 전체 비교 건): bias = (예측-실제)/실제의 중앙값. +면 비싸게, -면 싸게 예측
+const props = [...new Set(pooled.map((p) => p.pt))].map((pt) => pooled.filter((p) => p.pt === pt)).filter((ps) => ps.length >= 50);
+const byProperty = props.map((ps) => ({
+  label: ps[0].pt, n: ps.length, medianApe: score(ps, (p) => p.model).medianApe,
+  bias: r3(median(ps.map((p) => (p.model - p.y) / p.y))), interval80Coverage: coverage(ps, (p) => p.inBand),
+})).sort((a, b) => b.n - a.n);
 
 // ── 회수 시점: 첫 회차에 낙찰되나(이진) ─────────────────────────────
 // 같은 6개월 창 4개. 창은 물건의 첫 회차 개찰일로 나누고, 그 전에 첫 회차가 있었던 물건으로만 학습한다(결과는 첫 회차 날 바로 정해짐).
@@ -179,6 +186,7 @@ const metrics = {
   backtest: windows.map((w) => ({ testFrom: day(w.from), testTo: day(new Date(Math.min(w.to.getTime(), last.getTime()))), train: w.train, compared: w.pairs.length, ...summarize(w.pairs) })),
   // 4개 창을 합쳐 가격대별로 나눈 오차 중앙값(최저입찰가가 공고된 건)
   byPrice: bands.map(([label, f]) => ({ label, ...segment(pooled.filter((p) => f(p.y))) })),
+  byProperty,
   firstRoundSale: firstRound(),
 };
 await mkdir("data", { recursive: true });

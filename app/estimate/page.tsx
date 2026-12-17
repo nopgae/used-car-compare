@@ -82,6 +82,10 @@ export default function EstimatePage() {
           최저입찰가를 변수로 넣은 식은 기간에 따라 오르내림이 커서 쓰지 않고, 하한 규칙만 씁니다.
           가격대별 오차 중앙값(4개 기간 합산, 그 회차 하한 / 첫 회차 하한): {m.byPrice.map((b) => `${b.label} ${pctText(b.floor)} / ${pctText(b.floorFirst)}`).join(" · ")}.
         </p>
+        <p className="summary">
+          재산 유형별(4개 기간 합산, 하한 없는 기본 모델, 오차 중앙값 · 치우침 · 80% 범위 적중): {m.byProperty.map((b) => `${b.label} ${b.n.toLocaleString()}건 ${pctText(b.medianApe)} · ${b.bias > 0 ? "+" : ""}${pctText(b.bias)} · ${pctText(b.interval80Coverage)}`).join(" / ")}.
+          치우침은 (예측−실제)÷실제의 중앙값으로, +면 비싸게, −면 싸게 예측한 것입니다. 낙찰된 건만 채점하므로 끝내 안 팔린 차는 들어 있지 않습니다.
+        </p>
       </section>
 
       <section className="method">

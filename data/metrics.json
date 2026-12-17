@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T02:11:55.362Z",
+  "generatedAt": "2026-12-17T05:02:25.367Z",
   "method": "모델 계열별 log(낙찰가) ~ 차령 + log(주행거리) + 거래시점 최소제곱, 학습 30건 이상 계열만",
   "baselineMethod": "같은 모델 계열, 연식 ±2년 낙찰가 평균(기존 car-price-estimator-demo 방식)",
   "floorMethod": "기본 모델의 예측·80% 범위를 낙찰된 그 회차의 최저입찰가 아래로 내려가지 않게 받침(채택). /live는 회차마다 따로 예측하고 그 회차 최저입찰가는 공고 때 미리 정해져 있어 정보 시점이 같다",
@@ -320,6 +320,43 @@
       "model": 0.316,
       "floor": 0.161,
       "floorFirst": 0.197
+    }
+  ],
+  "byProperty": [
+    {
+      "label": "불용품",
+      "n": 4094,
+      "medianApe": 0.25,
+      "bias": 0.03,
+      "interval80Coverage": 0.792
+    },
+    {
+      "label": "기타일반재산",
+      "n": 458,
+      "medianApe": 0.289,
+      "bias": -0.158,
+      "interval80Coverage": 0.762
+    },
+    {
+      "label": "파산자산",
+      "n": 143,
+      "medianApe": 0.218,
+      "bias": -0.109,
+      "interval80Coverage": 0.839
+    },
+    {
+      "label": "압류재산",
+      "n": 87,
+      "medianApe": 0.338,
+      "bias": 0.033,
+      "interval80Coverage": 0.69
+    },
+    {
+      "label": "공유재산",
+      "n": 56,
+      "medianApe": 0.352,
+      "bias": -0.088,
+      "interval80Coverage": 0.786
     }
   ],
   "firstRoundSale": {

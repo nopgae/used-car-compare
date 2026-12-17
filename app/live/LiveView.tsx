@@ -1,7 +1,9 @@
 "use client";
+import { useState } from "react";
 import type { Listing } from "../../lib/data";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
+import { byCar, isPersonalCar, type CarRow } from "../../lib/live";
 import { scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 
@@ -15,37 +17,56 @@ function note(l: Listing) {
   return "";
 }
 
+// 같은 물건의 뒤 회차: 최저입찰가가 얼마까지 내려가도록 이미 공고됐나
+function later(c: CarRow) {
+  if (c.rounds < 2) return "";
+  return `이후 ${c.rounds - 1}회차 공고됨, ${c.lastBidEnd?.slice(0, 10) ?? ""}까지 최저입찰가 ${won(c.lastMinBid)}로 내려감`;
+}
+
 export function LiveView() {
   const { data, error } = useLive();
+  const [personal, setPersonal] = useState(false);
   if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
   if (!data) return <p className="summary">불러오는 중…</p>;
   const s = scorecard(data.scored);
+  const cars = byCar(data.listings);
+  const shown = personal ? cars.filter(isPersonalCar) : cars;
 
   return (
     <>
       <p className="summary">
-        {data.generatedAt.slice(0, 10)} 기준 입찰 중인 차량 {data.listings.length.toLocaleString()}대. 예상 낙찰가는 물건을 처음 본 날 마감 시점 시세로 계산해 저장하고, 이후 바꾸지 않습니다. 2026-12-17부터는 예측이 그 회차 최저입찰가보다 낮으면 최저입찰가로 올립니다(낙찰가는 그 회차 최저입찰가 아래일 수 없음). 회차마다 따로 예측하고 같은 회차의 낙찰가로 채점합니다.
+        {data.generatedAt.slice(0, 10)} 기준 입찰 중인 차량 {cars.length.toLocaleString()}대(공고된 회차 {data.listings.length.toLocaleString()}건). 압류재산·파산자산은 최저입찰가를 매주 낮춘 회차들을 한꺼번에 공고하므로 차마다 가장 먼저 마감하는 회차만 보여 주고, 뒤 회차에서 최저입찰가가 얼마까지 내려가는지 비고에 적었습니다. 예상 낙찰가는 물건을 처음 본 날 마감 시점 시세로 계산해 저장하고, 이후 바꾸지 않습니다. 2026-12-17부터는 예측이 그 회차 최저입찰가보다 낮으면 최저입찰가로 올립니다(낙찰가는 그 회차 최저입찰가 아래일 수 없음). 회차마다 따로 예측하고 같은 회차의 낙찰가로 채점합니다.
       </p>
+      <div className="filters">
+        <label>차종
+          <select value={personal ? "personal" : "all"} onChange={(e) => setPersonal(e.target.value === "personal")}>
+            <option value="all">전체</option>
+            <option value="personal">승용차·SUV (특수 개조 제외)</option>
+          </select>
+        </label>
+      </div>
+      <p className="summary">{shown.length.toLocaleString()}대</p>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>입찰 마감</th><th>물건명</th><th>지역</th><th className="num">연식</th><th className="num">주행거리</th>
+              <th>입찰 마감</th><th>물건명</th><th>재산 유형</th><th>지역</th><th className="num">연식</th><th className="num">주행거리</th>
               <th className="num">최저입찰가</th><th className="num">예상 낙찰가</th><th className="num">80% 범위</th><th>비고</th>
             </tr>
           </thead>
           <tbody>
-            {data.listings.map((l) => (
+            {shown.map((l) => (
               <tr key={l.id}>
                 <td>{l.bidEnd ?? "-"}</td>
                 <td className="name">{l.name}</td>
+                <td>{l.property ?? "-"}</td>
                 <td>{l.region ?? "-"}</td>
                 <td className="num">{l.year ?? "-"}</td>
                 <td className="num">{km(l.km)}</td>
                 <td className="num">{won(l.minBid)}</td>
                 <td className="num"><strong>{won(l.predicted)}</strong></td>
                 <td className="num">{l.low !== null && l.high !== null ? `${won(l.low)}~${won(l.high)}` : "-"}</td>
-                <td className="name">{note(l)}</td>
+                <td className="name">{[note(l), later(l)].filter(Boolean).join(" · ")}</td>
               </tr>
             ))}
           </tbody>

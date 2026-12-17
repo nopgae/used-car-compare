@@ -1,0 +1,24 @@
+import type { Listing } from "./data";
+
+// 개인이 살 만한 차: 승용차·SUV이고 특수 개조(구급·순찰 등)가 아닌 것
+export const isPersonalCar = (l: Listing) => (l.category === "승용차" || l.category === "SUV") && !l.special;
+
+export type CarRow = Listing & { rounds: number; lastMinBid: number | null; lastBidEnd: string | null };
+
+// 한 물건이 여러 회차로 동시에 공고된다(압류재산은 최저입찰가를 매주 낮춘 회차를 한꺼번에 올림).
+// 물건(물건관리번호)마다 가장 먼저 마감하는 회차 한 줄로 묶고, 마지막 예정 회차의 최저입찰가를 붙인다.
+export function byCar(listings: Listing[]): CarRow[] {
+  const items = new Map<string, Listing[]>();
+  for (const l of listings) {
+    const k = l.id.split("~")[0];
+    items.set(k, [...(items.get(k) ?? []), l]);
+  }
+  const end = (l: Listing) => l.bidEnd ?? "9999";
+  return [...items.values()]
+    .map((rs) => {
+      rs.sort((a, b) => end(a).localeCompare(end(b)));
+      const last = rs[rs.length - 1];
+      return { ...rs[0], rounds: rs.length, lastMinBid: last.minBid, lastBidEnd: last.bidEnd };
+    })
+    .sort((a, b) => end(a).localeCompare(end(b)));
+}

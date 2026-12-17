@@ -6,6 +6,11 @@ on:
     - cron: "0 0 * * *"   # 09:00 KST
     - cron: "0 12 * * *"  # 21:00 KST
   workflow_dispatch:
+    inputs:
+      evaluate:
+        description: "검증 숫자(data/metrics.json·clusters.json)도 최신 데이터로 다시 계산해 main에 커밋"
+        type: boolean
+        default: false
 permissions:
   contents: write  # gh-pages·data 브랜치 push
 concurrency:
@@ -56,6 +61,15 @@ jobs:
           npm run ingest -- "$(date -d '-2 month' +%Y-%m)"
           npm run ingest:stats -- "$(date -d '-3 month' +%Y-%m)"
           npm run snapshot
+      - name: 검증 다시 계산 (수동 실행에서 고른 때만)
+        if: inputs.evaluate
+        run: |
+          npm run -s evaluate > /dev/null
+          npm run -s cluster > /dev/null
+          git add data/metrics.json data/clusters.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Recompute validation metrics and clusters on $(date +%F)"
+          git push -q origin HEAD:main
       - name: 빌드
         run: |
           npm run export

@@ -130,4 +130,4 @@ npx next dev                    # http://localhost:3000/used-car-compare/
 npx next build && scripts/deploy.sh   # 정적 빌드 후 GitHub Pages(gh-pages 브랜치) 배포
 ```
 
-매일 자동 실행은 GitHub Actions(`daily.yml`)가 맡습니다. 공공데이터포털 인증키는 저장소 Secrets의 `DATA_GO_KR_KEY`에 둡니다. 로컬에서 최신 DB로 작업하려면 `git fetch origin data && git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'`로 되살리세요. `scripts/daily.sh`(맥 launchd용)는 로컬 DB로 배포하므로 Actions와 함께 쓰지 마세요.
+매일 자동 실행은 GitHub Actions(`daily.yml`)가 맡습니다. 공공데이터포털 인증키는 저장소 Secrets의 `DATA_GO_KR_KEY`에 둡니다. 화면·문서의 검증 숫자(`data/metrics.json`, `data/clusters.json`)는 매일 바뀌지 않고, Actions 탭에서 daily를 수동 실행하며 `evaluate`를 켰을 때만 최신 데이터로 다시 계산해 커밋합니다(README·docs의 숫자는 그때 손으로 맞춥니다). 로컬에서 최신 DB로 작업하려면 `git fetch origin data && git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'`로 되살리세요. `scripts/daily.sh`(맥 launchd용)는 로컬 DB로 배포하므로 Actions와 함께 쓰지 마세요.

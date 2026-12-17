@@ -6,7 +6,7 @@ import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promi
 import type { LiveFile } from "../lib/data.ts";
 import { byCar, isPersonalCar, photoUrl } from "../lib/live.ts";
 
-const CACHE = "photos-cache", OUT = "public/photos", MAX_NEW = Number(process.env.PHOTOS_MAX ?? 150), WIDTH = 640, PARALLEL = 4;
+const CACHE = "photos-cache", OUT = "public/photos", MAX_NEW = Number(process.env.PHOTOS_MAX ?? 150), WIDTH = 640, PARALLEL = 2;
 const live: LiveFile = JSON.parse(await readFile("public/data/live.json", "utf8"));
 const keyOf = (id: string) => id.split("~")[0].replace(/[^\w-]/g, "_");
 await mkdir(CACHE, { recursive: true });
@@ -26,11 +26,17 @@ let ok = 0, failed = 0;
 async function fetchOne(c: (typeof todo)[number]) {
   const key = keyOf(c.id);
   try {
-    const res = await fetch(photoUrl(c.img!, 1), { signal: AbortSignal.timeout(60_000) });
-    const buf = Buffer.from(await res.arrayBuffer());
-    // 이미지 변환기에 넘기기 전에 JPEG·PNG인지 확인한다
-    const ext = buf[0] === 0xff && buf[1] === 0xd8 ? "jpg" : buf.subarray(0, 4).toString("hex") === "89504e47" ? "png" : null;
-    if (!res.ok || !ext) throw new Error(`HTTP ${res.status}, 이미지 아님`);
+    // 몰아서 받으면 온비드가 가끔 이미지 대신 다른 응답을 준다(12/17 첫 실행 150장 중 24장) → 쉬었다가 다시 받는다
+    let buf = Buffer.alloc(0), ext: "jpg" | "png" | null = null, status = 0;
+    for (let attempt = 1; attempt <= 3 && !ext; attempt++) {
+      if (attempt > 1) await new Promise((r) => setTimeout(r, 3000 * attempt));
+      const res = await fetch(photoUrl(c.img!, 1), { signal: AbortSignal.timeout(60_000) });
+      status = res.status;
+      buf = Buffer.from(await res.arrayBuffer());
+      // 이미지 변환기에 넘기기 전에 JPEG·PNG인지 확인한다
+      ext = !res.ok ? null : buf[0] === 0xff && buf[1] === 0xd8 ? "jpg" : buf.subarray(0, 4).toString("hex") === "89504e47" ? "png" : null;
+    }
+    if (!ext) throw new Error(`HTTP ${status}, 이미지 아님(앞 16바이트 ${buf.subarray(0, 16).toString("hex")})`);
     const tmp = `${CACHE}/${key}.src.${ext}`;
     await writeFile(tmp, buf);
     resize(tmp, `${CACHE}/${key}.jpg`);

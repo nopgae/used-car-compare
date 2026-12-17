@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Listing } from "./data";
-import { byCar, isPersonalCar } from "./live";
+import { byCar, isPersonalCar, photoUrl } from "./live";
 
 const l = (id: string, bidEnd: string | null, minBid: number, extra: Partial<Listing> = {}): Listing => ({
   id, name: "", category: "승용차", group: null, special: false, year: null, km: null, region: null, org: null, property: null,
@@ -15,4 +15,9 @@ test("byCar groups rounds of one item and keeps the earliest closing one", () =>
 test("isPersonalCar keeps passenger cars and SUVs, not special or trucks", () => {
   expect([l("a", null, 1), l("b", null, 1, { category: "SUV" }), l("c", null, 1, { special: true }), l("d", null, 1, { category: "화물차" })].map(isPersonalCar))
     .toEqual([true, true, false, false]);
+});
+
+test("photoUrl turns a thumbnail into the nth original photo", () => {
+  const t = "https://www.onbid.co.kr/x/dnldFile.do?atchFileLstNo=1&atchSn=1&hashCrpsNo=AB&downloadImageKind=THNL_NM";
+  expect(photoUrl(t, 3)).toBe("https://www.onbid.co.kr/x/dnldFile.do?atchFileLstNo=1&atchSn=3&hashCrpsNo=AB");
 });

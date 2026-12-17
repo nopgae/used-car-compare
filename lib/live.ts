@@ -22,3 +22,7 @@ export function byCar(listings: Listing[]): CarRow[] {
     })
     .sort((a, b) => end(a).localeCompare(end(b)));
 }
+
+// 온비드 썸네일 주소 → 같은 공고의 n번째 원본 사진(4000×3000 안팎, 장당 수 MB). 원본은 크기 옵션이 없다.
+export const photoUrl = (thumb: string, n: number) =>
+  thumb.replace(/&downloadImageKind=THNL_NM$/, "").replace(/([?&]atchSn=)\d+/, `$1${n}`);

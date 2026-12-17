@@ -1,9 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Listing } from "../../lib/data";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { byCar, isPersonalCar, type CarRow } from "../../lib/live";
+import { byCar, isPersonalCar, photoUrl, type CarRow } from "../../lib/live";
 import { scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 
@@ -26,6 +26,8 @@ function later(c: CarRow) {
 export function LiveView() {
   const { data, error } = useLive();
   const [personal, setPersonal] = useState(true);
+  const [photos, setPhotos] = useState<{ title: string; thumb: string } | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
   if (!data) return <p className="summary">불러오는 중…</p>;
   const s = scorecard(data.scored);
@@ -59,7 +61,12 @@ export function LiveView() {
           const notes = [note(l), later(l)].filter(Boolean);
           return (
             <article className="card" key={l.id}>
-              {l.img ? <img src={l.img} alt={`${title} 사진`} loading="lazy" /> : <div className="noimg">사진 없음</div>}
+              {l.img ? (
+                <button className="photo" aria-label={`${title} 원본 사진 크게 보기`} onClick={() => { setPhotos({ title, thumb: l.img! }); dialog.current?.showModal(); }}>
+                  <img src={l.img} alt={`${title} 사진`} loading="lazy" />
+                  <span>크게 보기</span>
+                </button>
+              ) : <div className="noimg">사진 없음</div>}
               <div className="card-body">
                 <h3>{title}</h3>
                 <p className="sub">{l.name}</p>
@@ -76,6 +83,23 @@ export function LiveView() {
           );
         })}
       </div>
+
+      <dialog ref={dialog} className="lightbox" onClose={() => setPhotos(null)} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
+        {photos && (
+          <>
+            <div className="lightbox-bar">
+              <strong>{photos.title}</strong>
+              <span>온비드 원본 사진(장당 수 MB라 조금 걸립니다)</span>
+              <button className="secondary" onClick={() => dialog.current?.close()}>닫기</button>
+            </div>
+            {/* 사진 장수를 API가 알려 주지 않아 1~6번을 불러 보고 없는 것은 숨긴다 */}
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <img key={n} src={photoUrl(photos.thumb, n)} alt={`${photos.title} 사진 ${n}`} loading="lazy"
+                onError={(e) => { e.currentTarget.style.display = "none"; }} />
+            ))}
+          </>
+        )}
+      </dialog>
 
       <section className="method">
         <h2>예측 성적표 (마감 전 예측 vs 실제 낙찰가)</h2>

@@ -5,6 +5,8 @@ next-env.d.ts
 *.tsbuildinfo
 AGENTS.md
 public/data/
+public/photos/
+photos-cache/
 out/
 logs/
 CLAUDE.md

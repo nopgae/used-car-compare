@@ -37,7 +37,7 @@ export function LiveView() {
   return (
     <>
       <p className="summary">
-        {data.generatedAt.slice(0, 10)} 기준 입찰 중인 차량 {cars.length.toLocaleString()}대. 사진은 온비드 공고 썸네일입니다.
+        {data.generatedAt.slice(0, 10)} 기준 입찰 중인 차량 {cars.length.toLocaleString()}대. 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다.
       </p>
       <details className="summary">
         <summary>예상 낙찰가는 어떻게 정하나</summary>
@@ -63,7 +63,7 @@ export function LiveView() {
             <article className="card" key={l.id}>
               {l.img ? (
                 <button className="photo" aria-label={`${title} 원본 사진 크게 보기`} onClick={() => { setPhotos({ title, thumb: l.img! }); dialog.current?.showModal(); }}>
-                  <img src={l.img} alt={`${title} 사진`} loading="lazy" />
+                  <img src={l.photo ? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/${l.photo}` : l.img} alt={`${title} 사진`} loading="lazy" />
                   <span>크게 보기</span>
                 </button>
               ) : <div className="noimg">사진 없음</div>}

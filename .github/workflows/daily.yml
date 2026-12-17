@@ -42,7 +42,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: sudo apt-get install -y -qq zsh >/dev/null  # deploy.sh·save-db.sh가 zsh 스크립트
+      - run: sudo apt-get install -y -qq zsh imagemagick >/dev/null  # deploy.sh·save-db.sh가 zsh, 사진 줄이기에 ImageMagick
       - name: .env 만들기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
@@ -70,10 +70,20 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Recompute validation metrics and clusters on $(date +%F)"
           git push -q origin HEAD:main
+      - uses: actions/cache/restore@v4
+        with:
+          path: photos-cache
+          key: photos-${{ github.run_id }}
+          restore-keys: photos-
       - name: 빌드
         run: |
           npm run export
+          npm run photos
           npx next build
+      - uses: actions/cache/save@v4
+        with:
+          path: photos-cache
+          key: photos-${{ github.run_id }}
       - name: DB 저장·배포  # 저장을 먼저: 배포가 실패해도 처음 본 시점 예측이 보존되고 다음 실행이 다시 배포한다
         env:
           DEPLOY_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git

@@ -4,7 +4,7 @@ import { byCar, isPersonalCar } from "./live";
 
 const l = (id: string, bidEnd: string | null, minBid: number, extra: Partial<Listing> = {}): Listing => ({
   id, name: "", category: "승용차", group: null, special: false, year: null, km: null, region: null, org: null, property: null,
-  appraisal: null, minBid, failedRounds: null, bidEnd, predicted: null, low: null, high: null, ...extra,
+  appraisal: null, minBid, failedRounds: null, bidEnd, predicted: null, low: null, high: null, img: null, ...extra,
 });
 
 test("byCar groups rounds of one item and keeps the earliest closing one", () => {

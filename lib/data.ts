@@ -24,7 +24,7 @@ export type ModelsFile = { generatedAt: string; groups: GroupModel[] };
 export type Listing = {
   id: string; name: string; category: string | null; group: string | null; special: boolean; year: number | null; km: number | null;
   region: string | null; org: string | null; property: string | null; appraisal: number | null; minBid: number | null;
-  failedRounds: number | null; bidEnd: string | null; predicted: number | null; low: number | null; high: number | null;
+  failedRounds: number | null; bidEnd: string | null; predicted: number | null; low: number | null; high: number | null; img: string | null;
 };
 
 // 예측했던 물건이 마감·낙찰된 뒤의 채점 한 줄

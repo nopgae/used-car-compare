@@ -108,10 +108,13 @@ describe("toListing", () => {
       prptDivNm: "불용품", cltrBidBgngDt: "202611060900", cltrBidEndDt: "202611121800", apslEvlAmt: 1000000,
       lowstBidPrcIndctCont: "1000000", lctnSdnm: "전북특별자치도", orgNm: "장수군청", cltrMkrNm: "현대", carVhknNm: "소형차",
       carMdlNm: "엑센트", yrmdl: "2011", drvDstc: 249430, fuelCont: "가솔린", usbdNft: 0,
+      thnlImgUrlAdr: "https://www.onbid.co.kr/op/cm/syc/filemng/filemngprcs/FileMngPrcsController/dnldFile.do?atchSn=1",
     }, 2026);
     expect(row).toMatchObject({
       model_group: "엑센트", maker: "현대", year: 2011, mileage_km: 249430, region: "전북특별자치도",
       min_bid_won: 1000000, bid_end_at: "2026-11-12 18:00:00", is_special: false,
+      img_url: "https://www.onbid.co.kr/op/cm/syc/filemng/filemngprcs/FileMngPrcsController/dnldFile.do?atchSn=1",
     });
+    expect(toListing({ cltrMngNo: "x", pbctCdtnNo: 1, thnlImgUrlAdr: "javascript:alert(1)" })?.img_url).toBeNull();
   });
 });

@@ -36,7 +36,7 @@ const modelsFile: ModelsFile = { generatedAt, groups };
 
 const [live] = await db.query<mysql.RowDataPacket[]>(
   `SELECT CONCAT(cltr_mng_no, '~', pbct_cdtn_no) id, name, category, model_group, is_special, year, mileage_km, region, org,
-          property_type, appraisal_won, min_bid_won, failed_rounds, LEFT(bid_end_at, 16) bid_end,
+          property_type, appraisal_won, min_bid_won, failed_rounds, LEFT(bid_end_at, 16) bid_end, img_url,
           predicted_won, predicted_low, predicted_high
    FROM listings WHERE bid_end_at >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) ORDER BY bid_end_at`,
 );
@@ -57,6 +57,7 @@ const liveFile: LiveFile = {
     id: l.id, name: l.name, category: l.category, group: l.model_group, special: !!l.is_special, year: l.year, km: l.mileage_km,
     region: l.region, org: l.org, property: l.property_type, appraisal: num(l.appraisal_won), minBid: num(l.min_bid_won),
     failedRounds: l.failed_rounds, bidEnd: l.bid_end, predicted: num(l.predicted_won), low: num(l.predicted_low), high: num(l.predicted_high),
+    img: l.img_url,
   })),
   scored: scored.map((s) => ({
     id: s.id, name: s.name, group: s.model_group, opened: s.opened, predicted: Number(s.predicted_won), low: Number(s.predicted_low),

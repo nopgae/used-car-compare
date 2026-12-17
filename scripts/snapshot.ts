@@ -31,7 +31,7 @@ async function fetchPage(page: number): Promise<{ total: number; items: OnbidIte
 const COLS: (keyof ListingRow)[] = [
   "cltr_mng_no", "pbct_cdtn_no", "name", "category", "car_type", "maker", "model", "model_group", "is_special", "year",
   "mileage_km", "fuel", "color", "region", "org", "property_type", "appraisal_won", "min_bid_won", "failed_rounds",
-  "bid_start_at", "bid_end_at",
+  "bid_start_at", "bid_end_at", "img_url",
 ];
 const PRED = ["predicted_won", "predicted_low", "predicted_high", "predicted_n", "predicted_at"];
 // 예측 컬럼은 UPDATE 목록에 없다 → 처음 넣은 값이 유지된다

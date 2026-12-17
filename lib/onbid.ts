@@ -186,7 +186,7 @@ export type ListingRow = {
   maker: string | null; model: string | null; model_group: string | null; is_special: boolean; year: number | null;
   mileage_km: number | null; fuel: string | null; color: string | null; region: string | null; org: string | null;
   property_type: string | null; appraisal_won: number | null; min_bid_won: number | null; failed_rounds: number | null;
-  bid_start_at: string | null; bid_end_at: string | null;
+  bid_start_at: string | null; bid_end_at: string | null; img_url: string | null;
 };
 
 const dt = (v: unknown) => {
@@ -225,5 +225,7 @@ export function toListing(it: OnbidItem, thisYear = new Date().getFullYear()): L
     failed_rounds: int(it.usbdNft),
     bid_start_at: dt(it.cltrBidBgngDt),
     bid_end_at: dt(it.cltrBidEndDt),
+    // 화면에 그대로 넣는 주소라 온비드 https 주소만 받는다
+    img_url: /^https:\/\/www\.onbid\.co\.kr\//.test(text(it.thnlImgUrlAdr) ?? "") ? text(it.thnlImgUrlAdr) : null,
   };
 }

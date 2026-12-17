@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS listings (
   failed_rounds   INT          NULL,                 -- 유찰 횟수
   bid_start_at    DATETIME     NULL,
   bid_end_at      DATETIME     NULL,
+  img_url         VARCHAR(500) NULL,                 -- 온비드 썸네일 주소(API thnlImgUrlAdr)
   first_seen_at   DATETIME     NOT NULL,
   last_seen_at    DATETIME     NOT NULL,
   predicted_won   BIGINT       NULL,

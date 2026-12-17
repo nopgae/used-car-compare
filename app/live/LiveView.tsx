@@ -25,7 +25,7 @@ function later(c: CarRow) {
 
 export function LiveView() {
   const { data, error } = useLive();
-  const [personal, setPersonal] = useState(false);
+  const [personal, setPersonal] = useState(true);
   if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
   if (!data) return <p className="summary">불러오는 중…</p>;
   const s = scorecard(data.scored);
@@ -35,42 +35,46 @@ export function LiveView() {
   return (
     <>
       <p className="summary">
-        {data.generatedAt.slice(0, 10)} 기준 입찰 중인 차량 {cars.length.toLocaleString()}대(공고된 회차 {data.listings.length.toLocaleString()}건). 압류재산·파산자산은 최저입찰가를 매주 낮춘 회차들을 한꺼번에 공고하므로 차마다 가장 먼저 마감하는 회차만 보여 주고, 뒤 회차에서 최저입찰가가 얼마까지 내려가는지 비고에 적었습니다. 예상 낙찰가는 물건을 처음 본 날 마감 시점 시세로 계산해 저장하고, 이후 바꾸지 않습니다. 2026-12-17부터는 예측이 그 회차 최저입찰가보다 낮으면 최저입찰가로 올립니다(낙찰가는 그 회차 최저입찰가 아래일 수 없음). 회차마다 따로 예측하고 같은 회차의 낙찰가로 채점합니다.
+        {data.generatedAt.slice(0, 10)} 기준 입찰 중인 차량 {cars.length.toLocaleString()}대. 사진은 온비드 공고 썸네일입니다.
       </p>
+      <details className="summary">
+        <summary>예상 낙찰가는 어떻게 정하나</summary>
+        <p>
+          예상 낙찰가는 물건을 처음 본 날 마감 시점 시세로 계산해 저장하고, 이후 바꾸지 않습니다. 2026-12-17부터는 예측이 그 회차 최저입찰가보다 낮으면 최저입찰가로 올립니다(낙찰가는 그 회차 최저입찰가 아래일 수 없음). 회차마다 따로 예측하고 같은 회차의 낙찰가로 채점합니다.
+          압류재산·파산자산은 최저입찰가를 매주 낮춘 회차들을 한꺼번에 공고하므로(지금 공고된 회차 {data.listings.length.toLocaleString()}건) 차마다 가장 먼저 마감하는 회차만 보여 주고, 뒤 회차에서 최저입찰가가 얼마까지 내려가는지 적었습니다.
+        </p>
+      </details>
       <div className="filters">
         <label>차종
           <select value={personal ? "personal" : "all"} onChange={(e) => setPersonal(e.target.value === "personal")}>
+            <option value="personal">승용차·SUV</option>
             <option value="all">전체</option>
-            <option value="personal">승용차·SUV (특수 개조 제외)</option>
           </select>
         </label>
       </div>
-      <p className="summary">{shown.length.toLocaleString()}대</p>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>입찰 마감</th><th>물건명</th><th>재산 유형</th><th>지역</th><th className="num">연식</th><th className="num">주행거리</th>
-              <th className="num">최저입찰가</th><th className="num">예상 낙찰가</th><th className="num">80% 범위</th><th>비고</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((l) => (
-              <tr key={l.id}>
-                <td>{l.bidEnd ?? "-"}</td>
-                <td className="name">{l.name}</td>
-                <td>{l.property ?? "-"}</td>
-                <td>{l.region ?? "-"}</td>
-                <td className="num">{l.year ?? "-"}</td>
-                <td className="num">{km(l.km)}</td>
-                <td className="num">{won(l.minBid)}</td>
-                <td className="num"><strong>{won(l.predicted)}</strong></td>
-                <td className="num">{l.low !== null && l.high !== null ? `${won(l.low)}~${won(l.high)}` : "-"}</td>
-                <td className="name">{[note(l), later(l)].filter(Boolean).join(" · ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <p className="summary">{shown.length.toLocaleString()}대 · 마감 빠른 순{personal && " · 구급·순찰 같은 특수 개조 차는 뺐습니다"}</p>
+      <div className="cards">
+        {shown.map((l) => {
+          const title = l.group ? `${l.group}${l.year ? ` · ${l.year}년식` : ""}` : l.name;
+          const notes = [note(l), later(l)].filter(Boolean);
+          return (
+            <article className="card" key={l.id}>
+              {l.img ? <img src={l.img} alt={`${title} 사진`} loading="lazy" /> : <div className="noimg">사진 없음</div>}
+              <div className="card-body">
+                <h3>{title}</h3>
+                <p className="sub">{l.name}</p>
+                <p className="meta">{[l.year && `${l.year}년식`, l.km !== null && km(l.km), l.region, l.property].filter(Boolean).join(" · ")}</p>
+                <dl className="prices">
+                  <div><dt>최저입찰가</dt><dd>{won(l.minBid)}</dd></div>
+                  <div><dt>예상 낙찰가</dt><dd className="pred">{won(l.predicted)}</dd></div>
+                </dl>
+                {l.low !== null && l.high !== null && <p className="meta">80% 범위 {won(l.low)}~{won(l.high)}</p>}
+                <p className="meta">입찰 마감 <strong>{l.bidEnd ?? "-"}</strong></p>
+                {notes.length > 0 && <p className="note">{notes.join(" · ")}</p>}
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       <section className="method">

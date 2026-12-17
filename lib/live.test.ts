@@ -20,4 +20,5 @@ test("isPersonalCar keeps passenger cars and SUVs, not special or trucks", () =>
 test("photoUrl turns a thumbnail into the nth original photo", () => {
   const t = "https://www.onbid.co.kr/x/dnldFile.do?atchFileLstNo=1&atchSn=1&hashCrpsNo=AB&downloadImageKind=THNL_NM";
   expect(photoUrl(t, 3)).toBe("https://www.onbid.co.kr/x/dnldFile.do?atchFileLstNo=1&atchSn=3&hashCrpsNo=AB");
+  expect(photoUrl(t.replace("atchSn=1", "atchSn=4"))).toBe("https://www.onbid.co.kr/x/dnldFile.do?atchFileLstNo=1&atchSn=4&hashCrpsNo=AB");
 });

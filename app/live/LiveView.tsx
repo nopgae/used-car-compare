@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import type { Listing } from "../../lib/data";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { byCar, isPersonalCar, photoUrl, type CarRow } from "../../lib/live";
+import { byCar, isPersonalCar, photoUrl, thumbSn, type CarRow } from "../../lib/live";
 import { scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 
@@ -98,8 +98,8 @@ export function LiveView() {
               <span>온비드 원본 사진(장당 수 MB라 조금 걸립니다)</span>
               <button className="secondary" onClick={() => dialog.current?.close()}>닫기</button>
             </div>
-            {/* 사진 장수를 API가 알려 주지 않아 1~6번을 불러 보고 없는 것은 숨긴다 */}
-            {[1, 2, 3, 4, 5, 6].map((n) => (
+            {/* 사진 장수를 API가 알려 주지 않아 썸네일 첨부부터 1~6번을 불러 보고 없거나 사진이 아닌 것(서류 PDF 등)은 숨긴다 */}
+            {[...new Set([thumbSn(photos.thumb), 1, 2, 3, 4, 5, 6])].map((n) => (
               <img key={n} src={photoUrl(photos.thumb, n)} alt={`${photos.title} 사진 ${n}`} loading="lazy"
                 onError={(e) => { e.currentTarget.style.display = "none"; }} />
             ))}

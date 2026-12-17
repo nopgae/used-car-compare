@@ -26,11 +26,11 @@ let ok = 0, failed = 0;
 async function fetchOne(c: (typeof todo)[number]) {
   const key = keyOf(c.id);
   try {
-    // 몰아서 받으면 온비드가 가끔 이미지 대신 다른 응답을 준다(12/17 첫 실행 150장 중 24장) → 쉬었다가 다시 받는다
+    // 일시 오류 대비 몇 번 더 받아 본다
     let buf = Buffer.alloc(0), ext: "jpg" | "png" | null = null, status = 0;
     for (let attempt = 1; attempt <= 3 && !ext; attempt++) {
       if (attempt > 1) await new Promise((r) => setTimeout(r, 3000 * attempt));
-      const res = await fetch(photoUrl(c.img!, 1), { signal: AbortSignal.timeout(60_000) });
+      const res = await fetch(photoUrl(c.img!), { signal: AbortSignal.timeout(60_000) });
       status = res.status;
       buf = Buffer.from(await res.arrayBuffer());
       // 이미지 변환기에 넘기기 전에 JPEG·PNG인지 확인한다

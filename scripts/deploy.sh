@@ -3,7 +3,7 @@
 set -euo pipefail
 root="${0:A:h:h}" # 임시 폴더로 옮겨 가기 전에 저장소 경로를 잡아 둔다
 cd "$root"
-remote=$(git remote get-url origin)
+remote=${DEPLOY_REMOTE:-$(git remote get-url origin)} # CI는 토큰이 든 주소를 넘긴다
 [[ -f out/index.html ]] || { echo "out/이 없습니다. npx next build 먼저"; exit 1; }
 touch out/.nojekyll # _next 폴더를 Jekyll이 숨기지 않게
 tmp=$(mktemp -d)

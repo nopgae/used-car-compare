@@ -1,0 +1,71 @@
+# 매일 09:00·21:00(한국 시간): data 브랜치의 DB 덤프로 MySQL을 되살리고 → 최근 공매 수집·진행 중 공매 예측 → 정적 빌드
+# → gh-pages 배포 → DB를 다시 data 브랜치에 저장한다. 맥을 켜 둘 필요가 없다. 수동 실행도 된다(Actions 탭 → daily → Run workflow).
+name: daily
+on:
+  schedule:
+    - cron: "0 0 * * *"   # 09:00 KST
+    - cron: "0 12 * * *"  # 21:00 KST
+  workflow_dispatch:
+permissions:
+  contents: write  # gh-pages·data 브랜치 push
+concurrency:
+  group: daily
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: Asia/Seoul
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: usedcar
+          MYSQL_USER: app
+          MYSQL_PASSWORD: app        # 실행마다 새로 만들고 버리는 컨테이너라 비밀이 아님
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -uroot -proot --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get install -y -qq zsh >/dev/null  # deploy.sh·save-db.sh가 zsh 스크립트
+      - name: .env 만들기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: |
+          {
+            echo "DATA_GO_KR_KEY=$DATA_GO_KR_KEY"
+            echo "DATABASE_URL=mysql://app:app@127.0.0.1:3306/usedcar"
+          } > .env
+      - name: DB 되살리기 (data 브랜치)
+        run: |
+          git fetch -q origin data
+          git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker exec -i ${{ job.services.mysql.id }} sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'
+          docker exec ${{ job.services.mysql.id }} sh -c 'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar -e "SELECT COUNT(*) FROM bids"'
+      - name: 수집·예측
+        run: |
+          npm run ingest -- "$(date -d '-2 month' +%Y-%m)"
+          npm run ingest:stats -- "$(date -d '-3 month' +%Y-%m)"
+          npm run snapshot
+      - name: 빌드
+        run: |
+          npm run export
+          npx next build
+      - name: DB 저장·배포  # 저장을 먼저: 배포가 실패해도 처음 본 시점 예측이 보존되고 다음 실행이 다시 배포한다
+        env:
+          DEPLOY_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          scripts/save-db.sh
+          scripts/deploy.sh

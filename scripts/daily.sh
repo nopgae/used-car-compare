@@ -1,6 +1,7 @@
 #!/bin/zsh
 # 매일 실행: 수집 → MySQL 적재 → 진행 중 공매 예측 → JSON 내보내기 → 정적 빌드 → (저장소가 있으면) GitHub Pages 배포
 # launchd(~/Library/LaunchAgents/com.nopgae.used-car-compare.plist)가 부른다. 직접 실행해도 된다.
+# 2026-12-17부터 매일 실행은 GitHub Actions(.github/workflows/daily.yml)가 맡는다. 이 스크립트는 로컬 DB로 배포하므로 Actions와 같이 쓰지 말 것.
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 cd "${0:A:h}/.."

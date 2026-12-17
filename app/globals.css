@@ -87,3 +87,4 @@ details.summary summary { cursor: pointer; }
 .lightbox-bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .lightbox-bar span { color: var(--muted); font-size: 13px; flex: 1; }
 .lightbox img { display: block; width: 100%; height: auto; margin-bottom: 4px; min-height: 120px; background: var(--row); }
+.card a.meta { color: var(--accent); }

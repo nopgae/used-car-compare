@@ -77,6 +77,12 @@ export function LiveView() {
                 </dl>
                 {l.low !== null && l.high !== null && <p className="meta">80% 범위 {won(l.low)}~{won(l.high)}</p>}
                 <p className="meta">입찰 마감 <strong>{l.bidEnd ?? "-"}</strong></p>
+                {/* 상용 매물 사이트 가격은 가져오지 않는다(약관): 검색 링크만 건다 */}
+                {l.group && (
+                  <a className="meta" href={`https://search.naver.com/search.naver?query=${encodeURIComponent(`${l.group} ${l.year ? `${l.year}년식 ` : ""}중고차 시세`)}`} target="_blank" rel="noopener noreferrer">
+                    시중 시세 검색 ↗
+                  </a>
+                )}
                 {notes.length > 0 && <p className="note">{notes.join(" · ")}</p>}
               </div>
             </article>

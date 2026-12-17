@@ -24,7 +24,7 @@ export function LiveView() {
   return (
     <>
       <p className="summary">
-        {data.generatedAt.slice(0, 10)} 기준 입찰 중인 차량 {data.listings.length.toLocaleString()}대. 예상 낙찰가는 물건을 처음 본 날 마감 시점 시세로 계산해 저장하고, 이후 바꾸지 않습니다. 2026-12-17부터는 예측이 최저입찰가보다 낮으면 최저입찰가로 올립니다(낙찰가는 최저입찰가 아래일 수 없음).
+        {data.generatedAt.slice(0, 10)} 기준 입찰 중인 차량 {data.listings.length.toLocaleString()}대. 예상 낙찰가는 물건을 처음 본 날 마감 시점 시세로 계산해 저장하고, 이후 바꾸지 않습니다. 2026-12-17부터는 예측이 그 회차 최저입찰가보다 낮으면 최저입찰가로 올립니다(낙찰가는 그 회차 최저입찰가 아래일 수 없음). 회차마다 따로 예측하고 같은 회차의 낙찰가로 채점합니다.
       </p>
       <div className="table-wrap">
         <table>

@@ -50,24 +50,36 @@ export default function EstimatePage() {
           </table>
         </div>
 
-        <h2>최저입찰가를 알면 (진행 중 공매 예측에 사용)</h2>
+        <h2>최저입찰가를 알면</h2>
         <p>
-          공매 공고에는 최저입찰가가 미리 나오고, 낙찰가는 그보다 낮을 수 없습니다(실제 데이터에서도 0건).
-          예측이 최저입찰가보다 낮으면 최저입찰가로 올리는 규칙만 더해, 최근 6개월 중 최저입찰가가 공고된 {m.minBidSubset.model.n.toLocaleString()}건으로 비교했습니다.
+          공매 공고에는 회차마다 최저입찰가가 미리 나오고, 낙찰가는 그 회차 최저입찰가보다 낮을 수 없습니다
+          (낙찰 {m.belowMinBid.sameRound.n.toLocaleString()}건 중 {m.belowMinBid.sameRound.below.toLocaleString()}건).
+          그래서 예측이 최저입찰가보다 낮으면 최저입찰가로 올리는 규칙을 더해 봤습니다. 어느 회차의 최저입찰가를 아느냐에 따라 두 가지로 나눴습니다.
         </p>
+        <ul>
+          <li><strong>그 회차 최저입찰가</strong> (채택, 진행 중 공매 예측): 진행 중 공매는 회차마다 따로 예측하고 채점하므로 그 회차 최저입찰가를 미리 압니다.</li>
+          <li><strong>첫 회차 최저입찰가</strong>: 처음 공고됐을 때 최종 낙찰가를 맞히는 경우입니다. 유찰되면 다음 회차 최저입찰가가 내려가므로
+            실제 낙찰가가 첫 회차 최저입찰가보다 낮은 경우가 있습니다({m.belowMinBid.firstRound.n.toLocaleString()}건 중 {m.belowMinBid.firstRound.below.toLocaleString()}건).</li>
+        </ul>
+        <p>두 최저입찰가가 모두 있는 건만 골라 같은 건으로 비교한 오차 중앙값(괄호는 80% 범위 적중)입니다.</p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>방법</th><th className="num">오차 중앙값</th><th className="num">±20% 안</th><th className="num">평균 절대오차</th><th className="num">80% 범위 적중</th></tr></thead>
+            <thead><tr><th>맞힌 기간</th><th className="num">건수</th><th className="num">이 추정</th><th className="num">+ 그 회차 하한</th><th className="num">+ 첫 회차 하한</th><th className="num">최저입찰가를 변수로 넣은 식</th></tr></thead>
             <tbody>
-              {([["이 추정", m.minBidSubset.model], ["이 추정 + 최저입찰가 하한 (채택)", m.minBidSubset.floorModel], ["최저입찰가를 변수로 넣은 식 + 하한", m.minBidSubset.minBidModel]] as const).map(([label, s]) => (
-                <tr key={label}><td>{label}</td><td className="num">{pctText(s.medianApe)}</td><td className="num">{pctText(s.within20pct)}</td><td className="num">{won(s.maeWon)}</td><td className="num">{pctText(s.interval80Coverage)}</td></tr>
+              {m.backtest.map(({ testFrom, testTo, minBidSubset: s }) => (
+                <tr key={testFrom}>
+                  <td>{testFrom}~{testTo}</td><td className="num">{s.model.n.toLocaleString()}</td>
+                  {[s.model, s.floorModel, s.floorFirstModel, s.minBidModel].map((x, i) => (
+                    <td key={i} className="num">{pctText(x.medianApe)} ({pctText(x.interval80Coverage)})</td>
+                  ))}
+                </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="summary">
-          최저입찰가를 변수로 넣은 식은 앞의 세 기간에서는 더 잘 맞았지만, 최근 6개월에 낙찰가/최저입찰가 비율이 낮아지자 오차 중앙값과 80% 범위 적중이 나빠져 하한 규칙만 씁니다.
-          가격대별 오차 중앙값(4개 기간 합산, 하한 적용): {m.byPrice.map((b) => `${b.label} ${pctText(b.floor)}`).join(" · ")}.
+          최저입찰가를 변수로 넣은 식은 기간에 따라 오르내림이 커서 쓰지 않고, 하한 규칙만 씁니다.
+          가격대별 오차 중앙값(4개 기간 합산, 그 회차 하한 / 첫 회차 하한): {m.byPrice.map((b) => `${b.label} ${pctText(b.floor)} / ${pctText(b.floorFirst)}`).join(" · ")}.
         </p>
       </section>
     </>

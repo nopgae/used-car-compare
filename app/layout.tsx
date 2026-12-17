@@ -17,6 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/">🇰🇷 한국 (온비드)</Link>
             <Link href="/live">진행 중 공매</Link>
             <Link href="/estimate">시세 추정</Link>
+            <Link href="/timing">낙찰까지 기간</Link>
             <Link href="/trends">거래 동향</Link>
             <Link href="/us">🇺🇸 미국 (개발 예정)</Link>
           </nav>

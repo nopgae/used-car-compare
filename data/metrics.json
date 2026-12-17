@@ -1,13 +1,24 @@
 {
-  "generatedAt": "2026-12-17T01:59:14.184Z",
+  "generatedAt": "2026-12-17T02:05:22.706Z",
   "method": "모델 계열별 log(낙찰가) ~ 차령 + log(주행거리) + 거래시점 최소제곱, 학습 30건 이상 계열만",
   "baselineMethod": "같은 모델 계열, 연식 ±2년 낙찰가 평균(기존 car-price-estimator-demo 방식)",
-  "floorMethod": "기본 모델의 예측·80% 범위를 공고된 최저입찰가 아래로 내려가지 않게 받침(채택, /live 예측에 씀)",
+  "floorMethod": "기본 모델의 예측·80% 범위를 낙찰된 그 회차의 최저입찰가 아래로 내려가지 않게 받침(채택). /live는 회차마다 따로 예측하고 그 회차 최저입찰가는 공고 때 미리 정해져 있어 정보 시점이 같다",
+  "floorFirstMethod": "같은 하한을 그 물건의 첫 회차 최저입찰가로 건 것(첫 공고 시점에 최종 낙찰가를 맞히는 상황). 유찰 뒤 최저입찰가가 내려가 실제 낙찰가가 이보다 낮을 수 있다",
   "minBidMethod": "기본 식에 log(최저입찰가)를 설명변수로 더하고 같은 하한을 적용(비교용, 최근 창에서 흔들려 채택 안 함)",
   "split": {
     "trainBefore": "2026-06-16",
     "testFrom": "2026-06-16",
     "testTo": "2026-12-16"
+  },
+  "belowMinBid": {
+    "sameRound": {
+      "n": 24021,
+      "below": 0
+    },
+    "firstRound": {
+      "n": 23759,
+      "below": 1678
+    }
   },
   "counts": {
     "usableSales": 28018,
@@ -34,28 +45,36 @@
   },
   "minBidSubset": {
     "model": {
-      "n": 1506,
-      "maeWon": 1640884,
-      "mape": 0.413,
+      "n": 1476,
+      "maeWon": 1646479,
+      "mape": 0.415,
       "medianApe": 0.241,
       "within20pct": 0.424,
       "interval80Coverage": 0.808
     },
     "floorModel": {
-      "n": 1506,
-      "maeWon": 1317795,
-      "mape": 0.388,
+      "n": 1476,
+      "maeWon": 1330021,
+      "mape": 0.39,
       "medianApe": 0.204,
       "within20pct": 0.492,
-      "interval80Coverage": 0.809
+      "interval80Coverage": 0.808
+    },
+    "floorFirstModel": {
+      "n": 1476,
+      "maeWon": 1453851,
+      "mape": 0.404,
+      "medianApe": 0.218,
+      "within20pct": 0.457,
+      "interval80Coverage": 0.696
     },
     "minBidModel": {
-      "n": 1506,
-      "maeWon": 1232769,
-      "mape": 0.308,
-      "medianApe": 0.245,
-      "within20pct": 0.424,
-      "interval80Coverage": 0.722
+      "n": 1476,
+      "maeWon": 1239306,
+      "mape": 0.307,
+      "medianApe": 0.242,
+      "within20pct": 0.427,
+      "interval80Coverage": 0.721
     }
   },
   "backtest": [
@@ -81,28 +100,36 @@
       },
       "minBidSubset": {
         "model": {
-          "n": 869,
-          "maeWon": 2163858,
+          "n": 855,
+          "maeWon": 2172559,
           "mape": 0.371,
-          "medianApe": 0.263,
-          "within20pct": 0.384,
-          "interval80Coverage": 0.764
+          "medianApe": 0.261,
+          "within20pct": 0.387,
+          "interval80Coverage": 0.768
         },
         "floorModel": {
-          "n": 869,
-          "maeWon": 1636313,
-          "mape": 0.333,
-          "medianApe": 0.217,
+          "n": 855,
+          "maeWon": 1643725,
+          "mape": 0.334,
+          "medianApe": 0.216,
           "within20pct": 0.471,
-          "interval80Coverage": 0.764
+          "interval80Coverage": 0.768
+        },
+        "floorFirstModel": {
+          "n": 855,
+          "maeWon": 1757989,
+          "mape": 0.352,
+          "medianApe": 0.231,
+          "within20pct": 0.435,
+          "interval80Coverage": 0.704
         },
         "minBidModel": {
-          "n": 869,
-          "maeWon": 1271105,
+          "n": 855,
+          "maeWon": 1275237,
           "mape": 0.237,
-          "medianApe": 0.185,
-          "within20pct": 0.534,
-          "interval80Coverage": 0.762
+          "medianApe": 0.184,
+          "within20pct": 0.537,
+          "interval80Coverage": 0.764
         }
       }
     },
@@ -128,28 +155,36 @@
       },
       "minBidSubset": {
         "model": {
-          "n": 933,
-          "maeWon": 1762635,
-          "mape": 0.399,
-          "medianApe": 0.245,
-          "within20pct": 0.392,
-          "interval80Coverage": 0.821
+          "n": 916,
+          "maeWon": 1774496,
+          "mape": 0.403,
+          "medianApe": 0.246,
+          "within20pct": 0.391,
+          "interval80Coverage": 0.819
         },
         "floorModel": {
-          "n": 933,
-          "maeWon": 1384400,
-          "mape": 0.363,
-          "medianApe": 0.205,
-          "within20pct": 0.489,
-          "interval80Coverage": 0.822
+          "n": 916,
+          "maeWon": 1393457,
+          "mape": 0.367,
+          "medianApe": 0.206,
+          "within20pct": 0.488,
+          "interval80Coverage": 0.82
+        },
+        "floorFirstModel": {
+          "n": 916,
+          "maeWon": 1488337,
+          "mape": 0.385,
+          "medianApe": 0.216,
+          "within20pct": 0.456,
+          "interval80Coverage": 0.761
         },
         "minBidModel": {
-          "n": 933,
-          "maeWon": 1118447,
+          "n": 916,
+          "maeWon": 1102545,
           "mape": 0.233,
           "medianApe": 0.166,
-          "within20pct": 0.577,
-          "interval80Coverage": 0.82
+          "within20pct": 0.575,
+          "interval80Coverage": 0.819
         }
       }
     },
@@ -175,28 +210,36 @@
       },
       "minBidSubset": {
         "model": {
-          "n": 806,
-          "maeWon": 1744603,
-          "mape": 0.34,
+          "n": 800,
+          "maeWon": 1746565,
+          "mape": 0.339,
           "medianApe": 0.257,
-          "within20pct": 0.393,
-          "interval80Coverage": 0.772
+          "within20pct": 0.394,
+          "interval80Coverage": 0.774
         },
         "floorModel": {
-          "n": 806,
-          "maeWon": 1382222,
-          "mape": 0.302,
+          "n": 800,
+          "maeWon": 1385045,
+          "mape": 0.301,
           "medianApe": 0.2,
-          "within20pct": 0.501,
-          "interval80Coverage": 0.772
+          "within20pct": 0.502,
+          "interval80Coverage": 0.774
+        },
+        "floorFirstModel": {
+          "n": 800,
+          "maeWon": 1560505,
+          "mape": 0.336,
+          "medianApe": 0.224,
+          "within20pct": 0.46,
+          "interval80Coverage": 0.69
         },
         "minBidModel": {
-          "n": 806,
-          "maeWon": 1332488,
+          "n": 800,
+          "maeWon": 1336986,
           "mape": 0.255,
-          "medianApe": 0.195,
-          "within20pct": 0.514,
-          "interval80Coverage": 0.753
+          "medianApe": 0.194,
+          "within20pct": 0.515,
+          "interval80Coverage": 0.754
         }
       }
     },
@@ -222,28 +265,36 @@
       },
       "minBidSubset": {
         "model": {
-          "n": 1506,
-          "maeWon": 1640884,
-          "mape": 0.413,
+          "n": 1476,
+          "maeWon": 1646479,
+          "mape": 0.415,
           "medianApe": 0.241,
           "within20pct": 0.424,
           "interval80Coverage": 0.808
         },
         "floorModel": {
-          "n": 1506,
-          "maeWon": 1317795,
-          "mape": 0.388,
+          "n": 1476,
+          "maeWon": 1330021,
+          "mape": 0.39,
           "medianApe": 0.204,
           "within20pct": 0.492,
-          "interval80Coverage": 0.809
+          "interval80Coverage": 0.808
+        },
+        "floorFirstModel": {
+          "n": 1476,
+          "maeWon": 1453851,
+          "mape": 0.404,
+          "medianApe": 0.218,
+          "within20pct": 0.457,
+          "interval80Coverage": 0.696
         },
         "minBidModel": {
-          "n": 1506,
-          "maeWon": 1232769,
-          "mape": 0.308,
-          "medianApe": 0.245,
-          "within20pct": 0.424,
-          "interval80Coverage": 0.722
+          "n": 1476,
+          "maeWon": 1239306,
+          "mape": 0.307,
+          "medianApe": 0.242,
+          "within20pct": 0.427,
+          "interval80Coverage": 0.721
         }
       }
     }
@@ -251,21 +302,24 @@
   "byPrice": [
     {
       "label": "300만원 미만",
-      "n": 1457,
-      "model": 0.291,
-      "floor": 0.275
+      "n": 1414,
+      "model": 0.296,
+      "floor": 0.282,
+      "floorFirst": 0.302
     },
     {
       "label": "300만~1,000만원",
-      "n": 2194,
-      "model": 0.22,
-      "floor": 0.181
+      "n": 2175,
+      "model": 0.219,
+      "floor": 0.18,
+      "floorFirst": 0.2
     },
     {
       "label": "1,000만원 이상",
-      "n": 463,
+      "n": 458,
       "model": 0.316,
-      "floor": 0.16
+      "floor": 0.161,
+      "floorFirst": 0.197
     }
   ]
 }

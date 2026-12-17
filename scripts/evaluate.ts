@@ -9,21 +9,27 @@ const WINDOWS = 4, MONTHS = 6;
 
 const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
 const [rows] = await db.query<mysql.RowDataPacket[]>(
-  `SELECT model_group g, price_won p, year y, mileage_km km, opened_at t, min_bid_won mb FROM bids WHERE ${SALES_WHERE}`,
+  // first_mb: 그 물건이 처음 실제로 열린 회차(낙찰·유찰·수의계약가능, lib/timing.ts와 같은 정의)의 최저입찰가
+  `SELECT model_group g, price_won p, year y, mileage_km km, opened_at t, min_bid_won mb, f.first_mb fmb FROM bids
+   LEFT JOIN (SELECT cltr_mng_no, min_bid_won first_mb FROM (
+     SELECT cltr_mng_no, min_bid_won, ROW_NUMBER() OVER (PARTITION BY cltr_mng_no ORDER BY opened_at, pbct_cdtn_no) rn
+     FROM bids WHERE status_cd IN ('0010', '0011', '0009')) x WHERE rn = 1) f USING (cltr_mng_no)
+   WHERE ${SALES_WHERE}`,
 );
 await db.end();
 
-type Row = { g: string; sale: Sale };
+type Row = { g: string; firstMinBid: number | null; sale: Sale };
 const all: Row[] = rows.map((r) => ({
-  g: r.g,
+  g: r.g, firstMinBid: r.fmb === null ? null : Number(r.fmb),
   sale: { price: Number(r.p), year: r.y, km: r.km, soldAt: new Date(`${r.t}Z`), minBid: r.mb === null ? null : Number(r.mb) },
 }));
 const last = new Date(Math.max(...all.map((r) => r.sale.soldAt.getTime())));
 const monthsBefore = (n: number) => { const d = new Date(last); d.setUTCMonth(d.getUTCMonth() - n); return d; };
 
-// 한 테스트 건의 결과. floor(기본 모델+최저입찰가 하한)·mb(최저입찰가를 변수로 넣은 변형)는 최저입찰가가 공고된 건에만 있다.
+// 한 테스트 건의 결과. floor(기본 모델+그 회차 최저입찰가 하한)·floorFirst(첫 회차 최저입찰가 하한)·mb(최저입찰가를 변수로 넣은 변형)는
+// 그 회차와 첫 회차 최저입찰가가 모두 있는 건에만 있다.
 type Guess = { model: number; inBand: boolean };
-type Pair = { y: number; model: number; base: number; inBand: boolean; floor?: Guess; mb?: Guess };
+type Pair = { y: number; model: number; base: number; inBand: boolean; floor?: Guess; floorFirst?: Guess; mb?: Guess };
 type Pick = (p: Pair) => number;
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
@@ -51,7 +57,7 @@ function runWindow(from: Date, to: Date) {
   const mbFits = new Map([...byGroup].map(([g, s]) => [g, fit(s.filter((x) => x.minBid), withMinBid)]));
   const pairs: Pair[] = [];
   let notCompared = 0;
-  for (const { g, sale } of test) {
+  for (const { g, firstMinBid, sale } of test) {
     const f = fits.get(g);
     const b = baseline(byGroup.get(g) ?? [], sale.year);
     if (!f || b === null) { notCompared++; continue; }
@@ -59,8 +65,9 @@ function runWindow(from: Date, to: Date) {
     const pair: Pair = { y: sale.price, model: m.price, base: b, inBand: sale.price >= m.low && sale.price <= m.high };
     const guess = (q: { price: number; low: number; high: number }): Guess => ({ model: q.price, inBand: sale.price >= q.low && sale.price <= q.high });
     const mf = mbFits.get(g);
-    if (mf && sale.minBid) {
+    if (mf && sale.minBid && firstMinBid) {
       pair.floor = guess(floorAt(m, sale.minBid));
+      pair.floorFirst = guess(floorAt(m, firstMinBid));
       pair.mb = guess(floorAt(predictX(mf, withMinBid(sale)), sale.minBid));
     }
     pairs.push(pair);
@@ -75,15 +82,16 @@ const windows = Array.from({ length: WINDOWS }, (_, i) => {
 });
 
 const withMb = (ps: Pair[]) => ps.filter((p) => p.mb);
-const guessScore = (ps: Pair[], key: "floor" | "mb") => ({ ...score(ps, (p) => p[key]!.model), interval80Coverage: coverage(ps, (p) => p[key]!.inBand) });
+const guessScore = (ps: Pair[], key: "floor" | "floorFirst" | "mb") => ({ ...score(ps, (p) => p[key]!.model), interval80Coverage: coverage(ps, (p) => p[key]!.inBand) });
 const summarize = (ps: Pair[]) => ({
   // A: 기본 모델 vs 기존 방식(둘 다 예측한 건)
   model: { ...score(ps, (p) => p.model), interval80Coverage: coverage(ps, (p) => p.inBand) },
   baseline: score(ps, (p) => p.base),
-  // 최저입찰가가 공고된 건만 떼어 같은 건으로 비교: 기본 / 기본+하한(채택) / 최저입찰가를 변수로 넣은 변형+하한
+  // 최저입찰가가 있는 건만 떼어 같은 건으로 비교: 기본 / 기본+그 회차 하한(채택, /live) / 기본+첫 회차 하한 / 최저입찰가를 변수로 넣은 변형+하한
   minBidSubset: {
     model: { ...score(withMb(ps), (p) => p.model), interval80Coverage: coverage(withMb(ps), (p) => p.inBand) },
     floorModel: guessScore(withMb(ps), "floor"),
+    floorFirstModel: guessScore(withMb(ps), "floorFirst"),
     minBidModel: guessScore(withMb(ps), "mb"),
   },
 });
@@ -95,16 +103,25 @@ const bands: [string, (y: number) => boolean][] = [
   ["300만원 미만", (y) => y < 3e6], ["300만~1,000만원", (y) => y >= 3e6 && y < 1e7], ["1,000만원 이상", (y) => y >= 1e7],
 ];
 // 최저입찰가가 공고된 건 기준
-const segment = (ps: Pair[]) => ({ n: withMb(ps).length, model: score(withMb(ps), (p) => p.model).medianApe, floor: score(withMb(ps), (p) => p.floor!.model).medianApe });
+const segment = (ps: Pair[]) => ({
+  n: withMb(ps).length, model: score(withMb(ps), (p) => p.model).medianApe,
+  floor: score(withMb(ps), (p) => p.floor!.model).medianApe, floorFirst: score(withMb(ps), (p) => p.floorFirst!.model).medianApe,
+});
 
 const metrics = {
   generatedAt: new Date().toISOString(),
   method: "모델 계열별 log(낙찰가) ~ 차령 + log(주행거리) + 거래시점 최소제곱, 학습 30건 이상 계열만",
   baselineMethod: "같은 모델 계열, 연식 ±2년 낙찰가 평균(기존 car-price-estimator-demo 방식)",
-  floorMethod: "기본 모델의 예측·80% 범위를 공고된 최저입찰가 아래로 내려가지 않게 받침(채택, /live 예측에 씀)",
+  floorMethod: "기본 모델의 예측·80% 범위를 낙찰된 그 회차의 최저입찰가 아래로 내려가지 않게 받침(채택). /live는 회차마다 따로 예측하고 그 회차 최저입찰가는 공고 때 미리 정해져 있어 정보 시점이 같다",
+  floorFirstMethod: "같은 하한을 그 물건의 첫 회차 최저입찰가로 건 것(첫 공고 시점에 최종 낙찰가를 맞히는 상황). 유찰 뒤 최저입찰가가 내려가 실제 낙찰가가 이보다 낮을 수 있다",
   minBidMethod: "기본 식에 log(최저입찰가)를 설명변수로 더하고 같은 하한을 적용(비교용, 최근 창에서 흔들려 채택 안 함)",
   // 대표 숫자 = 가장 최근 6개월 창
   split: { trainBefore: day(latest.from), testFrom: day(latest.from), testTo: day(last) },
+  // 낙찰가가 최저입찰가보다 낮은 건수: 같은 회차 기준과 첫 회차 기준
+  belowMinBid: {
+    sameRound: { n: all.filter((r) => r.sale.minBid).length, below: all.filter((r) => r.sale.minBid && r.sale.price < r.sale.minBid).length },
+    firstRound: { n: all.filter((r) => r.firstMinBid).length, below: all.filter((r) => r.firstMinBid && r.sale.price < r.firstMinBid).length },
+  },
   counts: { usableSales: all.length, train: latest.train, test: latest.test, compared: latest.pairs.length, notCompared: latest.notCompared, groupsWithModel: latest.groupsWithModel },
   ...summarize(latest.pairs),
   backtest: windows.map((w) => ({ testFrom: day(w.from), testTo: day(new Date(Math.min(w.to.getTime(), last.getTime()))), train: w.train, compared: w.pairs.length, ...summarize(w.pairs) })),

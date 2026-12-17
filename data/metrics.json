@@ -1,32 +1,271 @@
 {
-  "generatedAt": "2026-11-13T12:14:19.094Z",
+  "generatedAt": "2026-12-17T01:59:14.184Z",
   "method": "모델 계열별 log(낙찰가) ~ 차령 + log(주행거리) + 거래시점 최소제곱, 학습 30건 이상 계열만",
   "baselineMethod": "같은 모델 계열, 연식 ±2년 낙찰가 평균(기존 car-price-estimator-demo 방식)",
+  "floorMethod": "기본 모델의 예측·80% 범위를 공고된 최저입찰가 아래로 내려가지 않게 받침(채택, /live 예측에 씀)",
+  "minBidMethod": "기본 식에 log(최저입찰가)를 설명변수로 더하고 같은 하한을 적용(비교용, 최근 창에서 흔들려 채택 안 함)",
   "split": {
-    "trainBefore": "2026-05-12",
-    "testFrom": "2026-05-12",
-    "testTo": "2026-11-12"
+    "trainBefore": "2026-06-16",
+    "testFrom": "2026-06-16",
+    "testTo": "2026-12-16"
   },
   "counts": {
-    "usableSales": 27614,
-    "train": 25857,
-    "test": 1757,
-    "compared": 1656,
-    "modelOnly": 3,
-    "baselineOnly": 90,
+    "usableSales": 28018,
+    "train": 26163,
+    "test": 1855,
+    "compared": 1724,
+    "notCompared": 131,
     "groupsWithModel": 69
   },
   "model": {
-    "maeWon": 1686177,
-    "mape": 0.408,
-    "medianApe": 0.248,
-    "within20pct": 0.4,
-    "interval80Coverage": 0.784
+    "n": 1724,
+    "maeWon": 1732090,
+    "mape": 0.413,
+    "medianApe": 0.243,
+    "within20pct": 0.422,
+    "interval80Coverage": 0.808
   },
   "baseline": {
-    "maeWon": 2523337,
-    "mape": 0.763,
-    "medianApe": 0.44,
-    "within20pct": 0.261
-  }
+    "n": 1724,
+    "maeWon": 2651144,
+    "mape": 0.801,
+    "medianApe": 0.482,
+    "within20pct": 0.237
+  },
+  "minBidSubset": {
+    "model": {
+      "n": 1506,
+      "maeWon": 1640884,
+      "mape": 0.413,
+      "medianApe": 0.241,
+      "within20pct": 0.424,
+      "interval80Coverage": 0.808
+    },
+    "floorModel": {
+      "n": 1506,
+      "maeWon": 1317795,
+      "mape": 0.388,
+      "medianApe": 0.204,
+      "within20pct": 0.492,
+      "interval80Coverage": 0.809
+    },
+    "minBidModel": {
+      "n": 1506,
+      "maeWon": 1232769,
+      "mape": 0.308,
+      "medianApe": 0.245,
+      "within20pct": 0.424,
+      "interval80Coverage": 0.722
+    }
+  },
+  "backtest": [
+    {
+      "testFrom": "2024-12-16",
+      "testTo": "2025-06-16",
+      "train": 22764,
+      "compared": 1030,
+      "model": {
+        "n": 1030,
+        "maeWon": 2184219,
+        "mape": 0.368,
+        "medianApe": 0.266,
+        "within20pct": 0.384,
+        "interval80Coverage": 0.765
+      },
+      "baseline": {
+        "n": 1030,
+        "maeWon": 3161960,
+        "mape": 0.757,
+        "medianApe": 0.338,
+        "within20pct": 0.341
+      },
+      "minBidSubset": {
+        "model": {
+          "n": 869,
+          "maeWon": 2163858,
+          "mape": 0.371,
+          "medianApe": 0.263,
+          "within20pct": 0.384,
+          "interval80Coverage": 0.764
+        },
+        "floorModel": {
+          "n": 869,
+          "maeWon": 1636313,
+          "mape": 0.333,
+          "medianApe": 0.217,
+          "within20pct": 0.471,
+          "interval80Coverage": 0.764
+        },
+        "minBidModel": {
+          "n": 869,
+          "maeWon": 1271105,
+          "mape": 0.237,
+          "medianApe": 0.185,
+          "within20pct": 0.534,
+          "interval80Coverage": 0.762
+        }
+      }
+    },
+    {
+      "testFrom": "2025-06-16",
+      "testTo": "2025-12-16",
+      "train": 23852,
+      "compared": 1160,
+      "model": {
+        "n": 1160,
+        "maeWon": 2043880,
+        "mape": 0.411,
+        "medianApe": 0.251,
+        "within20pct": 0.384,
+        "interval80Coverage": 0.809
+      },
+      "baseline": {
+        "n": 1160,
+        "maeWon": 3013528,
+        "mape": 0.767,
+        "medianApe": 0.358,
+        "within20pct": 0.301
+      },
+      "minBidSubset": {
+        "model": {
+          "n": 933,
+          "maeWon": 1762635,
+          "mape": 0.399,
+          "medianApe": 0.245,
+          "within20pct": 0.392,
+          "interval80Coverage": 0.821
+        },
+        "floorModel": {
+          "n": 933,
+          "maeWon": 1384400,
+          "mape": 0.363,
+          "medianApe": 0.205,
+          "within20pct": 0.489,
+          "interval80Coverage": 0.822
+        },
+        "minBidModel": {
+          "n": 933,
+          "maeWon": 1118447,
+          "mape": 0.233,
+          "medianApe": 0.166,
+          "within20pct": 0.577,
+          "interval80Coverage": 0.82
+        }
+      }
+    },
+    {
+      "testFrom": "2025-12-16",
+      "testTo": "2026-06-16",
+      "train": 25109,
+      "compared": 949,
+      "model": {
+        "n": 949,
+        "maeWon": 1836870,
+        "mape": 0.373,
+        "medianApe": 0.265,
+        "within20pct": 0.38,
+        "interval80Coverage": 0.758
+      },
+      "baseline": {
+        "n": 949,
+        "maeWon": 2795669,
+        "mape": 0.709,
+        "medianApe": 0.339,
+        "within20pct": 0.344
+      },
+      "minBidSubset": {
+        "model": {
+          "n": 806,
+          "maeWon": 1744603,
+          "mape": 0.34,
+          "medianApe": 0.257,
+          "within20pct": 0.393,
+          "interval80Coverage": 0.772
+        },
+        "floorModel": {
+          "n": 806,
+          "maeWon": 1382222,
+          "mape": 0.302,
+          "medianApe": 0.2,
+          "within20pct": 0.501,
+          "interval80Coverage": 0.772
+        },
+        "minBidModel": {
+          "n": 806,
+          "maeWon": 1332488,
+          "mape": 0.255,
+          "medianApe": 0.195,
+          "within20pct": 0.514,
+          "interval80Coverage": 0.753
+        }
+      }
+    },
+    {
+      "testFrom": "2026-06-16",
+      "testTo": "2026-12-16",
+      "train": 26163,
+      "compared": 1724,
+      "model": {
+        "n": 1724,
+        "maeWon": 1732090,
+        "mape": 0.413,
+        "medianApe": 0.243,
+        "within20pct": 0.422,
+        "interval80Coverage": 0.808
+      },
+      "baseline": {
+        "n": 1724,
+        "maeWon": 2651144,
+        "mape": 0.801,
+        "medianApe": 0.482,
+        "within20pct": 0.237
+      },
+      "minBidSubset": {
+        "model": {
+          "n": 1506,
+          "maeWon": 1640884,
+          "mape": 0.413,
+          "medianApe": 0.241,
+          "within20pct": 0.424,
+          "interval80Coverage": 0.808
+        },
+        "floorModel": {
+          "n": 1506,
+          "maeWon": 1317795,
+          "mape": 0.388,
+          "medianApe": 0.204,
+          "within20pct": 0.492,
+          "interval80Coverage": 0.809
+        },
+        "minBidModel": {
+          "n": 1506,
+          "maeWon": 1232769,
+          "mape": 0.308,
+          "medianApe": 0.245,
+          "within20pct": 0.424,
+          "interval80Coverage": 0.722
+        }
+      }
+    }
+  ],
+  "byPrice": [
+    {
+      "label": "300만원 미만",
+      "n": 1457,
+      "model": 0.291,
+      "floor": 0.275
+    },
+    {
+      "label": "300만~1,000만원",
+      "n": 2194,
+      "model": 0.22,
+      "floor": 0.181
+    },
+    {
+      "label": "1,000만원 이상",
+      "n": 463,
+      "model": 0.316,
+      "floor": 0.16
+    }
+  ]
 }

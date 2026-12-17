@@ -1,7 +1,7 @@
 // 진행 중 차량 공매를 모두 받아 listings에 upsert하고, 처음 보는 물건에는 그 시점의 예상 낙찰가를 기록한다.
 // 사용: npm run snapshot
 import mysql from "mysql2/promise";
-import { fit, LOT_OR_SCRAP, predict, SALES_WHERE, type Fit } from "../lib/estimate.ts";
+import { fit, floorAt, LOT_OR_SCRAP, predict, SALES_WHERE, type Fit } from "../lib/estimate.ts";
 import { toListing, type ListingRow, type OnbidItem } from "../lib/onbid.ts";
 import { logged } from "../lib/runs.ts";
 
@@ -71,7 +71,7 @@ try {
         // 마감 시점 시세로 예측. 학습 쪽(opened_at)과 같은 방식으로 한국 시각을 그대로 읽는다
         const at = l.bid_end_at ? new Date(`${l.bid_end_at}Z`) : now;
         if (f) {
-          const p = predict(f, l.year, l.mileage_km, at);
+          const p = floorAt(predict(f, l.year, l.mileage_km, at), l.min_bid_won);
           pred = [Math.round(p.price), Math.round(p.low), Math.round(p.high), f.n, nowSql];
         }
       }

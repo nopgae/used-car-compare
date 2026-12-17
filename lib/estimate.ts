@@ -1,6 +1,6 @@
 // 공매 낙찰가 추정: 모델 계열마다 log(가격) = a + b·차령 + c·log(주행거리) + d·거래시점 을 최소제곱으로 맞춘다.
 
-export type Sale = { price: number; year: number; km: number; soldAt: Date };
+export type Sale = { price: number; year: number; km: number; soldAt: Date; minBid?: number | null };
 export type Fit = { coef: number[]; sd: number; n: number };
 
 export const MIN_TRAIN = 30;
@@ -45,9 +45,15 @@ export function solve(X: number[][], y: number[], lambda = 1e-6): number[] {
   return A.map((r, i) => r[k] / r[i]);
 }
 
-export function fit(sales: Sale[]): Fit | null {
+const basic = (s: Sale) => features(s.year, s.km, s.soldAt);
+
+// 최저입찰가 변형: 공매 공고에 미리 나오는 최저입찰가를 설명변수로 더한다(낙찰가율 모델과 같은 구조).
+// 최저입찰가가 있는 거래에만 쓴다.
+export const withMinBid = (s: Sale) => [...basic(s), Math.log(s.minBid!)];
+
+export function fit(sales: Sale[], feat: (s: Sale) => number[] = basic): Fit | null {
   if (sales.length < MIN_TRAIN) return null;
-  const X = sales.map((s) => features(s.year, s.km, s.soldAt));
+  const X = sales.map(feat);
   const y = sales.map((s) => Math.log(s.price));
   const coef = solve(X, y);
   const resid = X.map((x, i) => y[i] - dot(coef, x));
@@ -58,9 +64,17 @@ export function fit(sales: Sale[]): Fit | null {
 const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
 
 // 점추정과 80% 구간(잔차가 로그정규라고 가정)
-export function predict(f: Fit, year: number, km: number, soldAt: Date) {
-  const mu = dot(f.coef, features(year, km, soldAt));
+export const predict = (f: Fit, year: number, km: number, soldAt: Date) => predictX(f, features(year, km, soldAt));
+
+export function predictX(f: Fit, x: number[]) {
+  const mu = dot(f.coef, x);
   return { price: Math.exp(mu), low: Math.exp(mu - 1.2816 * f.sd), high: Math.exp(mu + 1.2816 * f.sd) };
+}
+
+// 낙찰가는 공고된 최저입찰가 아래일 수 없다(데이터에서도 0건): 예측과 구간을 최저입찰가로 받친다.
+export function floorAt(p: { price: number; low: number; high: number }, minBid?: number | null) {
+  if (!minBid) return p;
+  return { price: Math.max(p.price, minBid), low: Math.max(p.low, minBid), high: Math.max(p.high, minBid) };
 }
 
 // 기존 car-price-estimator-demo 방식: 같은 모델, 연식 ±2년 평균

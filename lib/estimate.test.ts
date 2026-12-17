@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseline, features, fit, LOT_OR_SCRAP, predict, solve, type Sale } from "./estimate.ts";
+import { baseline, features, fit, floorAt, LOT_OR_SCRAP, predict, solve, withMinBid, type Sale } from "./estimate.ts";
 
 describe("solve", () => {
   it("정확히 맞는 선형식을 복원한다", () => {
@@ -33,6 +33,26 @@ describe("fit / predict", () => {
     expect(p.price / truth(2016, 80_000, at)).toBeCloseTo(1, 3);
     expect(p.low).toBeLessThanOrEqual(p.price);
     expect(p.high).toBeGreaterThanOrEqual(p.price);
+  });
+});
+
+describe("floorAt", () => {
+  it("예측·구간을 최저입찰가 아래로 내리지 않고, 최저입찰가가 없으면 그대로 둔다", () => {
+    const p = { price: 500, low: 300, high: 800 };
+    expect(floorAt(p, 600)).toEqual({ price: 600, low: 600, high: 800 });
+    expect(floorAt(p, 200)).toEqual(p);
+    expect(floorAt(p, null)).toEqual(p);
+  });
+});
+
+describe("withMinBid", () => {
+  it("최저입찰가에 비례하는 가격을 되맞힌다", () => {
+    const sales: Sale[] = Array.from({ length: 40 }, (_, i) => {
+      const minBid = 1e6 * (1 + (i % 9)), soldAt = new Date(Date.UTC(2019 + (i % 6), i % 12, 1));
+      return { year: 2010 + (i % 8), km: 50_000 + i * 3_000, soldAt, minBid, price: 1.5 * minBid };
+    });
+    const f = fit(sales, withMinBid)!;
+    expect(f.coef[4]).toBeCloseTo(1, 3);
   });
 });
 

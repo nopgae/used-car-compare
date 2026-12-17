@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chains, cumulativeSold, type RoundRow } from "./timing.ts";
+import { auc, brier, calibration, chains, cumulativeSold, logistic, predictProb, type RoundRow } from "./timing.ts";
 
 const r = (item: string, status: string, minBid: number | null, day: number): RoundRow =>
   ({ item, status, minBid, at: `2025-01-${String(day).padStart(2, "0")} 11:00:00` });
@@ -32,5 +32,36 @@ describe("cumulativeSold", () => {
     expect(a).toBeCloseTo(0.25);
     expect(b).toBeCloseTo(1 - 0.375);
     expect(c).toBeCloseTo(1 - 0.375);
+  });
+});
+
+describe("logistic", () => {
+  it("규칙대로 만든 확률의 계수를 되찾는다", () => {
+    // 결정적인 표본: x마다 실제 확률 p(x)=σ(1-2x)에 맞게 0/1을 비율대로 배치
+    const X: number[][] = [], y: number[] = [];
+    for (let k = -10; k <= 10; k++) {
+      const x = k / 5, p = 1 / (1 + Math.exp(-(1 - 2 * x)));
+      for (let i = 0; i < 200; i++) { X.push([1, x]); y.push(i < Math.round(p * 200) ? 1 : 0); }
+    }
+    const b = logistic(X, y, 1e-9);
+    expect(b[0]).toBeCloseTo(1, 1);
+    expect(b[1]).toBeCloseTo(-2, 1);
+    expect(predictProb(b, [1, 0.5])).toBeCloseTo(0.5, 1);
+  });
+});
+
+describe("auc / brier / calibration", () => {
+  it("완전히 맞히면 AUC 1, 거꾸로면 0, 동점은 0.5", () => {
+    expect(auc([0.1, 0.2, 0.8, 0.9], [0, 0, 1, 1])).toBe(1);
+    expect(auc([0.9, 0.8, 0.2, 0.1], [0, 0, 1, 1])).toBe(0);
+    expect(auc([0.5, 0.5, 0.5, 0.5], [0, 1, 0, 1])).toBe(0.5);
+  });
+  it("브라이어 점수와 구간별 평균 예측·실제 비율", () => {
+    expect(brier([1, 0, 0.5], [1, 0, 1])).toBeCloseTo(0.25 / 3);
+    const c = calibration([0.1, 0.2, 0.9, 1], [0, 1, 1, 1], [0, 0.5, 1]);
+    expect(c).toEqual([
+      { from: 0, to: 0.5, n: 2, predicted: expect.closeTo(0.15), actual: 0.5 },
+      { from: 0.5, to: 1, n: 2, predicted: expect.closeTo(0.95), actual: 1 },
+    ]);
   });
 });

@@ -1,8 +1,9 @@
 import type { RowDataPacket } from "mysql2";
+import metrics from "../../data/metrics.json";
 import { db } from "../../lib/db";
 import { median } from "../../lib/compare";
-import { fit, predict, SALES_WHERE, type Fit, type Sale } from "../../lib/estimate";
-import { chains, cumulativeSold, type Chain } from "../../lib/timing";
+import { SALES_WHERE, type Sale } from "../../lib/estimate";
+import { chains, cumulativeSold, priceAtFirstRound, type Chain, type ItemInfo } from "../../lib/timing";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const START = "2018-04-01"; // 수집 시작(2018-01) 전에 첫 회차가 있었던 물건을 빼려고 3개월 띄운다
@@ -20,6 +21,9 @@ function CurveRow({ label, cs, grid, by }: { label: string; cs: Chain[]; grid: n
     </tr>
   );
 }
+
+const fr = metrics.firstRoundSale;
+const ratioCoef = fr.latestCoef[1].coef;
 
 export default async function TimingPage() {
   const [[rows], [sales]] = await Promise.all([
@@ -51,22 +55,9 @@ export default async function TimingPage() {
   }
   const types = [...byType].filter(([, v]) => v.length >= 100).sort((a, b) => b[1].length - a[1].length);
 
-  // 첫 최저입찰가 ÷ 추정 시세. 정보가 새지 않게 그해 1월 1일 전 낙찰로만 학습한 모델로 추정한다(해마다 다시 학습).
+  // 첫 최저입찰가 ÷ 추정 시세(그해 1월 1일 전 낙찰로만 학습한 모델, lib/timing.ts)
   const salesRows = sales.map((s) => ({ g: s.g as string, sale: { price: Number(s.p), year: s.y, km: s.km, soldAt: new Date(`${s.t}Z`) } as Sale }));
-  const fitsByYear = new Map<number, Map<string, Fit | null>>();
-  const fitsFor = (year: number) => {
-    if (!fitsByYear.has(year)) {
-      const cut = new Date(Date.UTC(year, 0, 1)), byGroup = new Map<string, Sale[]>();
-      for (const { g, sale } of salesRows) if (sale.soldAt < cut) byGroup.set(g, [...(byGroup.get(g) ?? []), sale]);
-      fitsByYear.set(year, new Map([...byGroup].map(([g, s]) => [g, fit(s)])));
-    }
-    return fitsByYear.get(year)!;
-  };
-  const priced = cs.filter((c) => c.start >= "2019-01-01" && c.firstMinBid).flatMap((c) => {
-    const r = first.get(c.item)!;
-    const f = r.g && !r.sp && r.y && r.km !== null ? fitsFor(+c.start.slice(0, 4)).get(r.g) : null;
-    return f ? [{ c, ratio: c.firstMinBid! / predict(f, r.y, r.km, new Date(`${c.start.replace(" ", "T")}Z`)).price }] : [];
-  });
+  const priced = priceAtFirstRound(cs.filter((c) => c.start >= "2019-01-01"), first as Map<string, ItemInfo>, salesRows);
   const bands: [string, number, number][] = [["0.6배 미만", 0, 0.6], ["0.6~0.9배", 0.6, 0.9], ["0.9~1.2배", 0.9, 1.2], ["1.2배 이상", 1.2, Infinity]];
 
   return (
@@ -131,6 +122,48 @@ export default async function TimingPage() {
             </tbody>
           </table>
         </div>
+
+        <h2>첫 회차에 팔릴지 미리 맞혀 보기</h2>
+        <p>
+          공고 시점에 아는 정보(첫 최저입찰가÷추정 시세, 차령, 주행거리, 재산유형)로 &ldquo;첫 회차에 낙찰될 확률&rdquo;을 로지스틱 회귀로 계산했습니다.
+          가격 추정과 같은 방식으로 최근 2년을 6개월씩 4번 나누고, 매번 그 전에 첫 회차가 열린 물건으로만 학습했습니다(대상 {fr.usableItems.toLocaleString()}개).
+          비교 기준은 학습 기간 전체 낙찰률을 모두에게 주는 것과, 위 표의 배율 구간별 낙찰률을 주는 규칙입니다.
+        </p>
+        <ul>
+          <li><strong>AUC</strong>: 첫 회차에 팔린 물건과 안 팔린 물건을 하나씩 골랐을 때 팔린 쪽에 더 높은 확률을 준 비율. 0.5면 구별 못 함, 1이면 완벽.</li>
+          <li><strong>브라이어 점수</strong>: (예측 확률 − 실제 0 또는 1)²의 평균. 낮을수록 확률이 정확.</li>
+        </ul>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>맞힌 기간</th><th className="num">물건 수</th><th className="num">실제 1회차 낙찰</th><th className="num">전체 낙찰률</th><th className="num">배율 구간표</th><th className="num">로지스틱 회귀</th></tr></thead>
+            <tbody>
+              {[...fr.backtest, { testFrom: "4개 기간 합산", testTo: "", soldAtFirstRate: null, ...fr.pooled }].map((b) => (
+                <tr key={b.testFrom}>
+                  <td>{b.testTo ? `${b.testFrom}~${b.testTo}` : b.testFrom}</td><td className="num">{b.n.toLocaleString()}</td>
+                  <td className="num">{b.soldAtFirstRate === null ? "-" : pct(b.soldAtFirstRate)}</td>
+                  {[b.overall, b.band, b.model].map((x, i) => <td key={i} className="num">AUC {x.auc.toFixed(2)} · {x.brier.toFixed(3)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <h3>예측 확률이 맞는가 (4개 기간 합산)</h3>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>예측 확률 구간</th><th className="num">물건 수</th><th className="num">평균 예측</th><th className="num">실제 1회차 낙찰</th></tr></thead>
+            <tbody>
+              {fr.calibration.model.filter((c) => c.n).map((c) => (
+                <tr key={c.from}><td>{pct(c.from)}~{pct(c.to)}</td><td className="num">{c.n.toLocaleString()}</td><td className="num">{pct(c.predicted!)}</td><td className="num">{pct(c.actual!)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="summary">
+          가장 최근 학습에서 첫 최저입찰가÷추정 시세가 2배가 되면 첫 회차 낙찰 오즈는 {(2 ** ratioCoef).toFixed(2)}배가 됩니다.
+          합산 행에서 &lsquo;전체 낙찰률&rsquo;의 AUC가 0.5가 아닌 것은 기간마다 다른 낙찰률을 줬기 때문입니다.
+          이번 계산에서 로지스틱 회귀는 순서는 조금 더 잘 가리지만(AUC) 확률의 정확도(브라이어)는 배율 구간표와 거의 같습니다. 배율 하나가 정보 대부분을 담고 있다는 뜻입니다.
+          예측이 실제보다 높은 구간은 1회차 낙찰률이 기간마다 내려가는데({fr.backtest.map((b) => pct(b.soldAtFirstRate)).join(" → ")}) 과거 데이터로 학습했기 때문으로 보입니다.
+        </p>
 
         <h2>한계</h2>
         <ul>

@@ -1,5 +1,6 @@
 // 회수 시점: 같은 물건(물건관리번호)의 공매 회차를 개찰일 순서로 이어 붙여 "몇 번째 회차·며칠 만에 낙찰됐나"를 센다.
 // 원본 round_no는 기관마다 매기는 방식이 달라(통산 회차 등) 쓰지 않는다.
+import { features, fit, LOT_OR_SCRAP, predict, solve, type Fit, type Sale } from "./estimate.ts";
 
 export type RoundRow = { item: string; status: string; minBid: number | null; at: string }; // at: "YYYY-MM-DD HH:MM:SS"
 export type Chain = {
@@ -57,4 +58,89 @@ export function cumulativeSold(points: { t: number; sold: boolean }[], grid: num
     steps.push([t, 1 - surv]);
   }
   return grid.map((g) => steps.filter(([t]) => t <= g).at(-1)?.[1] ?? 0);
+}
+
+// ── 1회차 낙찰 예측 ─────────────────────────────────────────────
+
+export type ItemInfo = { g: string | null; y: number | null; km: number | null; sp: boolean | number; pt: string | null; name: string };
+export type Priced = { c: Chain; ratio: number; age: number; km: number; pt: string };
+
+// 첫 회차 최저입찰가 ÷ 추정 시세. 추정 시세는 첫 회차가 있는 해의 1월 1일 전 낙찰로만 학습한 모델로 계산한다(해마다 다시 학습)
+// → 그 물건 공고 시점에 알 수 없던 가격이 섞이지 않는다. 특수 차량·여러 대 묶음·폐차 조건·계열/연식/주행거리 없는 물건·학습 30건 미만 계열은 뺀다.
+export function priceAtFirstRound(cs: Chain[], info: Map<string, ItemInfo>, sales: { g: string; sale: Sale }[]): Priced[] {
+  const fitsByYear = new Map<number, Map<string, Fit | null>>();
+  const fitsFor = (year: number) => {
+    if (!fitsByYear.has(year)) {
+      const cut = new Date(Date.UTC(year, 0, 1)), byGroup = new Map<string, Sale[]>();
+      for (const { g, sale } of sales) if (sale.soldAt < cut) byGroup.set(g, [...(byGroup.get(g) ?? []), sale]);
+      fitsByYear.set(year, new Map([...byGroup].map(([g, s]) => [g, fit(s)])));
+    }
+    return fitsByYear.get(year)!;
+  };
+  return cs.flatMap((c) => {
+    const r = info.get(c.item);
+    if (!r || !c.firstMinBid || !r.g || r.sp || r.y === null || r.km === null || LOT_OR_SCRAP.test(r.name)) return [];
+    const f = fitsFor(+c.start.slice(0, 4)).get(r.g);
+    if (!f) return [];
+    const at = new Date(time(c.start));
+    return [{ c, ratio: c.firstMinBid / predict(f, r.y, r.km, at).price, age: features(r.y, r.km, at)[1], km: r.km, pt: r.pt ?? "" }];
+  });
+}
+
+// 재산유형 더미의 기준은 불용품(대부분). 드문 유형도 기준에 합친다.
+export const TYPES = ["압류재산", "기타일반재산", "파산자산", "공유재산", "국유재산"];
+export const firstRoundX = (p: Priced) => [1, Math.log(p.ratio), p.age, Math.log(Math.max(p.km, 1_000)), ...TYPES.map((t) => (p.pt === t ? 1 : 0))];
+export const soldAtFirst = (c: Chain) => (c.sold && c.rounds === 1 ? 1 : 0);
+
+export const FIRST_ROUND_FEATURES = ["절편", "log(첫 최저입찰가÷추정 시세)", "차령(년)", "log(주행거리)", ...TYPES];
+
+export const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
+const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
+
+// 로지스틱 회귀(뉴턴법 = 가중 최소제곱 반복). 각 반복은 √w로 늘린 행으로 solve(정규방정식)를 다시 푼다.
+// 작은 릿지(λ)는 학습 기간에 한 번도 안 나온 재산유형처럼 열이 비었을 때도 풀리게 한다.
+export function logistic(X: number[][], y: number[], lambda = 1e-3): number[] {
+  let b = new Array(X[0].length).fill(0);
+  for (let it = 0; it < 50; it++) {
+    const Xw: number[][] = [], zw: number[] = [];
+    X.forEach((x, i) => {
+      const eta = dot(b, x), p = sigmoid(eta), w = Math.max(p * (1 - p), 1e-6), s = Math.sqrt(w);
+      Xw.push(x.map((v) => v * s));
+      zw.push((eta + (y[i] - p) / w) * s);
+    });
+    const next = solve(Xw, zw, lambda);
+    const moved = Math.max(...next.map((v, i) => Math.abs(v - b[i])));
+    b = next;
+    if (moved < 1e-6) break;
+  }
+  return b;
+}
+export const predictProb = (b: number[], x: number[]) => sigmoid(dot(b, x));
+
+// AUC: 낙찰된 물건과 유찰된 물건을 하나씩 뽑았을 때 낙찰된 쪽 확률이 더 높을 비율(동점은 절반). 0.5면 순서를 못 맞힘.
+export function auc(p: number[], y: number[]): number {
+  const idx = p.map((v, i) => [v, y[i]] as const).sort((a, b) => a[0] - b[0]);
+  let rankSum = 0, pos = 0;
+  for (let i = 0; i < idx.length; ) {
+    let j = i;
+    while (j < idx.length && idx[j][0] === idx[i][0]) j++;
+    const avgRank = (i + 1 + j) / 2;
+    for (let k = i; k < j; k++) if (idx[k][1]) { rankSum += avgRank; pos++; }
+    i = j;
+  }
+  const neg = idx.length - pos;
+  return pos && neg ? (rankSum - (pos * (pos + 1)) / 2) / (pos * neg) : NaN;
+}
+
+// 브라이어 점수: (예측 확률 - 실제 0/1)²의 평균. 낮을수록 좋다.
+export const brier = (p: number[], y: number[]) => p.reduce((s, v, i) => s + (v - y[i]) ** 2, 0) / p.length;
+
+// 보정표: 예측 확률 구간마다 평균 예측과 실제 비율. 둘이 비슷해야 "80%라고 하면 실제로 80%"다.
+export function calibration(p: number[], y: number[], edges: number[]) {
+  return edges.slice(0, -1).map((lo, k) => {
+    const hi = edges[k + 1], last = k === edges.length - 2;
+    const ids = p.map((_, i) => i).filter((i) => p[i] >= lo && (p[i] < hi || (last && p[i] <= hi)));
+    const mean = (xs: number[]) => (xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : null);
+    return { from: lo, to: hi, n: ids.length, predicted: mean(ids.map((i) => p[i])), actual: mean(ids.map((i) => y[i])) };
+  });
 }

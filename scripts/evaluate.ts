@@ -4,23 +4,30 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
 import { baseline, fit, floorAt, predict, predictX, SALES_WHERE, withMinBid, type Sale } from "../lib/estimate.ts";
+import {
+  auc, brier, calibration, chains, FIRST_ROUND_FEATURES, firstRoundX, logistic, predictProb, priceAtFirstRound, soldAtFirst, type ItemInfo,
+} from "../lib/timing.ts";
 
 const WINDOWS = 4, MONTHS = 6;
 
 const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
 const [rows] = await db.query<mysql.RowDataPacket[]>(
-  // first_mb: 그 물건이 처음 실제로 열린 회차(낙찰·유찰·수의계약가능, lib/timing.ts와 같은 정의)의 최저입찰가
-  `SELECT model_group g, price_won p, year y, mileage_km km, opened_at t, min_bid_won mb, f.first_mb fmb FROM bids
-   LEFT JOIN (SELECT cltr_mng_no, min_bid_won first_mb FROM (
-     SELECT cltr_mng_no, min_bid_won, ROW_NUMBER() OVER (PARTITION BY cltr_mng_no ORDER BY opened_at, pbct_cdtn_no) rn
+  // first_mb·first_at: 그 물건이 처음 실제로 열린 회차(낙찰·유찰·수의계약가능, lib/timing.ts와 같은 정의)의 최저입찰가·개찰일
+  `SELECT model_group g, price_won p, year y, mileage_km km, opened_at t, min_bid_won mb, f.first_mb fmb, f.first_at fat FROM bids
+   LEFT JOIN (SELECT cltr_mng_no, min_bid_won first_mb, opened_at first_at FROM (
+     SELECT cltr_mng_no, min_bid_won, opened_at, ROW_NUMBER() OVER (PARTITION BY cltr_mng_no ORDER BY opened_at, pbct_cdtn_no) rn
      FROM bids WHERE status_cd IN ('0010', '0011', '0009')) x WHERE rn = 1) f USING (cltr_mng_no)
    WHERE ${SALES_WHERE}`,
 );
+const [roundRows] = await db.query<mysql.RowDataPacket[]>(
+  `SELECT cltr_mng_no item, status_cd status, min_bid_won min_bid, opened_at at, property_type pt, model_group g, year y, mileage_km km,
+          is_special sp, name FROM bids ORDER BY cltr_mng_no, opened_at, pbct_cdtn_no`,
+);
 await db.end();
 
-type Row = { g: string; firstMinBid: number | null; sale: Sale };
+type Row = { g: string; firstMinBid: number | null; firstAt: Date | null; sale: Sale };
 const all: Row[] = rows.map((r) => ({
-  g: r.g, firstMinBid: r.fmb === null ? null : Number(r.fmb),
+  g: r.g, firstMinBid: r.fmb === null ? null : Number(r.fmb), firstAt: r.fat === null ? null : new Date(`${r.fat}Z`),
   sale: { price: Number(r.p), year: r.y, km: r.km, soldAt: new Date(`${r.t}Z`), minBid: r.mb === null ? null : Number(r.mb) },
 }));
 const last = new Date(Math.max(...all.map((r) => r.sale.soldAt.getTime())));
@@ -57,7 +64,7 @@ function runWindow(from: Date, to: Date) {
   const mbFits = new Map([...byGroup].map(([g, s]) => [g, fit(s.filter((x) => x.minBid), withMinBid)]));
   const pairs: Pair[] = [];
   let notCompared = 0;
-  for (const { g, firstMinBid, sale } of test) {
+  for (const { g, firstMinBid, firstAt, sale } of test) {
     const f = fits.get(g);
     const b = baseline(byGroup.get(g) ?? [], sale.year);
     if (!f || b === null) { notCompared++; continue; }
@@ -67,7 +74,8 @@ function runWindow(from: Date, to: Date) {
     const mf = mbFits.get(g);
     if (mf && sale.minBid && firstMinBid) {
       pair.floor = guess(floorAt(m, sale.minBid));
-      pair.floorFirst = guess(floorAt(m, firstMinBid));
+      // 첫 공고 시점에는 낙찰일을 모르므로 시점 변수도 첫 회차 개찰일로 둔다
+      pair.floorFirst = guess(floorAt(predict(f, sale.year, sale.km, firstAt ?? sale.soldAt), firstMinBid));
       pair.mb = guess(floorAt(predictX(mf, withMinBid(sale)), sale.minBid));
     }
     pairs.push(pair);
@@ -108,12 +116,56 @@ const segment = (ps: Pair[]) => ({
   floor: score(withMb(ps), (p) => p.floor!.model).medianApe, floorFirst: score(withMb(ps), (p) => p.floorFirst!.model).medianApe,
 });
 
+// ── 회수 시점: 첫 회차에 낙찰되나(이진) ─────────────────────────────
+// 같은 6개월 창 4개. 창은 물건의 첫 회차 개찰일로 나누고, 그 전에 첫 회차가 있었던 물건으로만 학습한다(결과는 첫 회차 날 바로 정해짐).
+function firstRound() {
+  const cs = chains(roundRows.map((r) => ({ item: r.item, status: r.status, minBid: r.min_bid === null ? null : Number(r.min_bid), at: r.at })))
+    .filter((c) => c.start >= "2019-01-01"); // 추정 시세에 전년까지 데이터가 필요
+  const info = new Map<string, ItemInfo>();
+  for (const r of roundRows) if (!info.has(r.item)) info.set(r.item, r as unknown as ItemInfo);
+  const priced = priceAtFirstRound(cs, info, all).map((p) => ({ ...p, at: new Date(`${p.c.start}Z`), y: soldAtFirst(p.c), x: firstRoundX(p) }));
+  const BANDS = [0.6, 0.9, 1.2]; // /timing 표와 같은 배율 구간
+  const bandOf = (ratio: number) => BANDS.filter((b) => ratio >= b).length;
+  const mean = (xs: number[]) => xs.reduce((s, v) => s + v, 0) / xs.length;
+  type P = { y: number; overall: number; band: number; model: number };
+  const runs = windows.map((w) => {
+    const train = priced.filter((p) => p.at < w.from), test = priced.filter((p) => p.at >= w.from && p.at < w.to);
+    const rate = mean(train.map((p) => p.y));
+    const bandRate = [0, 1, 2, 3].map((k) => { const ys = train.filter((p) => bandOf(p.ratio) === k).map((p) => p.y); return ys.length ? mean(ys) : rate; });
+    const coef = logistic(train.map((p) => p.x), train.map((p) => p.y));
+    const pairs: P[] = test.map((p) => ({ y: p.y, overall: rate, band: bandRate[bandOf(p.ratio)], model: predictProb(coef, p.x) }));
+    return { w, train: train.length, coef, pairs };
+  });
+  const r4 = (v: number) => +v.toFixed(4);
+  const judge = (ps: P[]) => Object.fromEntries((["overall", "band", "model"] as const).map((k) => [k, {
+    auc: r3(auc(ps.map((p) => p[k]), ps.map((p) => p.y))), brier: r4(brier(ps.map((p) => p[k]), ps.map((p) => p.y))),
+  }]));
+  const all4 = runs.flatMap((r) => r.pairs);
+  const EDGES = [0, 0.5, 0.7, 0.8, 0.9, 0.95, 1];
+  const calib = (k: keyof P) => calibration(all4.map((p) => p[k]), all4.map((p) => p.y), EDGES)
+    .map((c) => ({ ...c, predicted: c.predicted === null ? null : r3(c.predicted), actual: c.actual === null ? null : r3(c.actual) }));
+  return {
+    method: "로지스틱 회귀: P(첫 회차 낙찰) ~ log(첫 최저입찰가÷추정 시세) + 차령 + log(주행거리) + 재산유형(기준 불용품). 추정 시세는 그해 1월 1일 전 낙찰로만 학습",
+    baselines: { overall: "학습 기간 전체 1회차 낙찰률을 모두에게", band: "학습 기간 배율 구간(0.6/0.9/1.2배)별 1회차 낙찰률" },
+    usableItems: priced.length,
+    backtest: runs.map(({ w, train, pairs }) => ({
+      testFrom: day(w.from), testTo: day(new Date(Math.min(w.to.getTime(), last.getTime()))), train, n: pairs.length,
+      soldAtFirstRate: r3(mean(pairs.map((p) => p.y))), ...judge(pairs),
+    })),
+    pooled: { n: all4.length, ...judge(all4) },
+    // 4개 창 합산: 예측 확률 구간별 평균 예측 vs 실제 1회차 낙찰 비율
+    calibration: { model: calib("model"), band: calib("band") },
+    // 가장 최근 창 학습 계수(해석용): exp(계수) = 그 특징이 1 늘 때 낙찰 오즈가 몇 배가 되나
+    latestCoef: FIRST_ROUND_FEATURES.map((name, i) => ({ name, coef: r3(runs[WINDOWS - 1].coef[i]), oddsRatio: r3(Math.exp(runs[WINDOWS - 1].coef[i])) })),
+  };
+}
+
 const metrics = {
   generatedAt: new Date().toISOString(),
   method: "모델 계열별 log(낙찰가) ~ 차령 + log(주행거리) + 거래시점 최소제곱, 학습 30건 이상 계열만",
   baselineMethod: "같은 모델 계열, 연식 ±2년 낙찰가 평균(기존 car-price-estimator-demo 방식)",
   floorMethod: "기본 모델의 예측·80% 범위를 낙찰된 그 회차의 최저입찰가 아래로 내려가지 않게 받침(채택). /live는 회차마다 따로 예측하고 그 회차 최저입찰가는 공고 때 미리 정해져 있어 정보 시점이 같다",
-  floorFirstMethod: "같은 하한을 그 물건의 첫 회차 최저입찰가로 건 것(첫 공고 시점에 최종 낙찰가를 맞히는 상황). 유찰 뒤 최저입찰가가 내려가 실제 낙찰가가 이보다 낮을 수 있다",
+  floorFirstMethod: "첫 공고 시점에 최종 낙찰가를 맞히는 상황: 시점 변수를 첫 회차 개찰일로 두고, 하한을 그 물건의 첫 회차 최저입찰가로 건 것. 유찰 뒤 최저입찰가가 내려가 실제 낙찰가가 이보다 낮을 수 있다",
   minBidMethod: "기본 식에 log(최저입찰가)를 설명변수로 더하고 같은 하한을 적용(비교용, 최근 창에서 흔들려 채택 안 함)",
   // 대표 숫자 = 가장 최근 6개월 창
   split: { trainBefore: day(latest.from), testFrom: day(latest.from), testTo: day(last) },
@@ -127,6 +179,7 @@ const metrics = {
   backtest: windows.map((w) => ({ testFrom: day(w.from), testTo: day(new Date(Math.min(w.to.getTime(), last.getTime()))), train: w.train, compared: w.pairs.length, ...summarize(w.pairs) })),
   // 4개 창을 합쳐 가격대별로 나눈 오차 중앙값(최저입찰가가 공고된 건)
   byPrice: bands.map(([label, f]) => ({ label, ...segment(pooled.filter((p) => f(p.y))) })),
+  firstRoundSale: firstRound(),
 };
 await mkdir("data", { recursive: true });
 await writeFile("data/metrics.json", JSON.stringify(metrics, null, 2) + "\n");

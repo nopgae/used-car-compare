@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-17T02:05:22.706Z",
+  "generatedAt": "2026-12-17T02:11:55.362Z",
   "method": "모델 계열별 log(낙찰가) ~ 차령 + log(주행거리) + 거래시점 최소제곱, 학습 30건 이상 계열만",
   "baselineMethod": "같은 모델 계열, 연식 ±2년 낙찰가 평균(기존 car-price-estimator-demo 방식)",
   "floorMethod": "기본 모델의 예측·80% 범위를 낙찰된 그 회차의 최저입찰가 아래로 내려가지 않게 받침(채택). /live는 회차마다 따로 예측하고 그 회차 최저입찰가는 공고 때 미리 정해져 있어 정보 시점이 같다",
-  "floorFirstMethod": "같은 하한을 그 물건의 첫 회차 최저입찰가로 건 것(첫 공고 시점에 최종 낙찰가를 맞히는 상황). 유찰 뒤 최저입찰가가 내려가 실제 낙찰가가 이보다 낮을 수 있다",
+  "floorFirstMethod": "첫 공고 시점에 최종 낙찰가를 맞히는 상황: 시점 변수를 첫 회차 개찰일로 두고, 하한을 그 물건의 첫 회차 최저입찰가로 건 것. 유찰 뒤 최저입찰가가 내려가 실제 낙찰가가 이보다 낮을 수 있다",
   "minBidMethod": "기본 식에 log(최저입찰가)를 설명변수로 더하고 같은 하한을 적용(비교용, 최근 창에서 흔들려 채택 안 함)",
   "split": {
     "trainBefore": "2026-06-16",
@@ -62,10 +62,10 @@
     },
     "floorFirstModel": {
       "n": 1476,
-      "maeWon": 1453851,
-      "mape": 0.404,
-      "medianApe": 0.218,
-      "within20pct": 0.457,
+      "maeWon": 1458810,
+      "mape": 0.406,
+      "medianApe": 0.219,
+      "within20pct": 0.456,
       "interval80Coverage": 0.696
     },
     "minBidModel": {
@@ -117,10 +117,10 @@
         },
         "floorFirstModel": {
           "n": 855,
-          "maeWon": 1757989,
-          "mape": 0.352,
+          "maeWon": 1760296,
+          "mape": 0.354,
           "medianApe": 0.231,
-          "within20pct": 0.435,
+          "within20pct": 0.433,
           "interval80Coverage": 0.704
         },
         "minBidModel": {
@@ -172,11 +172,11 @@
         },
         "floorFirstModel": {
           "n": 916,
-          "maeWon": 1488337,
-          "mape": 0.385,
+          "maeWon": 1489240,
+          "mape": 0.386,
           "medianApe": 0.216,
-          "within20pct": 0.456,
-          "interval80Coverage": 0.761
+          "within20pct": 0.459,
+          "interval80Coverage": 0.762
         },
         "minBidModel": {
           "n": 916,
@@ -227,11 +227,11 @@
         },
         "floorFirstModel": {
           "n": 800,
-          "maeWon": 1560505,
-          "mape": 0.336,
-          "medianApe": 0.224,
+          "maeWon": 1560520,
+          "mape": 0.337,
+          "medianApe": 0.225,
           "within20pct": 0.46,
-          "interval80Coverage": 0.69
+          "interval80Coverage": 0.691
         },
         "minBidModel": {
           "n": 800,
@@ -282,10 +282,10 @@
         },
         "floorFirstModel": {
           "n": 1476,
-          "maeWon": 1453851,
-          "mape": 0.404,
-          "medianApe": 0.218,
-          "within20pct": 0.457,
+          "maeWon": 1458810,
+          "mape": 0.406,
+          "medianApe": 0.219,
+          "within20pct": 0.456,
           "interval80Coverage": 0.696
         },
         "minBidModel": {
@@ -305,14 +305,14 @@
       "n": 1414,
       "model": 0.296,
       "floor": 0.282,
-      "floorFirst": 0.302
+      "floorFirst": 0.304
     },
     {
       "label": "300만~1,000만원",
       "n": 2175,
       "model": 0.219,
       "floor": 0.18,
-      "floorFirst": 0.2
+      "floorFirst": 0.199
     },
     {
       "label": "1,000만원 이상",
@@ -321,5 +321,243 @@
       "floor": 0.161,
       "floorFirst": 0.197
     }
-  ]
+  ],
+  "firstRoundSale": {
+    "method": "로지스틱 회귀: P(첫 회차 낙찰) ~ log(첫 최저입찰가÷추정 시세) + 차령 + log(주행거리) + 재산유형(기준 불용품). 추정 시세는 그해 1월 1일 전 낙찰로만 학습",
+    "baselines": {
+      "overall": "학습 기간 전체 1회차 낙찰률을 모두에게",
+      "band": "학습 기간 배율 구간(0.6/0.9/1.2배)별 1회차 낙찰률"
+    },
+    "usableItems": 17655,
+    "backtest": [
+      {
+        "testFrom": "2024-12-16",
+        "testTo": "2025-06-16",
+        "train": 13737,
+        "n": 788,
+        "soldAtFirstRate": 0.89,
+        "overall": {
+          "auc": 0.5,
+          "brier": 0.0991
+        },
+        "band": {
+          "auc": 0.809,
+          "brier": 0.0835
+        },
+        "model": {
+          "auc": 0.823,
+          "brier": 0.0831
+        }
+      },
+      {
+        "testFrom": "2025-06-16",
+        "testTo": "2025-12-16",
+        "train": 14525,
+        "n": 901,
+        "soldAtFirstRate": 0.834,
+        "overall": {
+          "auc": 0.5,
+          "brier": 0.1396
+        },
+        "band": {
+          "auc": 0.811,
+          "brier": 0.1074
+        },
+        "model": {
+          "auc": 0.824,
+          "brier": 0.1062
+        }
+      },
+      {
+        "testFrom": "2025-12-16",
+        "testTo": "2026-06-16",
+        "train": 15426,
+        "n": 802,
+        "soldAtFirstRate": 0.817,
+        "overall": {
+          "auc": 0.5,
+          "brier": 0.1516
+        },
+        "band": {
+          "auc": 0.826,
+          "brier": 0.112
+        },
+        "model": {
+          "auc": 0.814,
+          "brier": 0.1143
+        }
+      },
+      {
+        "testFrom": "2026-06-16",
+        "testTo": "2026-12-16",
+        "train": 16228,
+        "n": 1426,
+        "soldAtFirstRate": 0.778,
+        "overall": {
+          "auc": 0.5,
+          "brier": 0.1794
+        },
+        "band": {
+          "auc": 0.766,
+          "brier": 0.1502
+        },
+        "model": {
+          "auc": 0.769,
+          "brier": 0.1517
+        }
+      }
+    ],
+    "pooled": {
+      "n": 3917,
+      "overall": {
+        "auc": 0.558,
+        "brier": 0.1484
+      },
+      "band": {
+        "auc": 0.774,
+        "brier": 0.1191
+      },
+      "model": {
+        "auc": 0.792,
+        "brier": 0.1197
+      }
+    },
+    "calibration": {
+      "model": [
+        {
+          "from": 0,
+          "to": 0.5,
+          "n": 175,
+          "predicted": 0.36,
+          "actual": 0.389
+        },
+        {
+          "from": 0.5,
+          "to": 0.7,
+          "n": 409,
+          "predicted": 0.619,
+          "actual": 0.518
+        },
+        {
+          "from": 0.7,
+          "to": 0.8,
+          "n": 521,
+          "predicted": 0.756,
+          "actual": 0.702
+        },
+        {
+          "from": 0.8,
+          "to": 0.9,
+          "n": 1047,
+          "predicted": 0.856,
+          "actual": 0.862
+        },
+        {
+          "from": 0.9,
+          "to": 0.95,
+          "n": 899,
+          "predicted": 0.926,
+          "actual": 0.933
+        },
+        {
+          "from": 0.95,
+          "to": 1,
+          "n": 866,
+          "predicted": 0.971,
+          "actual": 0.956
+        }
+      ],
+      "band": [
+        {
+          "from": 0,
+          "to": 0.5,
+          "n": 0,
+          "predicted": null,
+          "actual": null
+        },
+        {
+          "from": 0.5,
+          "to": 0.7,
+          "n": 626,
+          "predicted": 0.56,
+          "actual": 0.463
+        },
+        {
+          "from": 0.7,
+          "to": 0.8,
+          "n": 560,
+          "predicted": 0.758,
+          "actual": 0.732
+        },
+        {
+          "from": 0.8,
+          "to": 0.9,
+          "n": 995,
+          "predicted": 0.888,
+          "actual": 0.87
+        },
+        {
+          "from": 0.9,
+          "to": 0.95,
+          "n": 1736,
+          "predicted": 0.949,
+          "actual": 0.95
+        },
+        {
+          "from": 0.95,
+          "to": 1,
+          "n": 0,
+          "predicted": null,
+          "actual": null
+        }
+      ]
+    },
+    "latestCoef": [
+      {
+        "name": "절편",
+        "coef": 5.224,
+        "oddsRatio": 185.651
+      },
+      {
+        "name": "log(첫 최저입찰가÷추정 시세)",
+        "coef": -1.889,
+        "oddsRatio": 0.151
+      },
+      {
+        "name": "차령(년)",
+        "coef": -0.048,
+        "oddsRatio": 0.953
+      },
+      {
+        "name": "log(주행거리)",
+        "coef": -0.288,
+        "oddsRatio": 0.75
+      },
+      {
+        "name": "압류재산",
+        "coef": -0.076,
+        "oddsRatio": 0.926
+      },
+      {
+        "name": "기타일반재산",
+        "coef": -0.06,
+        "oddsRatio": 0.941
+      },
+      {
+        "name": "파산자산",
+        "coef": -0.756,
+        "oddsRatio": 0.469
+      },
+      {
+        "name": "공유재산",
+        "coef": -0.099,
+        "oddsRatio": 0.906
+      },
+      {
+        "name": "국유재산",
+        "coef": 0.615,
+        "oddsRatio": 1.849
+      }
+    ]
+  }
 }

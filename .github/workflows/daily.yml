@@ -1,10 +1,13 @@
-# 매일 09:00·21:00(한국 시간): data 브랜치의 DB 덤프로 MySQL을 되살리고 → 최근 공매 수집·진행 중 공매 예측 → 정적 빌드
+# 매일 09:17·21:17(한국 시간) 예약: data 브랜치의 DB 덤프로 MySQL을 되살리고 → 최근 공매 수집·진행 중 공매 예측 → 정적 빌드
 # → gh-pages 배포 → DB를 다시 data 브랜치에 저장한다. 맥을 켜 둘 필요가 없다. 수동 실행도 된다(Actions 탭 → daily → Run workflow).
 name: daily
 on:
   schedule:
-    - cron: "0 0 * * *"   # 09:00 KST
-    - cron: "0 12 * * *"  # 21:00 KST
+    # 정각은 GitHub 예약이 몰려 몇 시간씩 늦거나 빠진다(0 0이 04:35Z, 0 12가 17:43Z에 돈 적 있음) → 17분으로 비킴.
+    # 늦어져 두 실행이 붙어도 안전: 아래 concurrency로 차례로 돌고, 뒤 실행은 앞 실행이 저장한 덤프에서 시작한다.
+    # 수집은 upsert, 진행 중 예측은 처음 본 값을 덮지 않음, save-db.sh는 bids 행이 줄면 멈춤. API는 한 번에 8회 안팎.
+    - cron: "17 0 * * *"   # 09:17 KST
+    - cron: "17 12 * * *"  # 21:17 KST
   workflow_dispatch:
     inputs:
       evaluate:

@@ -21,7 +21,7 @@
 ## 구조
 
 ```
-GitHub Actions (.github/workflows/daily.yml, 매일 09:00·21:00 한국 시간)
+GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 예약. GitHub 사정으로 몇 시간 늦거나 빠질 수 있음)
   data 브랜치의 DB 덤프 → 임시 MySQL 8.4로 되살림
     ├─ ingest.ts        온비드 차량 입찰결과 → MySQL bids (최근 2개월 upsert)
     ├─ ingest-stats.ts  교통안전공단 성능점검 통계 → monthly_stats

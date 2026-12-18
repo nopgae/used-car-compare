@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import type { Listing } from "../../lib/data";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { byCar, isPersonalCar, photoUrl, thumbSn, type CarRow } from "../../lib/live";
+import { byCar, isPersonalCar, kstNow, openRounds, photoUrl, thumbSn, type CarRow } from "../../lib/live";
 import { scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 
@@ -31,19 +31,21 @@ export function LiveView() {
   if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
   if (!data) return <p className="summary">불러오는 중…</p>;
   const s = scorecard(data.scored);
-  const cars = byCar(data.listings);
+  const open = openRounds(data.listings, kstNow());
+  const closed = byCar(data.listings).length - byCar(open).length;
+  const cars = byCar(open);
   const shown = personal ? cars.filter(isPersonalCar) : cars;
 
   return (
     <>
       <p className="summary">
-        {data.generatedAt.slice(0, 10)} 기준 입찰 중인 차량 {cars.length.toLocaleString()}대. 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다.
+        입찰 중인 차량 {cars.length.toLocaleString()}대({kstNow(new Date(data.generatedAt))} 수집{closed > 0 && `, 그 뒤 마감된 ${closed}대는 뺌`}). 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다.
       </p>
       <details className="summary">
         <summary>예상 낙찰가는 어떻게 정하나</summary>
         <p>
           예상 낙찰가는 물건을 처음 본 날 마감 시점 시세로 계산해 저장하고, 이후 바꾸지 않습니다. 2026-12-17부터는 예측이 그 회차 최저입찰가보다 낮으면 최저입찰가로 올립니다(낙찰가는 그 회차 최저입찰가 아래일 수 없음). 회차마다 따로 예측하고 같은 회차의 낙찰가로 채점합니다.
-          압류재산·파산자산은 최저입찰가를 매주 낮춘 회차들을 한꺼번에 공고하므로(지금 공고된 회차 {data.listings.length.toLocaleString()}건) 차마다 가장 먼저 마감하는 회차만 보여 주고, 뒤 회차에서 최저입찰가가 얼마까지 내려가는지 적었습니다.
+          압류재산·파산자산은 최저입찰가를 매주 낮춘 회차들을 한꺼번에 공고하므로(지금 공고된 회차 {open.length.toLocaleString()}건) 차마다 가장 먼저 마감하는 회차만 보여 주고, 뒤 회차에서 최저입찰가가 얼마까지 내려가는지 적었습니다.
         </p>
       </details>
       <div className="filters">
@@ -123,7 +125,7 @@ export function LiveView() {
                   {data.scored.slice(0, 30).map((r) => (
                     <tr key={r.id}>
                       <td>{r.opened.slice(0, 10)}</td><td className="name">{r.name}</td><td className="num">{won(r.predicted)}</td>
-                      <td className="num">{won(r.actual)}</td><td className="num">{pctText((r.predicted - r.actual) / r.actual)}</td>
+                      <td className="num">{won(r.actual)}</td><td className="num">{r.predicted > r.actual ? "+" : ""}{pctText((r.predicted - r.actual) / r.actual)}</td>
                     </tr>
                   ))}
                 </tbody>

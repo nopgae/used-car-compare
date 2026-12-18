@@ -39,7 +39,7 @@ export function EstimateView() {
         <p>80% 범위: {won(p.low)} ~ {won(p.high)} · {group} 일반 차량 낙찰 {m.n.toLocaleString()}건으로 학습</p>
         <p>
           비슷한 차 묶음 {cl.id + 1}번에 가깝습니다(차령 {cl.age!.toFixed(1)}년 · {km(cl.km)} · 추정 시세 {won(cl.estimate)} 안팎, {cl.n.toLocaleString()}대).
-          이 묶음은 첫 회차 낙찰 {pct(cl.soldAtFirstRate)}, 낙찰가÷추정 시세 중앙값 {cl.priceToEstimate}배였습니다. 묶음 사이 경계가 흐려 참고용입니다(아래 &lsquo;비슷한 차 묶기&rsquo;).
+          이 묶음은 첫 회차 낙찰 {pct(cl.soldAtFirstRate)}, 낙찰가÷추정 시세 중앙값 {cl.priceToEstimate.toFixed(2)}배였습니다. 묶음 사이 경계가 흐려 참고용입니다(아래 &lsquo;비슷한 차 묶기&rsquo;).
         </p>
         <h2>비슷한 낙찰 사례 (같은 모델 계열, 연식 ±1년, 주행거리 ±30%, 최근 순)</h2>
         <p className="summary">묶음보다 좁게, 같은 모델 계열 안에서 연식·주행거리가 가까운 실제 낙찰입니다.</p>

@@ -2,12 +2,13 @@ import type { RowDataPacket } from "mysql2";
 import { db } from "../../lib/db";
 import { median } from "../../lib/compare";
 import { compact, outliers } from "../../lib/chart";
+import { kstNow } from "../../lib/live";
 import { LineChart } from "./LineChart";
 
 const fmtInt = (v: number) => Math.round(v).toLocaleString("ko-KR");
 
 export default async function TrendsPage() {
-  const thisMonth = new Date().toISOString().slice(0, 7); // 진행 중인 달은 덜 쌓여 있어 뺀다
+  const thisMonth = kstNow().slice(0, 7); // 진행 중인 달은 덜 쌓여 있어 뺀다(개찰일이 한국 시간이라 달도 한국 시간으로)
   const [[won], [ratios], [checks]] = await Promise.all([
     db.query<(RowDataPacket & { ym: string; n: number })[]>(
       `SELECT DATE_FORMAT(opened_at, '%Y-%m') ym, COUNT(*) n FROM bids WHERE status_cd = '0010'

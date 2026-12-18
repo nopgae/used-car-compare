@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+import { Nav } from "./Nav";
 
 export const metadata: Metadata = {
   title: "공공기관 중고차 공매 시세",
@@ -13,14 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="top">
           <Link href="/" className="brand">공공기관 중고차 공매 시세</Link>
-          <nav>
-            <Link href="/">🇰🇷 한국 (온비드)</Link>
-            <Link href="/live">진행 중 공매</Link>
-            <Link href="/estimate">시세 추정</Link>
-            <Link href="/timing">낙찰까지 기간</Link>
-            <Link href="/trends">거래 동향</Link>
-            <Link href="/us">🇺🇸 미국 (개발 예정)</Link>
-          </nav>
+          <Nav />
         </header>
         <main>{children}</main>
         <footer>

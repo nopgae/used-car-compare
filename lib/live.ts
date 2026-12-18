@@ -3,6 +3,11 @@ import type { Listing } from "./data";
 // 개인이 살 만한 차: 승용차·SUV이고 특수 개조(구급·순찰 등)가 아닌 것
 export const isPersonalCar = (l: Listing) => (l.category === "승용차" || l.category === "SUV") && !l.special;
 
+// 한국 시간 "YYYY-MM-DD HH:mm"(bidEnd와 같은 형식). 사이트는 하루 두 번만 갱신되고 예약 실행이 몇 시간씩 늦기도 해
+// 그사이 마감이 지난 회차가 남아 있으므로 화면에서 뺀다.
+export const kstNow = (d = new Date()) => d.toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).slice(0, 16);
+export const openRounds = (ls: Listing[], now: string) => ls.filter((l) => !l.bidEnd || l.bidEnd >= now);
+
 export type CarRow = Listing & { rounds: number; lastMinBid: number | null; lastBidEnd: string | null };
 
 // 한 물건이 여러 회차로 동시에 공고된다(압류재산은 최저입찰가를 매주 낮춘 회차를 한꺼번에 올림).

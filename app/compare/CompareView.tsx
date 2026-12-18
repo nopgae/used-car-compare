@@ -26,6 +26,7 @@ export function CompareView() {
   if (!bids) return <p className="summary">낙찰 데이터를 불러오는 중…</p>;
 
   const cars = ids.map(([c, p]) => bids.find((b) => b.id === `${c}~${p}`)).filter((b): b is Bid => b !== undefined);
+  if (cars.length === 0) return <p>고른 차량을 낙찰 데이터에서 찾을 수 없습니다. <Link href="/">검색으로</Link></p>;
   const stats = cars.map((c) => peers(bids, c));
   const minPrice = Math.min(...cars.map((c) => c.price));
   const rows: [string, (c: Bid, i: number) => React.ReactNode][] = [

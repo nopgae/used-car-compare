@@ -81,6 +81,7 @@ describe("METHODS 숫자 = metrics.json", () => {
       `80% 범위 적중은 ${range(fl.map((s) => s.interval80Coverage), (v) => String(Math.round(v * 100)))}%로`,
       `${mb.slice(0, 3).map((s) => p1n(s.medianApe)).join(" / ")}%로 더 좋았지만 최근 기간에 ${p1(mb[3].medianApe)}, 범위 적중 ${p1(mb[3].interval80Coverage)}`,
       `300만원 미만 ${p1(m.byPrice[0].floor)}, 300만~1,000만원 ${p1(m.byPrice[1].floor)}, 1,000만원 이상 ${p1(m.byPrice[2].floor)}`,
+      m.byProperty.map((b) => `${b.label} ${n(b.n)}건 ${p1(b.medianApe)} · ${b.bias > 0 ? "+" : "-"}${p1(Math.abs(b.bias))} · ${p1(b.interval80Coverage)}`).join(", "),
       `4개 기간 ${range(bt.map((b) => b.model.medianApe), (v) => p1n(v))}%`,
       `${range(bt.map((b) => b.baseline.medianApe), (v) => p1n(v))}%였고`,
       `하한을 걸면 ${range(f.map((s) => s.medianApe), (v) => p1n(v))}%`,

@@ -26,16 +26,17 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
     ├─ ingest.ts        온비드 차량 입찰결과 → MySQL bids (최근 2개월 upsert)
     ├─ ingest-stats.ts  교통안전공단 성능점검 통계 → monthly_stats
     ├─ snapshot.ts      진행 중 차량 공매 → listings, 처음 본 물건에 예상 낙찰가 기록(이후 덮어쓰지 않음)
+    ├─ save-db.sh       DB 덤프를 data 브랜치에 저장(bids 행이 줄면 멈춤). 빌드가 실패해도 수집분은 남는다
     ├─ export.ts        MySQL → public/data/*.json
+    ├─ photos.ts        진행 중 차량 사진 원본을 받아 640px로 줄임(Actions 캐시, 실행당 최대 150장)
     ├─ next build       정적 사이트(output: export)
-    ├─ save-db.sh       DB 덤프를 data 브랜치에 저장(bids 행이 줄면 멈춤)
     └─ deploy.sh        gh-pages 브랜치로 push → GitHub Pages
   모든 수집 작업은 ingest_runs에 호출 수·저장 건수·오류를 남긴다.
 ```
 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
-- 테스트: Vitest 40개 (`npm test`)
+- 테스트: Vitest 55개 (`npm test`)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증

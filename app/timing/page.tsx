@@ -3,7 +3,7 @@ import metrics from "../../data/metrics.json";
 import { db } from "../../lib/db";
 import { median } from "../../lib/compare";
 import { SALES_WHERE, type Sale } from "../../lib/estimate";
-import { chains, cumulativeSold, priceAtFirstRound, type Chain, type ItemInfo } from "../../lib/timing";
+import { chains, cumulativeIncidence, cumulativeSold, END_EVENTS, endOf, priceAtFirstRound, type Chain, type End, type ItemInfo } from "../../lib/timing";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const START = "2018-04-01"; // 수집 시작(2018-01) 전에 첫 회차가 있었던 물건을 빼려고 3개월 띄운다
@@ -11,13 +11,19 @@ const ACTIVE_DAYS = 60;     // 마지막 회차가 수집 끝에서 이 안이�
 const ROUNDS = [1, 2, 3, 4, 5, 6, 8, 10];
 const DAYS = [0, 7, 14, 30, 60, 90, 180];
 
-const km = (cs: Chain[], grid: number[], by: "rounds" | "days") => cumulativeSold(cs.map((c) => ({ t: c[by], sold: c.sold })), grid);
+type By = "rounds" | "days";
+// 낙찰과 '안 팔리고 공매가 끝남'(수의계약 단계·더 열리지 않음)을 경쟁 사건으로, 진행 중인 물건만 중도 절단으로 센다
+const incidence = (cs: Chain[], ends: Map<Chain, End>, grid: number[], by: By) =>
+  cumulativeIncidence(cs.map((c) => { const e = ends.get(c)!; return { t: c[by], event: e === "open" ? null : e }; }), grid, END_EVENTS);
 
-function CurveRow({ label, cs, grid, by }: { label: string; cs: Chain[]; grid: number[]; by: "rounds" | "days" }) {
+function CurveRow({ label, cs, ends, grid, by }: { label: string; cs: Chain[]; ends: Map<Chain, End>; grid: number[]; by: By }) {
+  const cif = incidence(cs, ends, grid, by);
+  const last = grid.length - 1;
   return (
     <tr>
       <td>{label}</td><td className="num">{cs.length.toLocaleString()}</td>
-      {km(cs, grid, by).map((v, i) => <td key={i} className="num">{pct(v)}</td>)}
+      {cif.sold.map((v, i) => <td key={i} className="num">{pct(v)}</td>)}
+      <td className="num">{pct(cif.private[last] + cif.stopped[last])}</td>
     </tr>
   );
 }
@@ -42,8 +48,11 @@ export default async function TimingPage() {
   const sold = cs.filter((c) => c.sold);
   const activeFrom = new Date(Date.parse(`${dataEnd.replace(" ", "T")}Z`) - ACTIVE_DAYS * 86400_000).toISOString().slice(0, 10);
   const unsold = cs.filter((c) => !c.sold);
-  const lastAt = (c: Chain) => new Date(Date.parse(`${c.start.replace(" ", "T")}Z`) + c.days * 86400_000).toISOString().slice(0, 10);
-  const active = unsold.filter((c) => lastAt(c) >= activeFrom).length;
+  const ends = new Map(cs.map((c) => [c, endOf(c, activeFrom)]));
+  const count = (e: End) => cs.filter((c) => ends.get(c) === e).length;
+  // 이전 방식(끝난 물건까지 '아직 안 팔림'으로 절단하는 카플란-마이어)과의 차이를 보여 주려고 전체만 같이 계산
+  const kmAll = cumulativeSold(cs.map((c) => ({ t: c.rounds, sold: c.sold })), [1, 3, 10]);
+  const ajAll = incidence(cs, ends, [1, 3, 10], "rounds").sold;
   const cuts = cs.flatMap((c) => c.cuts);
   const q = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor(p * (xs.length - 1))];
 
@@ -66,33 +75,39 @@ export default async function TimingPage() {
       <p className="summary">
         같은 물건(물건관리번호)의 공매 회차를 개찰일 순서로 이어 붙여, 처음 열린 회차부터 낙찰까지 몇 회차·며칠이 걸렸는지 셌습니다.
         첫 회차가 {START} 이후인 물건 {cs.length.toLocaleString()}개, 그중 낙찰 {sold.length.toLocaleString()}개.
-        안 팔린 {unsold.length.toLocaleString()}개 가운데 {active.toLocaleString()}개는 마지막 회차가 최근 {ACTIVE_DAYS}일 안이라 아직 진행 중일 수 있습니다.
+        안 팔린 {unsold.length.toLocaleString()}개 가운데 {count("open").toLocaleString()}개는 마지막 회차가 최근 {ACTIVE_DAYS}일 안이라 아직 진행 중이고,
+        {count("private").toLocaleString()}개는 수의계약 단계에서, {count("stopped").toLocaleString()}개는 더 공고되지 않고 공매가 끝났습니다.
       </p>
 
       <section className="method">
         <h2>몇 번째 회차까지 팔렸나 (누적 낙찰 비율)</h2>
         <p>
-          아직 안 팔린 물건도 &ldquo;그 회차까지는 안 팔렸다&rdquo;는 정보로 넣어 계산했습니다(카플란-마이어).
+          아직 진행 중인 물건은 &ldquo;그 회차까지는 안 팔렸다&rdquo;는 정보로만 넣고(중도 절단), 안 팔린 채 공매가 끝난 물건(수의계약 단계로 넘어감·더 공고되지 않음)은
+          낙찰과 경쟁하는 별도 결말로 셌습니다(경쟁 위험 누적 발생률, Aalen-Johansen). 끝난 물건까지 &lsquo;아직 안 팔림&rsquo;으로 두면 그 뒤에 팔릴 것처럼 계산돼 낙찰 비율이 부풀기 때문입니다.
           실제로 열린 회차(낙찰·유찰)만 셉니다. 낙찰 뒤 미리 잡혀 있던 회차가 &lsquo;취소&rsquo;로 남는 경우가 많아 취소는 세지 않습니다.
         </p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>구분</th><th className="num">물건 수</th>{ROUNDS.map((r) => <th key={r} className="num">{r}회차까지</th>)}</tr></thead>
+            <thead><tr><th>구분</th><th className="num">물건 수</th>{ROUNDS.map((r) => <th key={r} className="num">{r}회차까지</th>)}<th className="num">안 팔리고 끝남</th></tr></thead>
             <tbody>
-              <CurveRow label="전체" cs={cs} grid={ROUNDS} by="rounds" />
-              {types.map(([t, v]) => <CurveRow key={t} label={t} cs={v} grid={ROUNDS} by="rounds" />)}
+              <CurveRow label="전체" cs={cs} ends={ends} grid={ROUNDS} by="rounds" />
+              {types.map(([t, v]) => <CurveRow key={t} label={t} cs={v} ends={ends} grid={ROUNDS} by="rounds" />)}
             </tbody>
           </table>
         </div>
+        <p className="summary">
+          &lsquo;안 팔리고 끝남&rsquo;은 {ROUNDS.at(-1)}회차까지 안 팔린 채 공매가 끝났을 비율입니다.
+          끝난 물건을 &lsquo;아직 안 팔림&rsquo;으로 두던 이전 방식(카플란-마이어)으로는 전체 1·3·10회차까지 {kmAll.map(pct).join(" · ")}, 지금 방식으로는 {ajAll.map(pct).join(" · ")}입니다.
+        </p>
 
         <h2>며칠 만에 팔렸나</h2>
         <p>기간은 처음 열린 회차의 개찰일부터 셉니다. 같은 날 여러 회차가 열리는 경우가 있어 &lsquo;첫 개찰일&rsquo; 비율이 1회차 비율보다 높을 수 있습니다.</p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>구분</th><th className="num">물건 수</th>{DAYS.map((d) => <th key={d} className="num">{d === 0 ? "첫 개찰일" : `${d}일까지`}</th>)}</tr></thead>
+            <thead><tr><th>구분</th><th className="num">물건 수</th>{DAYS.map((d) => <th key={d} className="num">{d === 0 ? "첫 개찰일" : `${d}일까지`}</th>)}<th className="num">안 팔리고 끝남</th></tr></thead>
             <tbody>
-              <CurveRow label="전체" cs={cs} grid={DAYS} by="days" />
-              {types.map(([t, v]) => <CurveRow key={t} label={t} cs={v} grid={DAYS} by="days" />)}
+              <CurveRow label="전체" cs={cs} ends={ends} grid={DAYS} by="days" />
+              {types.map(([t, v]) => <CurveRow key={t} label={t} cs={v} ends={ends} grid={DAYS} by="days" />)}
             </tbody>
           </table>
         </div>
@@ -114,10 +129,10 @@ export default async function TimingPage() {
         </p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>첫 최저입찰가 ÷ 추정 시세</th><th className="num">물건 수</th>{[1, 2, 3, 6].map((r) => <th key={r} className="num">{r}회차까지</th>)}</tr></thead>
+            <thead><tr><th>첫 최저입찰가 ÷ 추정 시세</th><th className="num">물건 수</th>{[1, 2, 3, 6].map((r) => <th key={r} className="num">{r}회차까지</th>)}<th className="num">안 팔리고 끝남</th></tr></thead>
             <tbody>
               {bands.map(([label, lo, hi]) => (
-                <CurveRow key={label} label={label} cs={priced.filter((p) => p.ratio >= lo && p.ratio < hi).map((p) => p.c)} grid={[1, 2, 3, 6]} by="rounds" />
+                <CurveRow key={label} label={label} cs={priced.filter((p) => p.ratio >= lo && p.ratio < hi).map((p) => p.c)} ends={ends} grid={[1, 2, 3, 6]} by="rounds" />
               ))}
             </tbody>
           </table>
@@ -167,7 +182,8 @@ export default async function TimingPage() {
 
         <h2>한계</h2>
         <ul>
-          <li>안 팔린 물건 중에는 진행 중이 아니라 공매를 거둬들였거나 수의계약으로 넘어간 것도 있습니다. 이런 물건까지 &lsquo;아직 안 팔림&rsquo;으로 넣으므로 오래된 회차의 누적 낙찰 비율은 실제보다 높게 나올 수 있습니다.</li>
+          <li>&lsquo;진행 중&rsquo;과 &lsquo;끝남&rsquo;은 마지막 회차가 수집 끝 {ACTIVE_DAYS}일 안인지로만 나눕니다. 그 사이 공매가 끝난 물건은 진행 중으로, 몇 달 쉬었다 다시 열릴 물건은 끝남으로 잘못 들어갈 수 있습니다.</li>
+          <li>&lsquo;더 공고되지 않음&rsquo;에는 거둬들임·취소 외에 다른 물건관리번호로 다시 공고된 경우가 섞여 있습니다(데이터로 구분 못 함). 수의계약 단계로 넘어간 물건이 실제로 팔렸는지는 데이터에 없습니다.</li>
           <li>같은 물건이 다른 물건관리번호로 다시 공고되면 다른 물건으로 셉니다.</li>
           <li>낙찰 뒤 대금 미납 등으로 다시 공매된 물건은 첫 낙찰까지만 봅니다.</li>
         </ul>

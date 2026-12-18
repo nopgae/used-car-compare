@@ -12,6 +12,8 @@ export type Chain = {
   firstMinBid: number | null;
   saleMinBid: number | null;
   cuts: number[];          // 유찰 뒤 다음 회차 최저입찰가 인하율(0.1 = 10% 인하)
+  lastStatus: string;      // 낙찰(또는 마지막으로 열린) 회차의 상태코드
+  lastAt: string;          // 그 회차 개찰일
 };
 
 const SOLD = "0010", FAILED = new Set(["0011", "0009"]); // 0009 수의계약가능: 유찰 뒤 단계라 안 팔린 회차로 본다
@@ -40,6 +42,7 @@ export function chains(rows: RoundRow[]): Chain[] {
     out.push({
       item: held[0].item, rounds: end + 1, days: Math.round((time(held[end].at) - time(held[0].at)) / DAY),
       sold: sale >= 0, start: held[0].at, firstMinBid: held[0].minBid, saleMinBid: sale >= 0 ? held[sale].minBid : null, cuts,
+      lastStatus: held[end].status, lastAt: held[end].at,
     });
   }
   return out;
@@ -58,6 +61,35 @@ export function cumulativeSold(points: { t: number; sold: boolean }[], grid: num
     steps.push([t, 1 - surv]);
   }
   return grid.map((g) => steps.filter(([t]) => t <= g).at(-1)?.[1] ?? 0);
+}
+
+// 물건이 어떻게 끝났나. 안 팔린 물건 중 마지막 회차가 activeFrom(수집 끝 − 60일 등) 이후면 아직 진행 중(open, 중도 절단).
+// 그보다 오래됐으면 공매가 끝난 것: 마지막 회차가 0009(수의계약가능)면 수의계약 단계로 넘어감(private), 아니면 더 열리지 않음(stopped:
+// 거둬들임·취소·다른 번호로 재공고 등, 데이터로는 구분 못 함). 낙찰과 이 둘은 서로 경쟁하는 사건이다.
+export type End = "sold" | "private" | "stopped" | "open";
+export const END_EVENTS = ["sold", "private", "stopped"] as const;
+export function endOf(c: Chain, activeFrom: string): End {
+  if (c.sold) return "sold";
+  if (c.lastAt >= activeFrom) return "open";
+  return c.lastStatus === "0009" ? "private" : "stopped";
+}
+
+// 경쟁 위험 누적 발생률(Aalen-Johansen): 사건마다 "t 이하에서 그 사건으로 끝났을 확률". 아무 사건으로도 안 끝났을 확률 S를
+// 같이 줄여 가므로, 공매가 끝난 물건을 '아직 안 팔림'으로 남겨 두는 카플란-마이어처럼 낙찰 비율을 부풀리지 않는다.
+// event가 null이면 중도 절단. 같은 t에서는 사건을 절단보다 먼저 센다(cumulativeSold와 같은 규칙).
+export function cumulativeIncidence<E extends string>(points: { t: number; event: E | null }[], grid: number[], events: readonly E[]): Record<E, number[]> {
+  const times = [...new Set(points.filter((p) => p.event !== null).map((p) => p.t))].sort((a, b) => a - b);
+  let surv = 1;
+  const cif = Object.fromEntries(events.map((e) => [e, 0])) as Record<E, number>;
+  const steps: [number, Record<E, number>][] = [];
+  for (const t of times) {
+    const atRisk = points.filter((p) => p.t >= t).length;
+    const here = points.filter((p) => p.t === t && p.event !== null);
+    for (const e of events) cif[e] += (surv * here.filter((p) => p.event === e).length) / atRisk;
+    surv *= 1 - here.length / atRisk;
+    steps.push([t, { ...cif }]);
+  }
+  return Object.fromEntries(events.map((e) => [e, grid.map((g) => steps.filter(([t]) => t <= g).at(-1)?.[1][e] ?? 0)])) as Record<E, number[]>;
 }
 
 // ── 1회차 낙찰 예측 ─────────────────────────────────────────────

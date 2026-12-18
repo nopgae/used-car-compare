@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auc, brier, calibration, chains, cumulativeSold, logistic, predictProb, type RoundRow } from "./timing.ts";
+import { auc, brier, calibration, chains, cumulativeIncidence, cumulativeSold, endOf, logistic, predictProb, type RoundRow } from "./timing.ts";
 
 const r = (item: string, status: string, minBid: number | null, day: number): RoundRow =>
   ({ item, status, minBid, at: `2025-01-${String(day).padStart(2, "0")} 11:00:00` });
@@ -32,6 +32,34 @@ describe("cumulativeSold", () => {
     expect(a).toBeCloseTo(0.25);
     expect(b).toBeCloseTo(1 - 0.375);
     expect(c).toBeCloseTo(1 - 0.375);
+  });
+});
+
+describe("endOf", () => {
+  it("낙찰 / 최근 회차면 진행 중 / 수의계약 단계에서 끝 / 그 밖에 끝", () => {
+    const cs = chains([
+      r("A", "0011", 1000, 1), r("A", "0010", 900, 8),
+      r("B", "0011", 500, 1), r("B", "0011", 450, 20),
+      r("C", "0011", 500, 1), r("C", "0009", 450, 8),
+      r("D", "0011", 500, 1), r("D", "0012", 450, 8),
+    ]);
+    expect(cs.map((c) => [c.item, endOf(c, "2025-01-15")])).toEqual([["A", "sold"], ["B", "open"], ["C", "private"], ["D", "stopped"]]);
+  });
+});
+
+describe("cumulativeIncidence", () => {
+  it("경쟁 사건이 없으면 카플란-마이어와 같다", () => {
+    const pts = [{ t: 1, sold: true }, { t: 1, sold: false }, { t: 2, sold: true }, { t: 3, sold: false }];
+    const cif = cumulativeIncidence(pts.map((p) => ({ t: p.t, event: p.sold ? ("sold" as const) : null })), [1, 2, 3], ["sold"] as const);
+    expect(cif.sold).toEqual(cumulativeSold(pts, [1, 2, 3]));
+  });
+  it("공매가 끝난 물건을 경쟁 사건으로 세면 절단으로 둘 때보다 낙찰 비율이 낮다", () => {
+    // t=1 낙찰, t=1 종료, t=2 낙찰, t=3 절단 → 낙찰 1/4 + (1/2)(1/2) = 0.5, 종료 1/4. 종료를 절단으로 두면(카플란-마이어) 0.625
+    const pts = [{ t: 1, event: "sold" as const }, { t: 1, event: "stopped" as const }, { t: 2, event: "sold" as const }, { t: 3, event: null }];
+    const cif = cumulativeIncidence(pts, [1, 2, 3], ["sold", "stopped"] as const);
+    expect(cif.sold.map((v) => +v.toFixed(4))).toEqual([0.25, 0.5, 0.5]);
+    expect(cif.stopped.map((v) => +v.toFixed(4))).toEqual([0.25, 0.25, 0.25]);
+    expect(cumulativeSold(pts.map((p) => ({ t: p.t, sold: p.event === "sold" })), [3])[0]).toBeCloseTo(0.625);
   });
 });
 

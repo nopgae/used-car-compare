@@ -1,0 +1,105 @@
+// README·METHODS에 손으로 옮겨 적은 검증 숫자가 data/metrics.json·clusters.json과 같은지 확인한다.
+// `npm run evaluate`(또는 Actions의 evaluate 실행)로 숫자가 바뀌면 이 테스트가 실패해 문서를 같이 고치게 한다.
+// /timing의 누적 낙찰 비율처럼 빌드 때 DB에서 바로 계산하는 숫자는 metrics.json에 없어 여기서 확인하지 못한다.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import clusters from "../data/clusters.json";
+import m from "../data/metrics.json";
+
+const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const methods = readFileSync(new URL("./METHODS.md", import.meta.url), "utf8");
+
+const p1 = (v: number) => `${(v * 100).toFixed(1)}%`;
+const p1n = (v: number) => (v * 100).toFixed(1); // "26.1 / 24.6 / …%"처럼 % 없이 이어 쓰는 곳
+const p0 = (v: number) => `${Math.round(v * 100)}%`;
+const man = (won: number) => `${Math.round(won / 1e4)}만원`;
+const n = (v: number) => v.toLocaleString("en-US");
+const month = (d: string) => d.slice(0, 7);
+const range = (xs: number[], f: (v: number) => string) => `${f(Math.min(...xs))}~${f(Math.max(...xs))}`;
+
+const bt = m.backtest;
+const sub = (k: keyof (typeof bt)[number]["minBidSubset"]) => bt.map((b) => b.minBidSubset[k]);
+const latest = m.minBidSubset;
+const fr = m.firstRoundSale;
+const sil = (k: number) => clusters.silhouetteByK.find((s) => s.k === k)!.silhouette.toFixed(3);
+const below = m.belowMinBid;
+
+function expectIn(doc: string, name: string, snippets: string[]) {
+  const missing = snippets.filter((s) => !doc.includes(s));
+  expect(missing, `${name}에 없는 숫자(문서를 metrics.json에 맞춰 고칠 것)`).toEqual([]);
+}
+
+describe("README 숫자 = metrics.json", () => {
+  it("가격 추정 walk-forward 표·최근 창 요약", () => {
+    expectIn(readme, "README", [
+      ...bt.map((b) => `| ${b.testFrom} ~ ${b.testTo} | ${n(b.compared)} | ${p1(b.model.medianApe)} | ${p1(b.baseline.medianApe)} | ${p1(b.model.interval80Coverage)} |`),
+      `±20% 안 ${p1(m.model.within20pct)}(기준 ${p1(m.baseline.within20pct)}), 평균 절대오차 ${man(m.model.maeWon)}(${man(m.baseline.maeWon)})`,
+    ]);
+  });
+  it("최저입찰가 하한 표", () => {
+    const row = (label: string, k: keyof typeof latest) =>
+      `| ${label} | ${p1(latest[k].medianApe)} | ${man(latest[k].maeWon)} | ${p1(latest[k].interval80Coverage)} | ${sub(k).map((s) => p1n(s.medianApe)).join(" / ")}% |`;
+    expectIn(readme, "README", [
+      row("하한 없음", "model"),
+      row("그 회차 최저입찰가 하한 (채택)", "floorModel"),
+      row("첫 회차 최저입찰가 하한 (시점도 첫 회차 개찰일)", "floorFirstModel"),
+      row("최저입찰가를 설명변수로 넣은 식 + 하한", "minBidModel"),
+      `${n(below.firstRound.n)}건 중 ${n(below.firstRound.below)}건(${p1(below.firstRound.below / below.firstRound.n)})`,
+      `범위 적중이 ${range(sub("floorFirstModel").map((s) => s.interval80Coverage), (v) => String(Math.round(v * 100)))}%로`,
+    ]);
+  });
+  it("첫 회차 낙찰 예측 표·합산", () => {
+    const ab = (x: { auc: number; brier: number }) => `${x.auc.toFixed(2)} / ${x.brier.toFixed(3)}`;
+    expectIn(readme, "README", [
+      ...fr.backtest.map((b) => `| ${b.testFrom} ~ ${b.testTo} | ${n(b.n)} | ${p0(b.soldAtFirstRate)} | ${ab(b.overall)} | ${ab(b.band)} | ${ab(b.model)} |`),
+      `일반 차량 ${n(fr.usableItems)}개`,
+      `로지스틱 ${fr.pooled.model.auc.toFixed(2)}, 배율 구간표 ${fr.pooled.band.auc.toFixed(2)}`,
+      `브라이어는 ${fr.pooled.model.brier.toFixed(3)}과 ${fr.pooled.band.brier.toFixed(3)}`,
+      `오즈가 ${(2 ** fr.latestCoef[1].coef).toFixed(2)}배`,
+    ]);
+  });
+  it("군집 실루엣", () => {
+    expectIn(readme, "README", [`k=2 ${sil(2)}, k=3 ${sil(3)}, k=4 ${sil(4)}`, `k=8 ${sil(8)}`]);
+  });
+});
+
+describe("METHODS 숫자 = metrics.json", () => {
+  it("데이터 규모·하한 근거", () => {
+    expectIn(methods, "METHODS", [
+      `일반 차량 낙찰 ${n(m.counts.usableSales)}건`,
+      `${n(below.sameRound.n)}건 중 ${n(below.sameRound.below)}건`,
+      `${n(below.firstRound.n)}건 중 ${n(below.firstRound.below)}건(${p1(below.firstRound.below / below.firstRound.n)})`,
+    ]);
+  });
+  it("가격 추정 표·하한·변형", () => {
+    const fl = sub("floorFirstModel"), f = sub("floorModel"), mb = sub("minBidModel");
+    const worse = fl.map((s, i) => (s.medianApe - f[i].medianApe) * 100);
+    expectIn(methods, "METHODS", [
+      ...bt.map((b) => `| ${month(b.testFrom)} ~ ${month(b.testTo)} | ${n(b.compared)} | ${p1(b.model.medianApe)} | ${p1(b.baseline.medianApe)} | ${p1(b.model.interval80Coverage)} |`),
+      `${sub("model").map((s) => p1n(s.medianApe)).join(" / ")}% → **${f.map((s) => p1n(s.medianApe)).join(" / ")}%**`,
+      `오차 중앙값이 ${fl.map((s) => p1n(s.medianApe)).join(" / ")}%로 ${range(worse, (v) => String(+v.toFixed(1)))}%p 나빠지고`,
+      `80% 범위 적중은 ${range(fl.map((s) => s.interval80Coverage), (v) => String(Math.round(v * 100)))}%로`,
+      `${mb.slice(0, 3).map((s) => p1n(s.medianApe)).join(" / ")}%로 더 좋았지만 최근 기간에 ${p1(mb[3].medianApe)}, 범위 적중 ${p1(mb[3].interval80Coverage)}`,
+      `300만원 미만 ${p1(m.byPrice[0].floor)}, 300만~1,000만원 ${p1(m.byPrice[1].floor)}, 1,000만원 이상 ${p1(m.byPrice[2].floor)}`,
+      `4개 기간 ${range(bt.map((b) => b.model.medianApe), (v) => p1n(v))}%`,
+      `${range(bt.map((b) => b.baseline.medianApe), (v) => p1n(v))}%였고`,
+      `하한을 걸면 ${range(f.map((s) => s.medianApe), (v) => p1n(v))}%`,
+    ]);
+  });
+  it("첫 회차 낙찰 예측", () => {
+    const cal = fr.calibration.model.find((c) => c.from === 0.5)!;
+    const high = fr.calibration.model.filter((c) => c.from >= 0.8);
+    expectIn(methods, "METHODS", [
+      ...fr.backtest.map((b) => `| ${month(b.testFrom)} ~ ${month(b.testTo)} | ${n(b.n)} | ${p0(b.soldAtFirstRate)} | ${b.band.auc.toFixed(2)} | ${b.model.auc.toFixed(2)} |`),
+      `AUC 로지스틱 ${fr.pooled.model.auc.toFixed(2)}, 배율 구간표 ${fr.pooled.band.auc.toFixed(2)}`,
+      `브라이어는 ${fr.pooled.model.brier.toFixed(3)}과 ${fr.pooled.band.brier.toFixed(3)}`,
+      `오즈가 ${(2 ** fr.latestCoef[1].coef).toFixed(2)}배`,
+      `예측 ${p0(cal.predicted!)}에 실제 ${p0(cal.actual!)}`,
+    ]);
+    // "80% 이상 구간은 실제와 2%p 안에서 맞지만"
+    expect(Math.max(...high.map((c) => Math.abs(c.predicted! - c.actual!)))).toBeLessThan(0.02);
+  });
+  it("군집 실루엣", () => {
+    expectIn(methods, "METHODS", [`k=2 ${sil(2)}, k=3 ${sil(3)}, k=4 ${sil(4)} … k=8 ${sil(8)}`]);
+  });
+});

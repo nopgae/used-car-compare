@@ -36,7 +36,7 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
-- 테스트: Vitest 57개 (`npm test`)
+- 테스트: Vitest 59개 (`npm test`)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증
@@ -71,12 +71,12 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
 
 ## 낙찰까지 걸리는 회차와 기간 (`/timing`)
 
-원본의 회차 번호(`round_no`)는 기관마다 매기는 방식이 달라(통산 회차 등) 쓰지 않고, 같은 물건관리번호의 공매를 개찰일 순서로 이어 붙여 실제로 열린 회차(낙찰·유찰)를 다시 센다(`lib/timing.ts`). 낙찰 뒤 미리 잡혀 있던 회차는 '취소'로 남아서 회차로 세지 않는다. 아직 진행 중인 물건(마지막 회차가 수집 끝 60일 안)은 '그 회차까지는 안 팔렸다'로 넣고(중도 절단), 안 팔린 채 공매가 끝난 물건(수의계약 단계로 넘어감·더 공고되지 않음)은 낙찰과 경쟁하는 결말로 세어 누적 낙찰 비율을 계산한다(경쟁 위험 누적 발생률, Aalen-Johansen). 끝난 물건까지 절단으로 두는 카플란-마이어로는 10회차까지 100%가 나와 부풀었다.
+원본의 회차 번호(`round_no`)는 기관마다 매기는 방식이 달라(통산 회차 등) 쓰지 않고, 같은 물건관리번호의 공매를 개찰일 순서로 이어 붙여 실제로 열린 회차(낙찰·유찰)를 다시 센다(`lib/timing.ts`). 낙찰 뒤 미리 잡혀 있던 회차는 '취소'로 남아서 회차로 세지 않는다. 아직 진행 중인 물건(마지막 회차가 수집 끝 60일 안)은 '그 회차까지는 안 팔렸다'로 넣고(중도 절단), 안 팔린 채 공매가 끝난 물건(수의계약 단계로 넘어감·더 공고되지 않음)은 낙찰과 경쟁하는 결말로 세어 누적 낙찰 비율을 계산한다(경쟁 위험 누적 발생률, Aalen-Johansen). 끝난 물건까지 절단으로 두는 카플란-마이어로는 10회차까지 99.6%가 나와 부풀었다.
 
-2026-12-18 빌드 기준(첫 회차가 2018-04-01 이후인 물건 44,173개, 진행 중 201개, 수의계약 단계에서 끝 315개, 더 공고되지 않음 1,966개):
-- 1회차 낙찰 84%, 3회차까지 91%, 10회차까지 95%(카플란-마이어로는 93%·100%). 파산자산(205개)은 1회차 40%, 3회차까지 78%로 느리다.
-- 유찰 뒤 다음 회차 최저입찰가는 중앙값 10% 내려가고, 36%는 같은 값으로 다시 나온다.
-- 첫 회차 최저입찰가 ÷ 추정 시세(그해 1월 1일 전 데이터로만 학습한 모델, 일반 차량 17,655개)별 1회차 낙찰 비율: 0.6배 미만 95%, 0.6~0.9배 88%, 0.9~1.2배 75%, 1.2배 이상 54%.
+`data/timing-ci.json` 기준(`npm run timing-ci`, 개찰 2026-12-18까지, 첫 회차가 2018-04-01 이후인 물건 44,239개, 진행 중 200개, 수의계약 단계에서 끝 315개, 더 공고되지 않음 1,966개, 괄호는 물건 단위 부트스트랩 500회 95% 구간):
+- 1회차 낙찰 83.6%(83.3~84.0%), 3회차까지 91.5%(91.2~91.8%), 10회차까지 94.7%(94.5~94.9%)(카플란-마이어로는 3회차 93.3%·10회차 99.6%). 파산자산(209개)은 1회차 39.2%(32.1~45.9%), 3회차까지 78.7%(72.9~84.2%)로 느리다.
+- (2026-12-18 빌드 값) 유찰 뒤 다음 회차 최저입찰가는 중앙값 10% 내려가고, 36%는 같은 값으로 다시 나온다.
+- (2026-12-18 빌드 값) 첫 회차 최저입찰가 ÷ 추정 시세(그해 1월 1일 전 데이터로만 학습한 모델, 일반 차량 17,655개)별 1회차 낙찰 비율: 0.6배 미만 95%, 0.6~0.9배 88%, 0.9~1.2배 75%, 1.2배 이상 54%.
 
 **첫 회차 낙찰 예측** (`npm run evaluate` → `data/metrics.json`의 `firstRoundSale`): 공고 시점 정보(배율, 차령, 주행거리, 재산유형)로 로지스틱 회귀(라이브러리 없이 뉴턴법)를 만들고, 가격 추정과 같은 6개월 창 4개로 검증. 창은 첫 회차 개찰일로 나눈다.
 
@@ -121,14 +121,20 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
 cp .env.example .env            # DATA_GO_KR_KEY(공공데이터포털 인증키)와 MySQL 비밀번호 입력
 docker compose up -d            # MySQL 8.4 (127.0.0.1:3307), db/schema.sql 자동 적용
 npm install
+npm test                        # 저장소의 검증 숫자 그대로 테스트(evaluate 전에)
 npm run ingest                  # 2018-01부터 전체 수집(API 약 220회)
+#   또는 전체 수집 대신 매일 실행이 올린 덤프로 되살리기(인증키 없이 됨):
+#   git fetch origin data && git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'
 npm run ingest:stats
 npm run snapshot
 npm run evaluate                # walk-forward 검증 → data/metrics.json
 npm run cluster                 # 비슷한 차 묶기 → data/clusters.json
+npm run timing-ci               # /timing 95% 구간 → data/timing-ci.json
 npm run export
 npx next dev                    # http://localhost:3000/used-car-compare/
 npx next build && scripts/deploy.sh   # 정적 빌드 후 GitHub Pages(gh-pages 브랜치) 배포
 ```
+
+`evaluate`·`cluster`·`timing-ci`는 지금 DB로 숫자를 다시 계산하므로, 저장소에 적힌 때보다 데이터가 늘었으면 `docs/numbers.test.ts`가 README·METHODS의 숫자와 다르다며 실패합니다. 문서를 새 숫자에 맞추거나, 저장소 숫자로 돌아가려면 `git checkout data/`를 하세요.
 
 매일 자동 실행은 GitHub Actions(`daily.yml`)가 맡습니다. 공공데이터포털 인증키는 저장소 Secrets의 `DATA_GO_KR_KEY`에 둡니다. 화면·문서의 검증 숫자(`data/metrics.json`, `data/clusters.json`, `/timing` 95% 구간의 `data/timing-ci.json`)는 매일 바뀌지 않고, Actions 탭에서 daily를 수동 실행하며 `evaluate`를 켰을 때만 최신 데이터로 다시 계산해 커밋합니다(README·docs의 숫자는 그때 손으로 맞추고, `docs/numbers.test.ts`가 metrics.json과 다른 숫자를 찾아 테스트를 실패시킵니다). 로컬에서 최신 DB로 작업하려면 `git fetch origin data && git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'`로 되살리세요. `scripts/daily.sh`(맥 launchd용)는 로컬 DB로 배포하므로 Actions와 함께 쓰지 마세요.

@@ -106,10 +106,30 @@ describe("METHODS 숫자 = metrics.json", () => {
   });
 });
 
-describe("METHODS 숫자 = timing-ci.json", () => {
-  it("회차별 누적 낙찰 비율의 95% 구간", () => {
-    const row = (l: string) => tci.rows.find((r) => r.label === l)!;
-    const at = (l: string, k: number) => { const r = row(l), i = tci.grid.indexOf(k); return `${p1(r.sold[i])}(${p1n(r.soldCI[i][0])}~${p1(r.soldCI[i][1])})`; };
+describe("README·METHODS /timing 숫자 = timing-ci.json", () => {
+  const row = (l: string) => tci.rows.find((r) => r.label === l)!;
+  const i = (k: number) => tci.grid.indexOf(k);
+  const at = (l: string, k: number) => { const r = row(l); return `${p1(r.sold[i(k)])}(${p1n(r.soldCI[i(k)][0])}~${p1(r.soldCI[i(k)][1])})`; };
+  const all = row("전체"), bk = row("파산자산"), e = tci.ends, km = tci.kaplanMeier;
+  it("README 본문", () => {
+    expectIn(readme, "README", [
+      `카플란-마이어로는 10회차까지 ${p1(km[i(10)])}가 나와`,
+      `개찰 ${tci.dataEnd}까지, 첫 회차가 2018-04-01 이후인 물건 ${n(all.n)}개, 진행 중 ${n(e.open)}개, 수의계약 단계에서 끝 ${n(e.private)}개, 더 공고되지 않음 ${n(e.stopped)}개, 괄호는 물건 단위 부트스트랩 ${tci.reps}회`,
+      `1회차 낙찰 ${at("전체", 1)}, 3회차까지 ${at("전체", 3)}, 10회차까지 ${at("전체", 10)}(카플란-마이어로는 3회차 ${p1(km[i(3)])}·10회차 ${p1(km[i(10)])})`,
+      `파산자산(${n(bk.n)}개)은 1회차 ${at("파산자산", 1)}, 3회차까지 ${at("파산자산", 3)}`,
+    ]);
+  });
+  it("METHODS 본문", () => {
+    expectIn(methods, "METHODS", [
+      `수집 끝 60일 안, ${n(e.open)}개`, `수의계약 단계로 넘어감 ${n(e.private)}개, 더 공고되지 않음 ${n(e.stopped)}개`,
+      `카플란-마이어로는 ${p1(km[i(10)])}, 경쟁 위험으로는 ${p1(all.sold[i(10)])}입니다(3회차까지 ${p1(km[i(3)])} → ${p1(all.sold[i(3)])}). 1회차 비율(${p1(all.sold[i(1)])})`,
+      `물건 ${n(all.n)}개, 누적 비율은 \`data/timing-ci.json\`·개찰 ${tci.dataEnd}까지`,
+      `1회차까지 ${p1(all.sold[i(1)])}, 3회차까지 ${p1(all.sold[i(3)])}가 팔리고, ${p1(all.ended)}는 10회차까지`,
+      `파산자산(${n(bk.n)}개)은 1회차 ${p1(bk.sold[i(1)])}, 3회차까지 ${p1(bk.sold[i(3)])}`,
+      `누적 낙찰이 ${p1(km[i(10)])}로 나와`, `바꾼 뒤 ${p1(all.sold[i(10)])}입니다`,
+    ]);
+  });
+  it("METHODS 95% 구간 줄", () => {
     expectIn(methods, "METHODS", [
       `${tci.reps}번 다시 계산`, `전체는 1회차 ${at("전체", 1)}, 3회차 ${at("전체", 3)}, 10회차 ${at("전체", 10)}`,
       `물건이 ${n(row("파산자산").n)}개뿐인 파산자산은 3회차 ${at("파산자산", 3)}`,

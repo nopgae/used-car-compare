@@ -2,7 +2,7 @@
 // evaluate·cluster처럼 미리 계산해 data/timing-ci.json에 둔다(/timing이 읽음). 시드 고정이라 같은 DB면 같은 결과.
 import { mkdir, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
-import { bootstrap, incidence, ROUND_GRID, timingSet, type Chain } from "../lib/timing.ts";
+import { bootstrap, cumulativeSold, incidence, ROUND_GRID, timingSet, type Chain, type End } from "../lib/timing.ts";
 
 const REPS = 500, SEED = 1;
 const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
@@ -17,11 +17,16 @@ const last = ROUND_GRID.length - 1;
 const stat = (s: Chain[]) => { const c = incidence(s, ends, ROUND_GRID, "rounds"); return [...c.sold, c.private[last] + c.stopped[last]]; };
 const r3 = (v: number) => +v.toFixed(3);
 
+const count = (e: End) => cs.filter((c) => ends.get(c) === e).length;
 const t0 = Date.now();
 const out = {
   generatedAt: new Date().toISOString(),
   method: `물건 단위 부트스트랩 ${REPS}회(시드 ${SEED}), 2.5·97.5 백분위. 진행 중·끝남 구분은 그대로 두고 물건만 다시 뽑는다`,
   reps: REPS,
+  dataEnd: rows.reduce((m, r) => (r.at > m ? r.at : m), "").slice(0, 10),
+  // 문서 본문이 쓰는 숫자: 결말별 물건 수, 끝난 물건까지 절단으로 두던 카플란-마이어(전체)
+  ends: { sold: count("sold"), open: count("open"), private: count("private"), stopped: count("stopped") },
+  kaplanMeier: cumulativeSold(cs.map((c) => ({ t: c.rounds, sold: c.sold })), ROUND_GRID).map(r3),
   grid: ROUND_GRID,
   rows: ([["전체", cs], ...types] as [string, Chain[]][]).map(([label, g]) => {
     const point = stat(g).map(r3), ci = bootstrap(g, stat, REPS, SEED).map(([a, b]) => [r3(a), r3(b)]);

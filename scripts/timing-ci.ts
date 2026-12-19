@@ -1,0 +1,34 @@
+// /timing '몇 번째 회차까지 팔렸나' 표의 95% 구간: 물건 단위 부트스트랩. 빌드·화면에서 돌리기엔 무거워
+// evaluate·cluster처럼 미리 계산해 data/timing-ci.json에 둔다(/timing이 읽음). 시드 고정이라 같은 DB면 같은 결과.
+import { mkdir, writeFile } from "node:fs/promises";
+import mysql from "mysql2/promise";
+import { bootstrap, incidence, ROUND_GRID, timingSet, type Chain } from "../lib/timing.ts";
+
+const REPS = 500, SEED = 1;
+const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
+const [rows] = await db.query<mysql.RowDataPacket[]>(
+  "SELECT cltr_mng_no item, status_cd status, min_bid_won min_bid, opened_at at, property_type pt FROM bids ORDER BY cltr_mng_no, opened_at, pbct_cdtn_no",
+);
+await db.end();
+
+const { cs, ends, types } = timingSet(rows.map((r) => ({ item: r.item, status: r.status, minBid: r.min_bid === null ? null : Number(r.min_bid), at: r.at, pt: r.pt })));
+const last = ROUND_GRID.length - 1;
+// 회차별 누적 낙찰 비율 + 마지막 회차까지 안 팔리고 끝났을 비율
+const stat = (s: Chain[]) => { const c = incidence(s, ends, ROUND_GRID, "rounds"); return [...c.sold, c.private[last] + c.stopped[last]]; };
+const r3 = (v: number) => +v.toFixed(3);
+
+const t0 = Date.now();
+const out = {
+  generatedAt: new Date().toISOString(),
+  method: `물건 단위 부트스트랩 ${REPS}회(시드 ${SEED}), 2.5·97.5 백분위. 진행 중·끝남 구분은 그대로 두고 물건만 다시 뽑는다`,
+  reps: REPS,
+  grid: ROUND_GRID,
+  rows: ([["전체", cs], ...types] as [string, Chain[]][]).map(([label, g]) => {
+    const point = stat(g).map(r3), ci = bootstrap(g, stat, REPS, SEED).map(([a, b]) => [r3(a), r3(b)]);
+    return { label, n: g.length, sold: point.slice(0, -1), soldCI: ci.slice(0, -1), ended: point[last + 1], endedCI: ci[last + 1] };
+  }),
+};
+await mkdir("data", { recursive: true });
+await writeFile("data/timing-ci.json", JSON.stringify(out, null, 2) + "\n");
+for (const r of out.rows) console.log(r.label, r.n, r.sold.map((v, i) => `${v}[${r.soldCI[i].join("~")}]`).join(" "), "끝남", r.ended, r.endedCI);
+console.log(`${((Date.now() - t0) / 1000).toFixed(1)}초`);

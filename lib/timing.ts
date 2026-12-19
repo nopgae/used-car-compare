@@ -1,6 +1,7 @@
 // 회수 시점: 같은 물건(물건관리번호)의 공매 회차를 개찰일 순서로 이어 붙여 "몇 번째 회차·며칠 만에 낙찰됐나"를 센다.
 // 원본 round_no는 기관마다 매기는 방식이 달라(통산 회차 등) 쓰지 않는다.
 import { features, fit, LOT_OR_SCRAP, predict, solve, type Fit, type Sale } from "./estimate.ts";
+import { rng } from "./cluster.ts";
 
 export type RoundRow = { item: string; status: string; minBid: number | null; at: string }; // at: "YYYY-MM-DD HH:MM:SS"
 export type Chain = {
@@ -90,6 +91,43 @@ export function cumulativeIncidence<E extends string>(points: { t: number; event
     steps.push([t, { ...cif }]);
   }
   return Object.fromEntries(events.map((e) => [e, grid.map((g) => steps.filter(([t]) => t <= g).at(-1)?.[1][e] ?? 0)])) as Record<E, number[]>;
+}
+
+// /timing 화면과 scripts/timing-ci.ts가 같은 물건 집합·결말·재산유형 묶음을 쓰도록 한곳에 둔다.
+export const TIMING_START = "2018-04-01"; // 수집 시작(2018-01) 전에 첫 회차가 있었던 물건을 빼려고 3개월 띄운다
+export const ACTIVE_DAYS = 60;            // 마지막 회차가 수집 끝에서 이 안이면 '아직 진행 중'으로 본다
+export const ROUND_GRID = [1, 2, 3, 4, 5, 6, 8, 10];
+export function timingSet(rows: (RoundRow & { pt: string | null })[]) {
+  const all = chains(rows);
+  const cs = all.filter((c) => c.start >= TIMING_START);
+  const dataEnd = rows.reduce((m, r) => (r.at > m ? r.at : m), "");
+  const activeFrom = new Date(time(dataEnd) - ACTIVE_DAYS * DAY).toISOString().slice(0, 10);
+  const ends = new Map(cs.map((c) => [c, endOf(c, activeFrom)]));
+  const pt = new Map<string, string>();
+  for (const r of rows) if (!pt.has(r.item)) pt.set(r.item, r.pt ?? "미상");
+  const byType = new Map<string, Chain[]>();
+  for (const c of cs) {
+    const t = pt.get(c.item)!;
+    if (!byType.has(t)) byType.set(t, []);
+    byType.get(t)!.push(c);
+  }
+  const types = [...byType].filter(([, v]) => v.length >= 100).sort((a, b) => b[1].length - a[1].length); // 재산유형별(100개 이상)
+  return { all, cs, ends, types };
+}
+
+// 낙찰과 '안 팔리고 공매가 끝남'(수의계약 단계·더 열리지 않음)을 경쟁 사건으로, 진행 중인 물건만 중도 절단으로 센다
+export const incidence = (cs: Chain[], ends: Map<Chain, End>, grid: number[], by: "rounds" | "days") =>
+  cumulativeIncidence(cs.map((c) => { const e = ends.get(c)!; return { t: c[by], event: e === "open" ? null : e }; }), grid, END_EVENTS);
+
+// 물건 단위 부트스트랩: 물건을 복원 추출로 같은 수만큼 다시 뽑아 stat을 reps번 계산하고, 값마다 2.5·97.5 백분위를 95% 구간으로 쓴다.
+// 한 물건의 회차들은 함께 뽑히므로 회차끼리의 상관을 깨지 않는다. 시드가 같으면 같은 구간이 나온다.
+export function bootstrap<T>(items: T[], stat: (sample: T[]) => number[], reps: number, seed: number): [number, number][] {
+  const rand = rng(seed);
+  const runs = Array.from({ length: reps }, () => stat(Array.from(items, () => items[Math.floor(rand() * items.length)])));
+  return runs[0].map((_, k) => {
+    const v = runs.map((r) => r[k]).sort((a, b) => a - b);
+    return [v[Math.floor(0.025 * (reps - 1))], v[Math.ceil(0.975 * (reps - 1))]];
+  });
 }
 
 // ── 1회차 낙찰 예측 ─────────────────────────────────────────────

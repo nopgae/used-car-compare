@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { auc, brier, calibration, chains, cumulativeIncidence, cumulativeSold, endOf, logistic, predictProb, type RoundRow } from "./timing.ts";
+import { describe, expect, it, test } from "vitest";
+import { auc, bootstrap, brier, calibration, chains, cumulativeIncidence, cumulativeSold, endOf, logistic, predictProb, type RoundRow } from "./timing.ts";
 
 const r = (item: string, status: string, minBid: number | null, day: number): RoundRow =>
   ({ item, status, minBid, at: `2025-01-${String(day).padStart(2, "0")} 11:00:00` });
@@ -92,4 +92,24 @@ describe("auc / brier / calibration", () => {
       { from: 0.5, to: 1, n: 2, predicted: expect.closeTo(0.95), actual: 1 },
     ]);
   });
+});
+
+test("bootstrap interval covers the point estimate and narrows with more items", () => {
+  type P = { t: number; event: "sold" | "stopped" | null };
+  const base: P[] = [
+    { t: 1, event: "sold" }, { t: 1, event: "sold" }, { t: 1, event: "sold" }, { t: 2, event: "sold" }, { t: 2, event: "stopped" },
+    { t: 3, event: "sold" }, { t: 3, event: null }, { t: 1, event: "stopped" }, { t: 2, event: "sold" }, { t: 4, event: null },
+  ];
+  const stat = (s: P[]) => cumulativeIncidence(s, [1, 3], ["sold", "stopped"] as const).sold;
+  const width = (ci: [number, number][]) => ci[1][1] - ci[1][0];
+  const small = bootstrap(base, stat, 300, 1);
+  const big = bootstrap(Array.from({ length: 20 }, () => base).flat(), stat, 300, 1);
+  stat(base).forEach((v, i) => {
+    expect(small[i][0]).toBeLessThanOrEqual(v);
+    expect(small[i][1]).toBeGreaterThanOrEqual(v);
+    expect(big[i][0]).toBeLessThanOrEqual(v);
+    expect(big[i][1]).toBeGreaterThanOrEqual(v);
+  });
+  expect(width(big)).toBeLessThan(width(small) / 2);
+  expect(bootstrap(base, stat, 300, 1)).toEqual(small); // 시드 고정이면 같은 구간
 });

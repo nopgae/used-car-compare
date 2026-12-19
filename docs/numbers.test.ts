@@ -1,10 +1,11 @@
 // README·METHODS에 손으로 옮겨 적은 검증 숫자가 data/metrics.json·clusters.json과 같은지 확인한다.
 // `npm run evaluate`(또는 Actions의 evaluate 실행)로 숫자가 바뀌면 이 테스트가 실패해 문서를 같이 고치게 한다.
-// /timing의 누적 낙찰 비율처럼 빌드 때 DB에서 바로 계산하는 숫자는 metrics.json에 없어 여기서 확인하지 못한다.
+// /timing의 누적 낙찰 비율처럼 빌드 때 DB에서 바로 계산하는 숫자는 여기서 확인하지 못한다(95% 구간은 data/timing-ci.json으로 확인).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import clusters from "../data/clusters.json";
 import m from "../data/metrics.json";
+import tci from "../data/timing-ci.json";
 
 const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 const methods = readFileSync(new URL("./METHODS.md", import.meta.url), "utf8");
@@ -102,5 +103,16 @@ describe("METHODS 숫자 = metrics.json", () => {
   });
   it("군집 실루엣", () => {
     expectIn(methods, "METHODS", [`k=2 ${sil(2)}, k=3 ${sil(3)}, k=4 ${sil(4)} … k=8 ${sil(8)}`]);
+  });
+});
+
+describe("METHODS 숫자 = timing-ci.json", () => {
+  it("회차별 누적 낙찰 비율의 95% 구간", () => {
+    const row = (l: string) => tci.rows.find((r) => r.label === l)!;
+    const at = (l: string, k: number) => { const r = row(l), i = tci.grid.indexOf(k); return `${p1(r.sold[i])}(${p1n(r.soldCI[i][0])}~${p1(r.soldCI[i][1])})`; };
+    expectIn(methods, "METHODS", [
+      `${tci.reps}번 다시 계산`, `전체는 1회차 ${at("전체", 1)}, 3회차 ${at("전체", 3)}, 10회차 ${at("전체", 10)}`,
+      `물건이 ${n(row("파산자산").n)}개뿐인 파산자산은 3회차 ${at("파산자산", 3)}`,
+    ]);
   });
 });

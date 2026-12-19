@@ -14,6 +14,7 @@
     "snapshot": "node --env-file=.env scripts/snapshot.ts",
     "export": "node --env-file=.env scripts/export.ts",
     "cluster": "node --env-file=.env scripts/cluster.ts",
+    "timing-ci": "node --env-file=.env scripts/timing-ci.ts",
     "photos": "node scripts/photos.ts"
   },
   "dependencies": {

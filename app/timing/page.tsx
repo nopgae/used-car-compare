@@ -1,32 +1,31 @@
 import type { RowDataPacket } from "mysql2";
 import metrics from "../../data/metrics.json";
+import timingCI from "../../data/timing-ci.json";
 import { db } from "../../lib/db";
 import { median } from "../../lib/compare";
 import { SALES_WHERE, type Sale } from "../../lib/estimate";
-import { chains, cumulativeIncidence, cumulativeSold, END_EVENTS, endOf, priceAtFirstRound, type Chain, type End, type ItemInfo } from "../../lib/timing";
+import { ACTIVE_DAYS, cumulativeSold, incidence, priceAtFirstRound, ROUND_GRID as ROUNDS, TIMING_START as START, timingSet, type Chain, type End, type ItemInfo } from "../../lib/timing";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-const START = "2018-04-01"; // 수집 시작(2018-01) 전에 첫 회차가 있었던 물건을 빼려고 3개월 띄운다
-const ACTIVE_DAYS = 60;     // 마지막 회차가 수집 끝에서 이 안이면 '아직 진행 중'으로 본다
-const ROUNDS = [1, 2, 3, 4, 5, 6, 8, 10];
 const DAYS = [0, 7, 14, 30, 60, 90, 180];
 
 type By = "rounds" | "days";
-// 낙찰과 '안 팔리고 공매가 끝남'(수의계약 단계·더 열리지 않음)을 경쟁 사건으로, 진행 중인 물건만 중도 절단으로 센다
-const incidence = (cs: Chain[], ends: Map<Chain, End>, grid: number[], by: By) =>
-  cumulativeIncidence(cs.map((c) => { const e = ends.get(c)!; return { t: c[by], event: e === "open" ? null : e }; }), grid, END_EVENTS);
+type CI = { soldCI: number[][]; endedCI: number[] };
+const ciText = ([lo, hi]: number[]) => <small className="ci">{Math.round(lo * 100)}~{Math.round(hi * 100)}</small>;
 
-function CurveRow({ label, cs, ends, grid, by }: { label: string; cs: Chain[]; ends: Map<Chain, End>; grid: number[]; by: By }) {
+function CurveRow({ label, cs, ends, grid, by, ci }: { label: string; cs: Chain[]; ends: Map<Chain, End>; grid: number[]; by: By; ci?: CI }) {
   const cif = incidence(cs, ends, grid, by);
   const last = grid.length - 1;
   return (
     <tr>
       <td>{label}</td><td className="num">{cs.length.toLocaleString()}</td>
-      {cif.sold.map((v, i) => <td key={i} className="num">{pct(v)}</td>)}
-      <td className="num">{pct(cif.private[last] + cif.stopped[last])}</td>
+      {cif.sold.map((v, i) => <td key={i} className="num">{pct(v)}{ci && ciText(ci.soldCI[i])}</td>)}
+      <td className="num">{pct(cif.private[last] + cif.stopped[last])}{ci && ciText(ci.endedCI)}</td>
     </tr>
   );
 }
+// 회차 표의 95% 구간은 scripts/timing-ci.ts가 미리 계산한 것(재산유형 이름으로 맞춤)
+const ciOf = (label: string) => timingCI.rows.find((r) => r.label === label);
 
 const fr = metrics.firstRoundSale;
 const ratioCoef = fr.latestCoef[1].coef;
@@ -39,30 +38,18 @@ export default async function TimingPage() {
     ),
     db.query<RowDataPacket[]>(`SELECT model_group g, price_won p, year y, mileage_km km, opened_at t FROM bids WHERE ${SALES_WHERE}`),
   ]);
-  const all = chains(rows.map((r) => ({ item: r.item, status: r.status, minBid: r.min_bid === null ? null : Number(r.min_bid), at: r.at })));
-  const cs = all.filter((c) => c.start >= START);
+  const { cs, ends, types } = timingSet(rows.map((r) => ({ item: r.item, status: r.status, minBid: r.min_bid === null ? null : Number(r.min_bid), at: r.at, pt: r.pt })));
   const first = new Map<string, RowDataPacket>();
   for (const r of rows) if (!first.has(r.item)) first.set(r.item, r);
 
-  const dataEnd = rows.reduce((m, r) => (r.at > m ? r.at : m), "");
   const sold = cs.filter((c) => c.sold);
-  const activeFrom = new Date(Date.parse(`${dataEnd.replace(" ", "T")}Z`) - ACTIVE_DAYS * 86400_000).toISOString().slice(0, 10);
   const unsold = cs.filter((c) => !c.sold);
-  const ends = new Map(cs.map((c) => [c, endOf(c, activeFrom)]));
   const count = (e: End) => cs.filter((c) => ends.get(c) === e).length;
   // 이전 방식(끝난 물건까지 '아직 안 팔림'으로 절단하는 카플란-마이어)과의 차이를 보여 주려고 전체만 같이 계산
   const kmAll = cumulativeSold(cs.map((c) => ({ t: c.rounds, sold: c.sold })), [1, 3, 10]);
   const ajAll = incidence(cs, ends, [1, 3, 10], "rounds").sold;
   const cuts = cs.flatMap((c) => c.cuts);
   const q = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor(p * (xs.length - 1))];
-
-  // 재산유형별(100건 이상)
-  const byType = new Map<string, Chain[]>();
-  for (const c of cs) {
-    const t = first.get(c.item)?.pt ?? "미상";
-    byType.set(t, [...(byType.get(t) ?? []), c]);
-  }
-  const types = [...byType].filter(([, v]) => v.length >= 100).sort((a, b) => b[1].length - a[1].length);
 
   // 첫 최저입찰가 ÷ 추정 시세(그해 1월 1일 전 낙찰로만 학습한 모델, lib/timing.ts)
   const salesRows = sales.map((s) => ({ g: s.g as string, sale: { price: Number(s.p), year: s.y, km: s.km, soldAt: new Date(`${s.t}Z`) } as Sale }));
@@ -90,13 +77,15 @@ export default async function TimingPage() {
           <table>
             <thead><tr><th>구분</th><th className="num">물건 수</th>{ROUNDS.map((r) => <th key={r} className="num">{r}회차까지</th>)}<th className="num">안 팔리고 끝남</th></tr></thead>
             <tbody>
-              <CurveRow label="전체" cs={cs} ends={ends} grid={ROUNDS} by="rounds" />
-              {types.map(([t, v]) => <CurveRow key={t} label={t} cs={v} ends={ends} grid={ROUNDS} by="rounds" />)}
+              <CurveRow label="전체" cs={cs} ends={ends} grid={ROUNDS} by="rounds" ci={ciOf("전체")} />
+              {types.map(([t, v]) => <CurveRow key={t} label={t} cs={v} ends={ends} grid={ROUNDS} by="rounds" ci={ciOf(t)} />)}
             </tbody>
           </table>
         </div>
         <p className="summary">
           &lsquo;안 팔리고 끝남&rsquo;은 {ROUNDS.at(-1)}회차까지 안 팔린 채 공매가 끝났을 비율입니다.
+          작은 글씨는 95% 구간(%)으로, 물건을 복원 추출로 다시 뽑아 {timingCI.reps}번 계산한 값의 가운데 95%입니다({timingCI.generatedAt.slice(0, 10)} 데이터로 미리 계산, 화면 숫자는 빌드 때 계산이라 조금 다를 수 있음).
+          물건이 적은 재산유형일수록 구간이 넓습니다.
           끝난 물건을 &lsquo;아직 안 팔림&rsquo;으로 두던 이전 방식(카플란-마이어)으로는 전체 1·3·10회차까지 {kmAll.map(pct).join(" · ")}, 지금 방식으로는 {ajAll.map(pct).join(" · ")}입니다.
         </p>
 

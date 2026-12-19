@@ -45,6 +45,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: |  # save-db.sh·deploy.sh·검증 커밋이 이 이름으로 커밋한다(DB 저장을 건너뛰는 실행에서도 필요)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - run: sudo apt-get install -y -qq zsh imagemagick >/dev/null  # deploy.sh·save-db.sh가 zsh, 사진 줄이기에 ImageMagick
       - name: .env 만들기
         env:
@@ -60,18 +63,24 @@ jobs:
           git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker exec -i ${{ job.services.mysql.id }} sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'
           docker exec ${{ job.services.mysql.id }} sh -c 'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar -e "SELECT COUNT(*) FROM bids"'
       - name: 수집·예측
+        id: collect
+        continue-on-error: true  # 온비드가 잠깐 안 될 때(재시도 5·20·60초 뒤에도 실패) 기존 DB로 빌드·배포는 계속한다
         run: |
           npm run ingest -- "$(date -d '-2 month' +%Y-%m)"
           npm run ingest:stats -- "$(date -d '-3 month' +%Y-%m)"
           npm run snapshot
+      - name: 수집 실패 알림
+        if: steps.collect.outcome == 'failure'
+        run: |
+          msg="수집·예측 단계 실패(온비드 API 등): 지난 DB로 빌드·배포는 하고 DB 저장은 건너뜀. 오류는 위 단계 로그와 /live 수집 이력에 있음. 배포 뒤 실행을 실패로 끝냄"
+          echo "::warning::$msg"
+          echo "⚠️ $msg" >> "$GITHUB_STEP_SUMMARY"
       - name: DB 저장  # 빌드·배포보다 먼저: 사진·빌드가 실패해도 이번 수집과 처음 본 시점 예측은 남고, 다음 실행이 다시 배포한다
+        if: steps.collect.outcome == 'success'  # 수집이 실패했으면 반쯤 들어간 DB를 덮어쓰지 않는다(다음 실행이 최근 2개월을 다시 받음)
         env:
           DEPLOY_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
           MYSQL_CONTAINER: ${{ job.services.mysql.id }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          scripts/save-db.sh
+        run: scripts/save-db.sh
       - name: 검증 다시 계산 (수동 실행에서 고른 때만)
         if: inputs.evaluate
         run: |
@@ -100,3 +109,8 @@ jobs:
         env:
           DEPLOY_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         run: scripts/deploy.sh
+      - name: 수집 실패로 실행 실패 처리  # 배포는 끝났지만 실행을 빨간색으로 남겨 GitHub 실패 메일이 가게 한다
+        if: steps.collect.outcome == 'failure'
+        run: |
+          echo "배포는 됨(지난 DB 기준). 수집이 실패해 실행을 실패로 끝냅니다." >> "$GITHUB_STEP_SUMMARY"
+          exit 1

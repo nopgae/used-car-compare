@@ -167,5 +167,5 @@ npm run evaluate           # → data/metrics.json
 npm run cluster            # → data/clusters.json
 npm run timing-ci          # → data/timing-ci.json(/timing 95% 구간·문서의 누적 비율)
 npx next build             # /timing 표는 빌드할 때 계산
-npm test                   # 테스트 59개. 위 세 계산으로 숫자가 바뀌면 문서 숫자 검사가 실패함(문서를 맞추거나 git checkout data/)
+npm test                   # 테스트 61개. 위 세 계산으로 숫자가 바뀌면 문서 숫자 검사가 실패함(문서를 맞추거나 git checkout data/)
 ```

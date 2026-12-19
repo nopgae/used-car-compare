@@ -2,6 +2,7 @@
 // 사용: npm run ingest -- [시작 YYYY-MM, 기본 2018-01] [끝 YYYY-MM, 기본 이번 달]
 import mysql from "mysql2/promise";
 import { toRow, type BidRow, type OnbidItem } from "../lib/onbid.ts";
+import { withRetry } from "../lib/retry.ts";
 import { logged } from "../lib/runs.ts";
 
 const API = "https://apis.data.go.kr/B010003/OnbidCltrBidRsltListSrvc2/getCltrBidRsltList2";
@@ -19,18 +20,13 @@ async function fetchPage(from: string, to: string, page: number): Promise<{ tota
     serviceKey: key!, pageNo: String(page), numOfRows: String(PAGE), resultType: "json",
     cltrTypeCd: "0002", prptDivCd: ALL_PROPERTY_TYPES, opbdDtStart: from, opbdDtEnd: to,
   });
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const res = await fetch(`${API}?${params}`);
-      const body = await res.json();
-      if (body?.header?.resultCode !== "00") throw new Error(JSON.stringify(body?.result ?? body?.header));
-      const item = body.body.items?.item ?? [];
-      return { total: body.body.totalCount, items: Array.isArray(item) ? item : [item] };
-    } catch (e) {
-      if (attempt >= 3) throw new Error(`${from}~${to} p${page} 실패: ${(e as Error).message}`);
-      await new Promise((r) => setTimeout(r, 2000 * attempt));
-    }
-  }
+  return withRetry(`${from}~${to} p${page}`, async () => {
+    const res = await fetch(`${API}?${params}`);
+    const body = await res.json();
+    if (body?.header?.resultCode !== "00") throw new Error(JSON.stringify(body?.result ?? body?.header));
+    const item = body.body.items?.item ?? [];
+    return { total: body.body.totalCount, items: Array.isArray(item) ? item : [item] };
+  });
 }
 
 const COLS: (keyof BidRow)[] = [

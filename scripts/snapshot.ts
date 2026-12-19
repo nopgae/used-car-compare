@@ -3,6 +3,7 @@
 import mysql from "mysql2/promise";
 import { fit, floorAt, LOT_OR_SCRAP, predict, SALES_WHERE, type Fit } from "../lib/estimate.ts";
 import { toListing, type ListingRow, type OnbidItem } from "../lib/onbid.ts";
+import { withRetry } from "../lib/retry.ts";
 import { logged } from "../lib/runs.ts";
 
 const API = "https://apis.data.go.kr/B010003/OnbidCarListSrvc2/getCarCltrList2";
@@ -15,17 +16,12 @@ async function fetchPage(page: number): Promise<{ total: number; items: OnbidIte
   const qs = new URLSearchParams({
     serviceKey: key!, pageNo: String(page), numOfRows: String(PAGE), resultType: "json", prptDivCd: ALL_PROPERTY_TYPES, pvctTrgtYn: "N",
   });
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const body = await (await fetch(`${API}?${qs}`)).json();
-      if (body?.header?.resultCode !== "00") throw new Error(JSON.stringify(body?.result ?? body?.header));
-      const item = body.body.items?.item ?? [];
-      return { total: body.body.totalCount, items: Array.isArray(item) ? item : [item] };
-    } catch (e) {
-      if (attempt >= 3) throw new Error(`목록 p${page} 실패: ${(e as Error).message}`);
-      await new Promise((r) => setTimeout(r, 2000 * attempt));
-    }
-  }
+  return withRetry(`목록 p${page}`, async () => {
+    const body = await (await fetch(`${API}?${qs}`)).json();
+    if (body?.header?.resultCode !== "00") throw new Error(JSON.stringify(body?.result ?? body?.header));
+    const item = body.body.items?.item ?? [];
+    return { total: body.body.totalCount, items: Array.isArray(item) ? item : [item] };
+  });
 }
 
 const COLS: (keyof ListingRow)[] = [

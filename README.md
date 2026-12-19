@@ -32,11 +32,12 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
     ├─ next build       정적 사이트(output: export)
     └─ deploy.sh        gh-pages 브랜치로 push → GitHub Pages
   모든 수집 작업은 ingest_runs에 호출 수·저장 건수·오류를 남긴다.
+  API 호출은 실패하면 5·20·60초 뒤 다시 한다. 그래도 수집·예측이 실패하면 경고와 실행 요약을 남기고 지난 DB로 빌드·배포하되 DB는 저장하지 않으며, 배포 뒤 실행을 실패로 끝내 GitHub 실패 알림이 가게 한다.
 ```
 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
-- 테스트: Vitest 59개 (`npm test`)
+- 테스트: Vitest 61개 (`npm test`)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증

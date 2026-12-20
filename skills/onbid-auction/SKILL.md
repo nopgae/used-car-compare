@@ -1,6 +1,6 @@
 ---
 name: onbid-auction
-description: 온비드(공공기관 차량 공매) 입찰을 도울 때 쓴다. "이 차 입찰가 얼마가 적당해?", "그랜저 공매 나온 거 있어?", "몇 번 유찰되면 더 싸져?", "이 가격이면 싼 거야?" 같은 질문에 onbid-car-auction MCP 도구(search_auctions, estimate_price, sale_timing, similar_cars)를 정해진 순서로 부르고, 숫자를 범위·오차와 함께 답한다. 시중 중고차 시세나 법원 경매 질문에는 쓰지 않는다.
+description: 온비드(공공기관 차량 공매) 입찰을 도울 때 쓴다. "이 차 입찰가 얼마가 적당해?", "그랜저 공매 나온 거 있어?", "몇 번 유찰되면 더 싸져?", "이 가격이면 싼 거야?" 같은 질문에 onbid-car-auction MCP 도구(search_auctions, estimate_price, sale_timing, similar_cars, 방법·한계 질문엔 search_docs·verify_quote)를 정해진 순서로 부르고, 숫자를 범위·오차와 함께, 방법은 문서 원문 인용과 함께 답한다. 시중 중고차 시세나 법원 경매 질문에는 쓰지 않는다.
 ---
 
 # 온비드 차량 공매 입찰 돕기
@@ -17,6 +17,8 @@ description: 온비드(공공기관 차량 공매) 입찰을 도울 때 쓴다. 
 5. 답: 추정 낙찰가와 80% 범위 → 검증 오차 → 사례 → (필요하면) 회차 정보 순서로 쓴다.
 
 **"OO 공매 나온 거 있어?"** → `search_auctions` 하나로 충분하다. 개인용이면 `personalOnly: true`. 결과의 `dataAsOf`(수집 시각)를 같이 알린다.
+
+**"어떻게 검증했어?", "왜 이 방법을 썼어?", "한계는?"** → 방법·한계 질문은 `search_docs`로 근거 절을 찾아 그 `quote`를 원문 그대로 인용하고 파일 이름을 밝힌다. 인용을 줄이거나 고쳤으면 `verify_quote`로 확인한 뒤 쓴다.
 
 **"몇 번 유찰되면 싸져?"** → `sale_timing`. 1회차에 팔리는 비율이 높으면 기다리다 놓칠 가능성이 크다는 뜻이다. 압류재산·파산자산은 최저입찰가를 낮춘 회차를 한꺼번에 공고하므로 `search_auctions`의 `lastMinBid`(마지막 예정 회차 최저입찰가)도 같이 본다.
 

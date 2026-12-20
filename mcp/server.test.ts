@@ -50,9 +50,9 @@ const call = async (name: string, args: Record<string, unknown>) => {
 };
 
 describe("MCP 서버", () => {
-  it("도구 4개를 설명·입력 스키마와 함께 알린다", async () => {
+  it("도구 6개를 설명·입력 스키마와 함께 알린다", async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["estimate_price", "sale_timing", "search_auctions", "similar_cars"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["estimate_price", "sale_timing", "search_auctions", "search_docs", "similar_cars", "verify_quote"]);
     for (const t of tools) expect(t.description!.length).toBeGreaterThan(40);
     expect(tools.find((t) => t.name === "estimate_price")!.inputSchema.required).toEqual(["group", "year", "km"]);
   });
@@ -93,6 +93,15 @@ describe("MCP 서버", () => {
     const b = (await call("similar_cars", { group: "쏘나타", year: 2016, km: 120000 })).body();
     expect(b.cluster.id).toBeGreaterThanOrEqual(1);
     expect(b.recentSales.rows.map((s: { year: number }) => s.year)).toEqual([2016]);
+  });
+
+  it("search_docs: 근거 절과 원문 인용을 주고, verify_quote가 원문에 없는 인용은 isError로 거른다", async () => {
+    const b = (await call("search_docs", { query: "데이터 누수는 어떻게 막았나요" })).body();
+    expect(b.hits[0].id).toBe("docs/METHODS.md#6. 예상 질문과 답 › Q3. 데이터 누수는 어떻게 막았나요?");
+    const h = b.hits[0];
+    expect((await call("verify_quote", { file: h.file, quote: h.quote })).isError).toBe(false);
+    expect((await call("verify_quote", { file: h.file, quote: h.quote.replace(/\d/, "9") + " 그리고 100%" })).isError).toBe(true);
+    expect((await call("search_docs", { query: "zzqx" })).isError).toBe(true);
   });
 
   it("잘못된 입력(연식 문자열)은 isError로 돌려준다", async () => {

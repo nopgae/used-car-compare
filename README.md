@@ -7,6 +7,7 @@
 ## 데모
 
 - **에이전트 실행 기록** https://nopgae.github.io/used-car-compare/agent/ : MCP 도구를 붙인 Claude에게 실제로 물어본 기록 3개(질문 → 도구 호출과 인자 → 결과 요약 → 답). 저장한 기록을 보여 줄 뿐, 페이지에서 AI를 부르지 않습니다.
+- **문서 검색** https://nopgae.github.io/used-car-compare/docs-search/ : 방법·검증·한계를 저장소 문서에서 찾아 근거 문장을 원문 그대로 보여 줌(BM25, 브라우저에서 계산, 모델 없음)
 - **웹앱** https://nopgae.github.io/used-car-compare/ : 진행 중 공매와 예상 낙찰가(`/live`), 시세 추정(`/estimate`), 몇 회차에 팔리나(`/timing`)
 
 ## 구조
@@ -19,9 +20,11 @@ MySQL 8.4 (덤프는 data 브랜치)
    ├─▶ 모델·검증  scripts/evaluate·cluster·timing-ci → data/*.json
    │              계열별 낙찰가 회귀 + walk-forward 검증, 회차별 낙찰(경쟁 위험) + 부트스트랩, k-평균 묶기
    ├─▶ 웹         scripts/export → Next.js 정적 사이트 → GitHub Pages
-   └─▶ 에이전트   mcp/server.ts            MCP 도구 4개(사이트 JSON과 data/*.json만 읽음, DB·키 없음)
+   └─▶ 에이전트   mcp/server.ts            MCP 도구 6개: 데이터 4개(사이트 JSON과 data/*.json만 읽음, DB·키 없음)
+                                           + 문서 검색 2개(search_docs·verify_quote, 절 단위 BM25, 모델 없음)
                   skills/onbid-auction/    도구를 부르는 순서와 숫자를 말하는 규칙(Agent Skill)
-                  eval/                    정답이 데이터로 정해지는 질문 10개로 평가
+                  eval/                    에이전트 평가 10문항(claude -p), 문서 검색 평가 22문항(모델 없음)
+   문서 검색      lib/docsearch.ts → 빌드 때 docs-index.json → /docs-search(브라우저에서 검색, LLM 없음)
 ```
 
 ## 숫자
@@ -29,10 +32,11 @@ MySQL 8.4 (덤프는 data 브랜치)
 | 무엇 | 값 | 출처 |
 |---|---|---|
 | 수집한 공매 결과 | 79,277건(그중 낙찰가가 있는 낙찰 47,047건), 2018-01-02 ~ 2026-12-16 개찰 | 2026-12-17 수집 기준 DB |
-| 테스트 | Vitest 76개 | `npm test` |
+| 테스트 | Vitest 82개 | `npm test` |
 | 낙찰가 추정 오차 중앙값: 2026-06-16~12-16 낙찰 1,724건을 그 전 데이터로만 학습해 맞힘 | 24.3% (기존 연식 ±2년 평균 방식 48.2%), 80% 범위 적중 80.8% | `data/metrics.json` |
 | 같은 기간 최저입찰가가 있는 1,476건, 그 회차 최저입찰가를 하한으로 | 20.4% | `data/metrics.json` |
 | 1회차에 낙찰되는 비율(물건 44,239개) | 83.6% (95% 구간 83.3~84.0%) | `data/timing-ci.json` |
+| 문서 검색(질문 22개, 정답 절 라벨) | hit@1 11/22, hit@3 18/22 (조사 떼기 전 hit@1 11/22, hit@3 15/22) | [docs/SEARCH-EVAL.md](docs/SEARCH-EVAL.md) |
 | 에이전트 평가(질문 10개, 한 번씩) | 통과 10/10 (맞는 도구 10/10, 핵심 숫자 12/12) | [docs/EVAL.md](docs/EVAL.md), `data/agent-eval/` |
 
 방법과 한계를 쉬운 말로 정리한 문서: [docs/METHODS.md](docs/METHODS.md) · MCP 도구를 이렇게 나눈 이유: [docs/MCP.md](docs/MCP.md)
@@ -52,6 +56,7 @@ MySQL 8.4 (덤프는 data 브랜치)
 npm install && npm test         # DB·인증키 없이 됨
 node mcp/server.ts              # MCP 서버(stdio). 연결 방법은 아래 'Claude Code / Claude Desktop에 연결'
 node eval/grade.ts              # 저장된 에이전트 평가 다시 채점(다시 묻기는 node eval/run.ts, Claude Code 로그인 필요)
+node eval/docs-eval.ts          # 문서 검색 평가 hit@1·hit@3(모델 없음)
 ```
 
 수집부터 전부 로컬에서 돌리려면(Docker·공공데이터포털 인증키 필요):
@@ -88,6 +93,7 @@ npx next build && scripts/deploy.sh   # 정적 빌드 후 GitHub Pages(gh-pages 
 | `/timing` | 낙찰까지 걸린 회차·기간(누적 낙찰 비율), 유찰 뒤 최저입찰가 인하율, 시세 대비 최저입찰가와 낙찰 속도 |
 | `/live` | 진행 중 공매와 예상 낙찰가, 예측 성적표(마감 전 예측 vs 실제), 수집 이력 |
 | `/trends` | 월별 낙찰 건수, 감정가 대비 낙찰가율, 전국 중고차 성능점검 건수 |
+| `/docs-search` | 저장소 문서 검색: 절 단위 BM25, 근거 문장 원문 인용(빌드 때 만든 색인을 브라우저가 검색) |
 | `/agent` | MCP 도구를 붙인 Claude의 실제 실행 기록 3개(질문 → 도구 호출 → 결과 요약 → 답)와 평가 점수 |
 
 ## 매일 실행 구조
@@ -109,8 +115,8 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
-- 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 4개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
-- 테스트: Vitest 76개 (`npm test`)
+- 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 6개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
+- 테스트: Vitest 82개 (`npm test`)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증
@@ -176,7 +182,7 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
 
 ## Claude Code / Claude Desktop에 연결 (MCP 서버·Skill)
 
-`mcp/server.ts`는 사이트와 같은 데이터·로직을 에이전트 도구 4개로 내놓는 MCP 서버입니다(읽기 전용, DB·인증키 없음). 검증 숫자는 저장소의 `data/*.json`, 매물·낙찰·모델은 로컬 `public/data/`가 있으면 그것, 없으면 배포된 사이트의 같은 JSON을 첫 호출 때 받습니다. 그래서 clone 후 `npm install`만 하면 됩니다(Node 24 이상). 도구를 왜 이렇게 나눴는지는 [docs/MCP.md](docs/MCP.md).
+`mcp/server.ts`는 사이트와 같은 데이터·로직을 에이전트 도구로 내놓는 MCP 서버입니다(데이터 도구 4개 + 문서 검색 도구 2개)(읽기 전용, DB·인증키 없음). 검증 숫자는 저장소의 `data/*.json`, 매물·낙찰·모델은 로컬 `public/data/`가 있으면 그것, 없으면 배포된 사이트의 같은 JSON을 첫 호출 때 받습니다. 그래서 clone 후 `npm install`만 하면 됩니다(Node 24 이상). 도구를 왜 이렇게 나눴는지는 [docs/MCP.md](docs/MCP.md).
 
 | 도구 | 하는 일 | 쓰는 데이터·로직 |
 |---|---|---|
@@ -184,6 +190,8 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
 | `estimate_price` | 예상 낙찰가·80% 범위 + 검증 숫자(오차 중앙값, 기간별, 재산 유형별 치우침), 최저입찰가 하한 | `models.json`, `lib/estimate.ts`, `data/metrics.json` |
 | `sale_timing` | 회차별 누적 낙찰 비율과 95% 구간, 안 팔리고 끝난 비율(재산 유형 선택) | `data/timing-ci.json` |
 | `similar_cars` | 가까운 비슷한 차 묶음 + 같은 계열 최근 실제 낙찰 사례 | `data/clusters.json`, `bids.json`, `lib/cluster.ts` |
+| `search_docs` | 방법·검증·한계 질문의 근거 절과 원문 인용(절 단위 BM25, 한글 조사 떼기) | README·docs·Skill 마크다운, `lib/docsearch.ts` |
+| `verify_quote` | 답에 쓸 인용이 그 파일 원문의 부분 문자열인지 확인(아니면 `isError`) | 같은 색인 |
 
 잘못된 입력(연식 범위 밖 등), 모르는 모델 계열(비슷한 이름을 알려 줌), 결과 없음은 `isError`와 쉬운 문장으로 돌려줍니다.
 
@@ -212,7 +220,7 @@ similar_cars    {"group":"그랜저","year":2011,"km":207257}                →
 sale_timing     {"property":"불용품"}                                     → 1회차 84.3%(83.9~84.6%)
 ```
 
-답(앞부분): "마감이 가장 가까운 차는 2011년식 그랜저 2.4(2359cc), 207,257km, 경기도 불용품이고, 예상 낙찰가는 약 443만 원(80% 범위 235만~835만 원)입니다. 다만 최근 비슷한 차들은 이보다 싸게 팔렸습니다. … 이 방식은 실제 낙찰가와 보통 24% 정도 차이가 났습니다(불용품만 보면 25%). … 불용품은 대부분 1회차에 팔리므로, 유찰을 기다려 더 싸게 사려다 놓칠 가능성이 큽니다." 같은 도구 4개를 부르는 흐름은 `mcp/server.test.ts`가 SDK의 메모리 전송으로 실제 MCP 클라이언트를 붙여 매번 확인합니다.
+답(앞부분): "마감이 가장 가까운 차는 2011년식 그랜저 2.4(2359cc), 207,257km, 경기도 불용품이고, 예상 낙찰가는 약 443만 원(80% 범위 235만~835만 원)입니다. 다만 최근 비슷한 차들은 이보다 싸게 팔렸습니다. … 이 방식은 실제 낙찰가와 보통 24% 정도 차이가 났습니다(불용품만 보면 25%). … 불용품은 대부분 1회차에 팔리므로, 유찰을 기다려 더 싸게 사려다 놓칠 가능성이 큽니다." 데이터 도구 4개를 부르는 흐름은 `mcp/server.test.ts`가 SDK의 메모리 전송으로 실제 MCP 클라이언트를 붙여 매번 확인합니다.
 
 ## 데이터 출처와 처리
 

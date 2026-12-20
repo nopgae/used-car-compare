@@ -57,3 +57,7 @@ node eval/grade.ts    # 저장된 기록을 다시 채점(사용량 없음)
 node eval/run.ts      # 실제로 다시 묻기: Claude Code 로그인 필요, 실행마다 사용량이 듦.
                       # data/agent-eval/에 이미 있는 질문은 건너뛰므로 다시 묻고 싶은 파일을 먼저 치운다
 ```
+
+## 문서 검색 평가
+
+`search_docs`·`/docs-search`의 문서 검색은 모델 없이 따로 쟀다: [SEARCH-EVAL.md](SEARCH-EVAL.md). 평가 질문이 그대로 들어 있는 문서라 검색 대상에서는 뺐다.

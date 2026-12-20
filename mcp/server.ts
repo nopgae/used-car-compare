@@ -2,11 +2,14 @@
 // DB 없이 돈다: data/의 검증 숫자(저장소에 있음)와 사이트 JSON(public/data, 없으면 배포된 사이트에서 받음)만 읽는다.
 // 새 모델·새 계산은 없고 lib/의 추정·묶음·회차 로직과 scripts/가 미리 계산한 숫자를 그대로 돌려준다.
 import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { clusterOf } from "../lib/cluster.ts";
 import { decodeBids, type Bid, type BidsFile, type LiveFile, type ModelsFile } from "../lib/data.ts";
+import { docIndex } from "../lib/docs.ts";
+import { search, verifyQuote, type DocIndex } from "../lib/docsearch.ts";
 import { features, floorAt, predict, similarSales } from "../lib/estimate.ts";
 import { byCar, isPersonalCar, kstNow, openRounds } from "../lib/live.ts";
 
@@ -164,6 +167,38 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
       },
       recentSales: { asOf: d.bidsAt, rule: "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순", rows: sales.map((s) => ({ opened: s.opened.slice(0, 10), name: s.name, year: s.year, km: s.km, price: s.price, property: s.property })) },
     });
+  });
+
+  // 저장소 문서 검색(BM25, 모델 없음). 문서는 clone에 있으니 첫 호출 때 한 번 색인한다.
+  let docs: DocIndex | undefined;
+  const getDocs = () => (docs ??= docIndex(fileURLToPath(ROOT)));
+  const DOC_FILES_TEXT = "README.md, docs/METHODS.md, docs/MCP.md, docs/EVAL.md, skills/onbid-auction/SKILL.md";
+
+  server.registerTool("search_docs", {
+    title: "프로젝트 문서에서 근거 찾기",
+    description: `이 프로젝트의 방법·검증·한계·설계 이유를 문서(${DOC_FILES_TEXT})에서 절 단위로 찾는다(BM25 낱말 검색, 모델 없음). `
+      + "상위 절마다 파일·제목과 원문 그대로의 인용 문장을 준다. '어떻게 검증했어?', '왜 이 방법을 썼어?', '한계는?' 같은 질문에 쓰고, 답에는 인용을 그대로 옮긴다. "
+      + "가격·회차 비율 같은 숫자 자체는 estimate_price·sale_timing이 더 정확하다.",
+    inputSchema: {
+      query: z.string().min(2, "검색어를 두 글자 이상 넣어 주세요").describe("찾을 내용. 예: 데이터 누수는 어떻게 막았나, 군집이 약한 이유"),
+      k: z.number().int().min(1).max(8).optional().describe("돌려줄 절 수, 기본 3"),
+    },
+  }, async ({ query, k = 3 }) => {
+    const hits = search(getDocs(), query, k);
+    if (!hits.length) return fail("문서에서 맞는 절을 찾지 못했습니다. 다른 낱말(예: 검증, 오차, 회차, 군집, 한계)로 다시 찾아 보세요.");
+    return ok({ query, method: "BM25(절 단위, 한글 조사 떼기)", hits });
+  });
+
+  server.registerTool("verify_quote", {
+    title: "인용이 문서 원문에 있는지 확인",
+    description: "답에 쓰려는 인용이 그 파일 원문의 부분 문자열인지 확인한다(공백·줄바꿈 차이만 허용, 한 절 안에서). search_docs의 quote를 다듬거나 줄였다면 답에 쓰기 전에 이것으로 확인한다.",
+    inputSchema: {
+      file: z.string().describe(`문서 경로. ${DOC_FILES_TEXT} 중 하나`),
+      quote: z.string().min(5, "인용은 다섯 글자 이상").describe("확인할 인용 문장(원문 그대로)"),
+    },
+  }, async ({ file, quote }) => {
+    if (verifyQuote(getDocs(), file, quote)) return ok({ file, quote, verified: true });
+    return fail(`'${file}' 원문에 이 인용이 그대로 없습니다. search_docs가 준 quote를 고치지 말고 그대로 쓰거나, 원문에 있는 부분만 잘라 쓰세요.`);
   });
 
   return server;

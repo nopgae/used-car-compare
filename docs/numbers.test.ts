@@ -8,6 +8,8 @@ import m from "../data/metrics.json";
 import tci from "../data/timing-ci.json";
 import { readdirSync } from "node:fs";
 import { grade, type EvalRecord } from "../eval/grade.ts";
+import { docEval } from "../eval/docs-eval.ts";
+import { docIndex } from "../lib/docs.ts";
 
 const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 const methods = readFileSync(new URL("./METHODS.md", import.meta.url), "utf8");
@@ -155,5 +157,15 @@ describe("README 첫 화면 숫자·에이전트 평가 = data/", () => {
     const score = `통과 ${gs.filter((g) => g.pass).length}/${gs.length}`;
     expectIn(readme, "README", [`${score} (맞는 도구 ${gs.filter((g) => g.toolOk).length}/${gs.length}, 핵심 숫자 ${keys.filter((k) => k.ok).length}/${keys.length})`]);
     expectIn(readFileSync(new URL("./EVAL.md", import.meta.url), "utf8"), "EVAL.md", [score]);
+  });
+});
+
+describe("문서 검색 평가 숫자 = 지금 문서로 다시 잰 값(SEARCH-EVAL·README)", () => {
+  it("띄어쓰기 / 조사 떼기 hit@1·hit@3", () => {
+    const [w, j] = (["word", "josa"] as const).map((mode) => docEval(docIndex(process.cwd(), mode)));
+    expectIn(readFileSync(new URL("./SEARCH-EVAL.md", import.meta.url), "utf8"), "SEARCH-EVAL.md", [
+      `| 띄어쓰기 그대로 | ${w.hit1}/${w.n} | ${w.hit3}/${w.n} |`, `| 한글 조사 떼기(채택) | ${j.hit1}/${j.n} | ${j.hit3}/${j.n} |`,
+    ]);
+    expectIn(readme, "README", [`hit@1 ${j.hit1}/${j.n}, hit@3 ${j.hit3}/${j.n} (조사 떼기 전 hit@1 ${w.hit1}/${w.n}, hit@3 ${w.hit3}/${w.n})`]);
   });
 });

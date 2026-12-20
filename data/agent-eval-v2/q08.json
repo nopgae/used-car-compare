@@ -1,0 +1,30 @@
+{
+  "id": "q08",
+  "tool": "search_auctions",
+  "expected": [
+    {
+      "label": "가장 빠른 마감 차의 최저입찰가",
+      "kind": "won",
+      "value": 1600000
+    }
+  ],
+  "run": {
+    "question": "지금 공매에 나온 카니발 중 마감이 가장 빠른 차의 최저입찰가는 얼마야?",
+    "ranAt": "2026-12-21 02:19",
+    "model": "claude-fable-5-2",
+    "setup": "claude -p(Claude Code 2.1.353), MCP 서버 onbid-car-auction(mcp/server.ts)만 연결, 내장 도구 없음, skills/onbid-auction/SKILL.md를 시스템 프롬프트에 붙임",
+    "steps": [
+      {
+        "kind": "tool",
+        "name": "search_auctions",
+        "input": {
+          "query": "카니발",
+          "limit": 5
+        },
+        "result": "{\n  \"dataAsOf\": \"2026-12-19T16:20:34.576Z\",\n  \"matched\": 16,\n  \"offset\": 0,\n  \"nextOffset\": 5,\n  \"cars\": [\n    {\n      \"id\": \"2026-0700-040888\",\n      \"name\": \"기아 대형차 카니발 2199cc\",\n      \"group\": \"카니발\",\n      \"category\": \"승용차\",\n      \"year\": 2012,\n      \"km\": 241235,\n      \"property\": \"불용품\",\n      \"region\": \"전남광주통합특별시\",\n      \"minBid\": 1600000,\n      \"bidEnd\": \"2026-12-21 15:00\",\n      \"rounds\": 1,\n      \"lastMinBid\": 1600000,\n      \"lastBidEnd\": \"2026-12-21 15:00\",\n      \"estimate\": {\n        \"price\": 2211557,\n        \"low80\": 1204152,\n        \"high80\": 4061764\n      }\n    },\n    {\n      \"id\": \"2026-1200-070493\",\n      \"name\": \"기아 중형 승합 오텍카니발 장애인차 2199cc\",\n      \"group\": \"카니발\",\n      \"category\": \"승합차\",\n      \"year\": 2015,\n      \"km\": 196865,\n      \"property\": \"불용품\",\n      \"region\": \"경기도\",\n      \"minBid\": 3500000,\n      \"bidEnd\": \"2026-12-21 16:00\",\n      \"rounds\": 1,\n      \"lastMinBid\": 3500000,\n      \"lastBidEnd\": \"2026-12-21 16:00\",\n      \"estimate\": null\n    },\n    {\n      \"id\": \"2026-1200-070499\",\n      \"name\": \"기아 중형 승합 오텍카니발 장애인차 2199cc\",\n      \"group\": \"카니발\",\n      \"category\": \"승합차\",\n      \"year\": 2015,\n      \"km\": 223548,\n      \"property\": \"불용품\",\n      \"region\": \"경기도\",\n      \"minBid\": 3500000,\n      \"bidEnd\": \"2026-12-21 16:00\",\n      \"rounds\": 1,\n      \"lastMinBid\": 3500000,\n      \"lastBidEnd\": \"2026-12-21 16:00\",\n      \"estimate\": null\n    },\n    {\n      \"id\": \"2026-1200-070511\",\n      \"name\": \"기아 중형 승합 창림카니발 장애인차 2199cc\",\n      \"group\": \"카니발\",\n      \"category\": \"승합차\",\n      \"year\": 2015,\n      \"km\": 175358,\n      \"property\": \"불용품\",\n      \"region\": \"경기도\",\n      \"minBid\": 3500000,\n      \"bidEnd\": \"2026-12-21 16:00\",\n      \"rounds\": 1,\n      \"lastMinBid\": 3500000,\n      \"lastBidEnd\": \"2026-12-21 16:00\",\n      \"estimate\": null\n    },\n    {\n      \"id\": \"2026-1200-070523\",\n      \"name\": \"기아 중형 승합 창림카니발 장애인차 2199cc\",\n      \"group\": \"카니발\",\n      \"category\": \"승합차\",\n      \"year\": 2015,\n      \"km\": 188501,\n      \"property\": \"불용품\",\n      \"region\": \"경기도\",\n      \"minBid\": 3500000,\n      \"bidEnd\": \"2026-12-21 16:00\",\n      \"rounds\": 1,\n      \"lastMinBid\": 3500000,\n      \"lastBidEnd\": \"2026-12-21 16:00\",\n      \"estimate\": null\n    }\n  ]\n}",
+        "isError": false
+      }
+    ],
+    "answer": "마감이 가장 빠른 카니발의 최저입찰가는 **160만 원**입니다.\n\n- **차량**: 기아 카니발 2199cc, 2012년식, 주행 241,235km (공고번호 2026-0700-040888)\n- **재산 유형·지역**: 불용품, 전남광주통합특별시\n- **마감**: 2026-12-21 15:00, 즉 오늘 오후 3시입니다. 지금 시각에 따라 이미 마감됐을 수 있습니다.\n- **회차**: 1회차만 공고되어 있어, 더 낮춘 최저입찰가로 예정된 회차는 없습니다.\n- **추정 낙찰가**: 약 221만 원, 80% 범위 120만~406만 원입니다. 확정 가격이 아니라 추정값입니다.\n\n이 목록은 12월 19일에 수집된 자료 기준이라, 입찰 전에 온비드에서 공고 상태를 직접 확인하세요. 현재 조건에 맞는 카니발은 모두 16대입니다."
+  }
+}

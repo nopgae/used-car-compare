@@ -8,7 +8,8 @@ import { runAgent } from "../scripts/agent-run.ts";
 import { CASES } from "./cases.ts";
 import type { EvalRecord } from "./grade.ts";
 
-const dir = new URL("../data/agent-eval/", import.meta.url);
+// 결과 폴더(기본 data/agent-eval). 고친 뒤 다시 잴 때는 옛 기록을 덮지 않게 새 폴더를 준다: node eval/run.ts data/agent-eval-v2
+const dir = new URL(`../${process.argv[2] ?? "data/agent-eval"}/`, import.meta.url);
 mkdirSync(dir, { recursive: true });
 const [a, b] = InMemoryTransport.createLinkedPair();
 const data = loadData();

@@ -8,6 +8,7 @@ import m from "../data/metrics.json";
 import tci from "../data/timing-ci.json";
 import { readdirSync } from "node:fs";
 import { grade, type EvalRecord } from "../eval/grade.ts";
+import { compareTable, gradeDir, scoreLine } from "../eval/compare.ts";
 import { docEval } from "../eval/docs-eval.ts";
 import { docIndex } from "../lib/docs.ts";
 
@@ -157,6 +158,16 @@ describe("README 첫 화면 숫자·에이전트 평가 = data/", () => {
     const score = `통과 ${gs.filter((g) => g.pass).length}/${gs.length}`;
     expectIn(readme, "README", [`${score} (맞는 도구 ${gs.filter((g) => g.toolOk).length}/${gs.length}, 핵심 숫자 ${keys.filter((k) => k.ok).length}/${keys.length})`]);
     expectIn(readFileSync(new URL("./EVAL.md", import.meta.url), "utf8"), "EVAL.md", [score]);
+  });
+});
+
+describe("고친 뒤 다시 돌린 평가 = data/agent-eval-v2 채점(EVAL.md·README)", () => {
+  it("전후 표·점수·호출 수", () => {
+    const [b, a] = [gradeDir("data/agent-eval"), gradeDir("data/agent-eval-v2")];
+    const calls = (gs: typeof a) => gs.reduce((s, g) => s + g.tools.length, 0);
+    const q07 = (gs: typeof a) => gs.find((g) => g.id === "q07")!.tools.length;
+    expectIn(readFileSync(new URL("./EVAL.md", import.meta.url), "utf8"), "EVAL.md", [compareTable(b, a), `전: ${scoreLine(b)}`, `뒤: ${scoreLine(a)}`]);
+    expectIn(readme, "README", [`다시 돌림: 통과 ${a.filter((g) => g.pass).length}/${a.length}, 도구 호출 ${calls(b)}번 → ${calls(a)}번(q07 ${q07(b)}번 → ${q07(a)}번)`]);
   });
 });
 

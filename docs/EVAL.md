@@ -50,12 +50,46 @@ MCP 서버(`mcp/server.ts`)와 Skill(`skills/onbid-auction/SKILL.md`)을 붙인 
 - 채점은 정답 숫자가 답 어딘가에 있는지만 본다. 그 숫자를 맞는 맥락에 썼는지, 답에 틀린 숫자가 함께 있는지는 보지 않는다(위 분석은 Claude Code가 기록을 읽고 쓴 것).
 - 모델 하나(`claude-fable-5-2`)만 봤다.
 
+## 고친 뒤 다시 돌림
+
+위 결과를 보고 도구를 고친 뒤 같은 10문항을 한 번씩 다시 물었다. 질문과 채점은 그대로 두었다.
+
+- 실행: 2026-12-21 02:18~02:19(한국 시간), 모델 `claude-fable-5-2`, Claude Code 2.1.353, 코드 `22ef65a`(main), 질문당 한 번
+- 기록: `data/agent-eval-v2/q01~q10.json`(첫 실행 기록 `data/agent-eval/`는 덮지 않음). 비교는 `node eval/compare.ts`
+- 그 사이 바뀐 것
+  - `search_auctions`에 `offset`·`nextOffset`을 넣고, 도구 설명과 Skill에 "몇 대냐는 질문은 `matched`(전체 대수)로 답하고 더 보려면 다음 쪽을 부른다"를 적었다(`22ef65a`).
+  - 개인용 승용차·SUV 필터가 물건명에 '화물'이 든 차를 뺀다(`0dfa4a6`). 그래서 q07 정답이 52대 → 42대로 바뀌었다.
+  - 도구가 4개에서 6개가 됐다(문서 검색 `search_docs`·`verify_quote`).
+  - 데이터: 두 번 다 같은 매물 파일(2026-12-19 16:20 UTC 수집)로 돌렸다. 추정가는 부른 시각을 거래 시점으로 넣어 계산해서 몇십 원씩 다르다(q05 4,091,669원 → 4,091,633원). 정답도 같은 시각에 도구로 뽑으므로 채점에는 영향이 없다.
+
+| # | 도구 호출 수(전 → 뒤) | 다시 돌린 때 부른 도구 | 결과(전 → 뒤) |
+|---|---|---|---|
+| q01 | 1 → 1 | sale_timing | 통과 → 통과 |
+| q02 | 1 → 1 | sale_timing | 통과 → 통과 |
+| q03 | 1 → 1 | sale_timing | 통과 → 통과 |
+| q04 | 2 → 2 | estimate_price → similar_cars | 통과 → 통과 |
+| q05 | 2 → 2 | estimate_price → similar_cars | 통과 → 통과 |
+| q06 | 2 → 2 | estimate_price → similar_cars | 통과 → 통과 |
+| q07 | 7 → 1 | search_auctions | 통과 → 통과 |
+| q08 | 1 → 1 | search_auctions | 통과 → 통과 |
+| q09 | 1 → 1 | similar_cars | 통과 → 통과 |
+| q10 | 2 → 2 | estimate_price → search_auctions | 통과 → 통과 |
+
+전: 통과 10/10 · 도구 10/10 · 숫자 12/12 · 도구 호출 20번  
+뒤: 통과 10/10 · 도구 10/10 · 숫자 12/12 · 도구 호출 14번
+
+- **q07: 도구 호출 7번 → 1번.** 다만 `offset`으로 쪽을 넘긴 것이 아니라, 첫 호출 결과의 `matched`(42)를 바로 답으로 썼다. 줄어든 것은 도구 설명·Skill 문장 덕이고, 쪽 넘기기 자체는 이 평가에서 쓰이지 않았다. 답 42대는 첫 실행 때 에이전트가 "실제로는 42대 안팎"이라고 했던 값과 같다.
+- 나머지 9문항은 부른 도구와 순서가 첫 실행과 같다. 새 문서 검색 도구는 어느 질문에서도 부르지 않았다(방법·한계를 묻는 질문이 이 10개에 없다).
+- 틀린 답이나 이상한 답은 없었다. 이번에도 한 번씩이라 점수가 안정적인지는 모른다.
+
 ## 다시 돌리기
 
 ```bash
 node eval/grade.ts    # 저장된 기록을 다시 채점(사용량 없음)
 node eval/run.ts      # 실제로 다시 묻기: Claude Code 로그인 필요, 실행마다 사용량이 듦.
                       # data/agent-eval/에 이미 있는 질문은 건너뛰므로 다시 묻고 싶은 파일을 먼저 치운다
+node eval/run.ts data/agent-eval-v3   # 옛 기록을 두고 새 폴더에 다시 묻기(채점은 node eval/grade.ts 같은 폴더)
+node eval/compare.ts data/agent-eval data/agent-eval-v2   # 두 실행 비교(사용량 없음)
 ```
 
 ## 문서 검색 평가

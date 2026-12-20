@@ -39,7 +39,7 @@ export function grade(r: EvalRecord) {
 }
 
 if (import.meta.main) {
-  const dir = join(process.cwd(), "data/agent-eval"); // 저장소 폴더에서 실행(new URL로 쓰면 /agent 빌드가 이 경로를 묶으려 함)
+  const dir = join(process.cwd(), process.argv[2] ?? "data/agent-eval"); // 저장소 폴더에서 실행(new URL로 쓰면 /agent 빌드가 이 경로를 묶으려 함)
   const recs = readdirSync(dir).filter((f) => f.endsWith(".json")).sort().map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as EvalRecord);
   const gs = recs.map(grade);
   const fmt = (k: Key) => (k.kind === "pct" ? `${(k.value * 100).toFixed(1)}%` : k.kind === "won" ? `${Math.round(k.value).toLocaleString()}원` : `${k.value}`);

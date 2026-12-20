@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import clusters from "../data/clusters.json";
 import m from "../data/metrics.json";
 import tci from "../data/timing-ci.json";
+import { readdirSync } from "node:fs";
+import { grade, type EvalRecord } from "../eval/grade.ts";
 
 const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 const methods = readFileSync(new URL("./METHODS.md", import.meta.url), "utf8");
@@ -134,5 +136,24 @@ describe("README·METHODS /timing 숫자 = timing-ci.json", () => {
       `${tci.reps}번 다시 계산`, `전체는 1회차 ${at("전체", 1)}, 3회차 ${at("전체", 3)}, 10회차 ${at("전체", 10)}`,
       `물건이 ${n(row("파산자산").n)}개뿐인 파산자산은 3회차 ${at("파산자산", 3)}`,
     ]);
+  });
+});
+
+describe("README 첫 화면 숫자·에이전트 평가 = data/", () => {
+  it("숫자 표", () => {
+    const all = tci.rows.find((r) => r.label === "전체")!;
+    expectIn(readme, "README", [
+      `${n(m.counts.compared)}건을 그 전 데이터로만 학습해 맞힘 | ${p1(m.model.medianApe)} (기존 연식 ±2년 평균 방식 ${p1(m.baseline.medianApe)}), 80% 범위 적중 ${p1(m.model.interval80Coverage)}`,
+      `최저입찰가가 있는 ${n(m.minBidSubset.floorModel.n)}건, 그 회차 최저입찰가를 하한으로 | ${p1(m.minBidSubset.floorModel.medianApe)}`,
+      `물건 ${n(all.n)}개) | ${p1(all.sold[0])} (95% 구간 ${p1n(all.soldCI[0][0])}~${p1(all.soldCI[0][1])})`,
+    ]);
+  });
+  it("평가 점수 = data/agent-eval 채점 결과(README·EVAL.md)", () => {
+    const dir = new URL("../data/agent-eval/", import.meta.url);
+    const gs = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => grade(JSON.parse(readFileSync(new URL(f, dir), "utf8")) as EvalRecord));
+    const keys = gs.flatMap((g) => g.keys);
+    const score = `통과 ${gs.filter((g) => g.pass).length}/${gs.length}`;
+    expectIn(readme, "README", [`${score} (맞는 도구 ${gs.filter((g) => g.toolOk).length}/${gs.length}, 핵심 숫자 ${keys.filter((k) => k.ok).length}/${keys.length})`]);
+    expectIn(readFileSync(new URL("./EVAL.md", import.meta.url), "utf8"), "EVAL.md", [score]);
   });
 });

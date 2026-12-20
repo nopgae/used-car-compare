@@ -1,11 +1,82 @@
 # 공공기관 중고차 공매 시세
 
-공공기관이 온비드(한국자산관리공사)에 내놓은 차량 공매의 낙찰 결과를 MySQL에 모아 **검색·비교·낙찰가 추정**을 하고, 지금 입찰 중인 차량의 **예상 낙찰가를 마감 전에 기록한 뒤 실제 낙찰가로 채점**하는 웹앱입니다. 같은 데이터와 추정 로직을 **MCP 서버**로도 내놓아 Claude 같은 에이전트가 도구로 쓸 수 있습니다.
+공공 API로 모은 차량 공매 낙찰 데이터로 **낙찰가를 추정·검증**하고, 같은 데이터와 로직을 **웹 화면**과 **에이전트 도구(MCP 서버·Skill)**로 내놓은 프로젝트입니다.
 
-- 데모: https://nopgae.github.io/used-car-compare/
-- 데이터: 2018-01-02 ~ 2026-12-16 개찰 차량 공매 결과 79,277건, 그중 낙찰가가 있는 낙찰 47,047건 (2026-12-17 수집 기준)
+코드와 문서는 Claude Code와 함께 작성했습니다(커밋의 `Co-Authored-By`).
 
-> 공매 낙찰가는 관공서에서 쓰다 처분한 차(낙찰의 약 86%), 압류차 등의 거래가입니다. 일반 중고차 소매 시세와 다르고, 법원 경매는 포함하지 않습니다.
+## 데모
+
+- **에이전트 실행 기록** https://nopgae.github.io/used-car-compare/agent/ : MCP 도구를 붙인 Claude에게 실제로 물어본 기록 3개(질문 → 도구 호출과 인자 → 결과 요약 → 답). 저장한 기록을 보여 줄 뿐, 페이지에서 AI를 부르지 않습니다.
+- **웹앱** https://nopgae.github.io/used-car-compare/ : 진행 중 공매와 예상 낙찰가(`/live`), 시세 추정(`/estimate`), 몇 회차에 팔리나(`/timing`)
+
+## 구조
+
+```
+공공데이터포털 API (온비드 차량 공매 결과·진행 중 공매, 교통안전공단 통계)
+   │  GitHub Actions, 하루 두 번 (아래 '매일 실행 구조')
+   ▼
+MySQL 8.4 (덤프는 data 브랜치)
+   ├─▶ 모델·검증  scripts/evaluate·cluster·timing-ci → data/*.json
+   │              계열별 낙찰가 회귀 + walk-forward 검증, 회차별 낙찰(경쟁 위험) + 부트스트랩, k-평균 묶기
+   ├─▶ 웹         scripts/export → Next.js 정적 사이트 → GitHub Pages
+   └─▶ 에이전트   mcp/server.ts            MCP 도구 4개(사이트 JSON과 data/*.json만 읽음, DB·키 없음)
+                  skills/onbid-auction/    도구를 부르는 순서와 숫자를 말하는 규칙(Agent Skill)
+                  eval/                    정답이 데이터로 정해지는 질문 10개로 평가
+```
+
+## 숫자
+
+| 무엇 | 값 | 출처 |
+|---|---|---|
+| 수집한 공매 결과 | 79,277건(그중 낙찰가가 있는 낙찰 47,047건), 2018-01-02 ~ 2026-12-16 개찰 | 2026-12-17 수집 기준 DB |
+| 테스트 | Vitest 76개 | `npm test` |
+| 낙찰가 추정 오차 중앙값: 2026-06-16~12-16 낙찰 1,724건을 그 전 데이터로만 학습해 맞힘 | 24.3% (기존 연식 ±2년 평균 방식 48.2%), 80% 범위 적중 80.8% | `data/metrics.json` |
+| 같은 기간 최저입찰가가 있는 1,476건, 그 회차 최저입찰가를 하한으로 | 20.4% | `data/metrics.json` |
+| 1회차에 낙찰되는 비율(물건 44,239개) | 83.6% (95% 구간 83.3~84.0%) | `data/timing-ci.json` |
+| 에이전트 평가(질문 10개, 한 번씩) | 통과 10/10 (맞는 도구 10/10, 핵심 숫자 12/12) | [docs/EVAL.md](docs/EVAL.md), `data/agent-eval/` |
+
+방법과 한계를 쉬운 말로 정리한 문서: [docs/METHODS.md](docs/METHODS.md) · MCP 도구를 이렇게 나눈 이유: [docs/MCP.md](docs/MCP.md)
+
+## 한계
+
+- 공매 낙찰가는 관공서에서 쓰다 처분한 차(낙찰의 약 86%), 압류차 등의 거래가입니다. 일반 중고차 소매 시세와 다르고, 법원 경매는 포함하지 않습니다.
+- 추정은 연식·주행거리·거래 시점만 봅니다. 차 상태·사고 이력·옵션 정보가 없어 오차 중앙값이 20%대입니다.
+- 낙찰 30건 미만인 모델 계열(수입차 대부분)은 추정 모델이 없습니다.
+- 사이트는 하루 두 번 갱신되고, GitHub 예약 실행이 몇 시간 늦거나 빠질 수 있습니다.
+- 비슷한 차 묶음은 실루엣 점수가 낮아(0.24) 경계가 흐립니다. 참고용입니다.
+- 에이전트 평가는 질문 10개를 한 번씩 돌린 작은 것이고, 채점은 정답 숫자가 답에 있는지만 봅니다.
+
+## 실행
+
+```bash
+npm install && npm test         # DB·인증키 없이 됨
+node mcp/server.ts              # MCP 서버(stdio). 연결 방법은 아래 'Claude Code / Claude Desktop에 연결'
+node eval/grade.ts              # 저장된 에이전트 평가 다시 채점(다시 묻기는 node eval/run.ts, Claude Code 로그인 필요)
+```
+
+수집부터 전부 로컬에서 돌리려면(Docker·공공데이터포털 인증키 필요):
+
+```bash
+cp .env.example .env            # DATA_GO_KR_KEY(공공데이터포털 인증키)와 MySQL 비밀번호 입력
+docker compose up -d            # MySQL 8.4 (127.0.0.1:3307), db/schema.sql 자동 적용
+npm install
+npm test                        # 저장소의 검증 숫자 그대로 테스트(evaluate 전에)
+npm run ingest                  # 2018-01부터 전체 수집(API 약 220회)
+#   또는 전체 수집 대신 매일 실행이 올린 덤프로 되살리기(인증키 없이 됨):
+#   git fetch origin data && git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'
+npm run ingest:stats
+npm run snapshot
+npm run evaluate                # walk-forward 검증 → data/metrics.json
+npm run cluster                 # 비슷한 차 묶기 → data/clusters.json
+npm run timing-ci               # /timing 95% 구간 → data/timing-ci.json
+npm run export
+npx next dev                    # http://localhost:3000/used-car-compare/
+npx next build && scripts/deploy.sh   # 정적 빌드 후 GitHub Pages(gh-pages 브랜치) 배포
+```
+
+`evaluate`·`cluster`·`timing-ci`는 지금 DB로 숫자를 다시 계산하므로, 저장소에 적힌 때보다 데이터가 늘었으면 `docs/numbers.test.ts`가 README·METHODS의 숫자와 다르다며 실패합니다. 문서를 새 숫자에 맞추거나, 저장소 숫자로 돌아가려면 `git checkout data/`를 하세요.
+
+매일 자동 실행은 GitHub Actions(`daily.yml`)가 맡습니다. 공공데이터포털 인증키는 저장소 Secrets의 `DATA_GO_KR_KEY`에 둡니다. 화면·문서의 검증 숫자(`data/metrics.json`, `data/clusters.json`, `/timing` 95% 구간의 `data/timing-ci.json`)는 매일 바뀌지 않고, Actions 탭에서 daily를 수동 실행하며 `evaluate`를 켰을 때만 최신 데이터로 다시 계산해 커밋합니다(README·docs의 숫자는 그때 손으로 맞추고, `docs/numbers.test.ts`가 metrics.json과 다른 숫자를 찾아 테스트를 실패시킵니다). 로컬에서 최신 DB로 작업하려면 `git fetch origin data && git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'`로 되살리세요. `scripts/daily.sh`(맥 launchd용)는 로컬 DB로 배포하므로 Actions와 함께 쓰지 마세요.
 
 ## 화면
 
@@ -17,8 +88,9 @@
 | `/timing` | 낙찰까지 걸린 회차·기간(누적 낙찰 비율), 유찰 뒤 최저입찰가 인하율, 시세 대비 최저입찰가와 낙찰 속도 |
 | `/live` | 진행 중 공매와 예상 낙찰가, 예측 성적표(마감 전 예측 vs 실제), 수집 이력 |
 | `/trends` | 월별 낙찰 건수, 감정가 대비 낙찰가율, 전국 중고차 성능점검 건수 |
+| `/agent` | MCP 도구를 붙인 Claude의 실제 실행 기록 3개(질문 → 도구 호출 → 결과 요약 → 답)와 평가 점수 |
 
-## 구조
+## 매일 실행 구조
 
 ```
 GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 예약. GitHub 사정으로 몇 시간 늦거나 빠질 수 있음)
@@ -38,7 +110,7 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
 - 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 4개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
-- 테스트: Vitest 68개 (`npm test`)
+- 테스트: Vitest 76개 (`npm test`)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증
@@ -131,7 +203,7 @@ Claude Desktop은 `claude_desktop_config.json`에:
 }
 ```
 
-**실제로 돌린 예** (2026-12-21, `claude -p --mcp-config`에 `--allowedTools "mcp__onbid__*"`, Skill 본문은 `--append-system-prompt`로 붙임, 데이터는 12/20 01:20 수집분). 질문: "온비드에 지금 나온 그랜저 중 개인이 탈 만한 걸 찾아서, 마감이 가장 가까운 한 대의 적당한 입찰가를 알려줘. 몇 회차에 팔리는지도 같이."
+**실제로 돌린 예** (더 긴 질문 3개의 전체 기록은 사이트 `/agent`. 2026-12-21, `claude -p --mcp-config`에 `--allowedTools "mcp__onbid__*"`, Skill 본문은 `--append-system-prompt`로 붙임, 데이터는 12/20 01:20 수집분). 질문: "온비드에 지금 나온 그랜저 중 개인이 탈 만한 걸 찾아서, 마감이 가장 가까운 한 대의 적당한 입찰가를 알려줘. 몇 회차에 팔리는지도 같이."
 
 ```
 search_auctions {"query":"그랜저","personalOnly":true}                    → 7대
@@ -156,27 +228,3 @@ sale_timing     {"property":"불용품"}                                     →
 - 성능점검 통계 2023-07(15,926,036건), 2025-05(4,513건) 이상값 → DB엔 원본 그대로, 차트에서만 비우고 화면에 표시
 
 방법·검증·한계를 쉬운 말로 정리한 문서: [docs/METHODS.md](docs/METHODS.md)
-
-## 로컬 실행
-
-```bash
-cp .env.example .env            # DATA_GO_KR_KEY(공공데이터포털 인증키)와 MySQL 비밀번호 입력
-docker compose up -d            # MySQL 8.4 (127.0.0.1:3307), db/schema.sql 자동 적용
-npm install
-npm test                        # 저장소의 검증 숫자 그대로 테스트(evaluate 전에)
-npm run ingest                  # 2018-01부터 전체 수집(API 약 220회)
-#   또는 전체 수집 대신 매일 실행이 올린 덤프로 되살리기(인증키 없이 됨):
-#   git fetch origin data && git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'
-npm run ingest:stats
-npm run snapshot
-npm run evaluate                # walk-forward 검증 → data/metrics.json
-npm run cluster                 # 비슷한 차 묶기 → data/clusters.json
-npm run timing-ci               # /timing 95% 구간 → data/timing-ci.json
-npm run export
-npx next dev                    # http://localhost:3000/used-car-compare/
-npx next build && scripts/deploy.sh   # 정적 빌드 후 GitHub Pages(gh-pages 브랜치) 배포
-```
-
-`evaluate`·`cluster`·`timing-ci`는 지금 DB로 숫자를 다시 계산하므로, 저장소에 적힌 때보다 데이터가 늘었으면 `docs/numbers.test.ts`가 README·METHODS의 숫자와 다르다며 실패합니다. 문서를 새 숫자에 맞추거나, 저장소 숫자로 돌아가려면 `git checkout data/`를 하세요.
-
-매일 자동 실행은 GitHub Actions(`daily.yml`)가 맡습니다. 공공데이터포털 인증키는 저장소 Secrets의 `DATA_GO_KR_KEY`에 둡니다. 화면·문서의 검증 숫자(`data/metrics.json`, `data/clusters.json`, `/timing` 95% 구간의 `data/timing-ci.json`)는 매일 바뀌지 않고, Actions 탭에서 daily를 수동 실행하며 `evaluate`를 켰을 때만 최신 데이터로 다시 계산해 커밋합니다(README·docs의 숫자는 그때 손으로 맞추고, `docs/numbers.test.ts`가 metrics.json과 다른 숫자를 찾아 테스트를 실패시킵니다). 로컬에서 최신 DB로 작업하려면 `git fetch origin data && git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'`로 되살리세요. `scripts/daily.sh`(맥 launchd용)는 로컬 DB로 배포하므로 Actions와 함께 쓰지 마세요.

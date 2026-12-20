@@ -90,3 +90,19 @@ details.summary summary { cursor: pointer; }
 .card a.meta { color: var(--accent); }
 .top nav a[aria-current="page"] { color: var(--fg); font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--accent); }
 td .ci { display: block; color: var(--muted); font-size: 11px; }
+.run { margin: 24px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; }
+.run .badge { display: inline-block; margin: 0 0 8px; padding: 2px 10px; border-radius: 10px; background: var(--row); font-size: 13px; color: var(--muted); }
+.run blockquote { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--accent); font-size: 17px; }
+.run h2 { font-size: 16px; margin: 16px 0 6px; }
+.steps { padding-left: 22px; }
+.steps li { margin: 6px 0; overflow-wrap: anywhere; }
+.steps li p { margin: 2px 0; }
+.steps li.thought { color: var(--muted); font-size: 14px; }
+.steps li.error p { color: var(--muted); }
+.steps code { font-size: 12px; background: var(--row); padding: 1px 4px; border-radius: 4px; }
+.steps code.tool { font-weight: 700; color: var(--accent); }
+.steps details { font-size: 13px; color: var(--muted); }
+.steps pre { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px; background: var(--row); padding: 8px; border-radius: 6px; }
+.md td, .md th { white-space: normal; }
+.md h3 { font-size: 15px; margin: 14px 0 4px; }
+.toc { padding-left: 22px; }

@@ -106,3 +106,12 @@ td .ci { display: block; color: var(--muted); font-size: 11px; }
 .md td, .md th { white-space: normal; }
 .md h3 { font-size: 15px; margin: 14px 0 4px; }
 .toc { padding-left: 22px; }
+.linklike { all: unset; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.linklike:focus-visible { outline: 2px solid var(--accent); }
+.hits { padding-left: 22px; }
+.hits li { margin: 12px 0; }
+.hits .hit-head { margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.hits blockquote { margin: 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--row); border-radius: 4px; }
+.hits details { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.hits pre { white-space: pre-wrap; font-size: 12px; max-height: 320px; overflow: auto; }
+.filters.docs-q { grid-template-columns: minmax(0, 640px); }

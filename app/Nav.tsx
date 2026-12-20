@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   ["/", "🇰🇷 한국 (온비드)"], ["/live", "진행 중 공매"], ["/estimate", "시세 추정"],
-  ["/timing", "낙찰까지 기간"], ["/trends", "거래 동향"], ["/agent", "에이전트 기록"], ["/us", "🇺🇸 미국 (개발 예정)"],
+  ["/timing", "낙찰까지 기간"], ["/trends", "거래 동향"], ["/agent", "에이전트 기록"], ["/docs-search", "문서 검색"], ["/us", "🇺🇸 미국 (개발 예정)"],
 ] as const;
 
 // 지금 보는 화면을 표시한다(비교 화면은 검색에서 들어오므로 검색 메뉴에 묶음)

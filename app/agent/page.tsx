@@ -21,7 +21,7 @@ export default function AgentPage() {
     <>
       <h1>에이전트 실행 기록</h1>
       <p>
-        이 사이트의 데이터와 추정 로직을 <a href={`${REPO}/mcp/server.ts`}>MCP 서버</a>(도구 4개)로 붙이고
+        이 사이트의 데이터와 추정 로직을 <a href={`${REPO}/mcp/server.ts`}>MCP 서버</a>(기록할 때는 데이터 도구 4개)로 붙이고
         {" "}<a href={`${REPO}/skills/onbid-auction/SKILL.md`}>Skill</a>(부르는 순서·말하는 규칙)을 준 Claude에게 실제로 물어본 기록입니다.
         질문 → 도구 호출(인자) → 결과 요약 → 답 순서로 보여 줍니다. 이 페이지는 저장해 둔 기록을 다시 보여 줄 뿐, 지금 AI나 API를 부르지 않습니다.
       </p>
@@ -29,7 +29,7 @@ export default function AgentPage() {
         <p className="summary">
           작은 평가: 정답을 데이터로 정할 수 있는 질문 {gs.length}개를 한 번씩 물어 통과 {gs.filter((g) => g.pass).length}/{gs.length}
           (맞는 도구 {gs.filter((g) => g.toolOk).length}/{gs.length}, 핵심 숫자 {keys.filter((k) => k.ok).length}/{keys.length}).
-          {" "}<a href={`${REPO}/docs/EVAL.md`}>표와 틀린 것 분석</a> · <a href={`${REPO}/docs/MCP.md`}>도구를 이렇게 나눈 이유</a>
+          {" "}<a href={`${REPO}/docs/EVAL.md`}>표와 틀린 것 분석</a> · <a href={`${REPO}/docs/MCP.md`}>도구를 이렇게 나눈 이유</a> · <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/docs-search/`}>문서 검색</a>
         </p>
       )}
       <ol className="toc">{runs.map((r, i) => <li key={i}><a href={`#run-${i + 1}`}>{r.question}</a></li>)}</ol>

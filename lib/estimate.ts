@@ -82,3 +82,9 @@ export function baseline(train: Sale[], year: number): number | null {
   const near = train.filter((s) => Math.abs(s.year - year) <= 2);
   return near.length ? near.reduce((s, x) => s + x.price, 0) / near.length : null;
 }
+
+// 비슷한 실제 낙찰: 같은 계열, 일반 차, 연식 ±1년, 주행거리 ±30%. bids가 최신순이라 최근 것부터(/estimate와 MCP가 같이 씀)
+type SaleRow = { group: string | null; special: boolean; name: string; year: number | null; km: number | null };
+export const similarSales = <B extends SaleRow>(bids: B[], group: string, year: number, km: number, limit = 10) =>
+  bids.filter((b) => b.group === group && !b.special && !LOT_OR_SCRAP.test(b.name) && b.year !== null && b.km !== null
+    && Math.abs(b.year - year) <= 1 && Math.abs(b.km - km) <= km * 0.3).slice(0, limit);

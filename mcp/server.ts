@@ -1,0 +1,177 @@
+// 공매 시세 MCP 서버(stdio). 에이전트(Claude Code·Claude Desktop 등)가 사이트와 같은 데이터·로직을 도구로 쓴다.
+// DB 없이 돈다: data/의 검증 숫자(저장소에 있음)와 사이트 JSON(public/data, 없으면 배포된 사이트에서 받음)만 읽는다.
+// 새 모델·새 계산은 없고 lib/의 추정·묶음·회차 로직과 scripts/가 미리 계산한 숫자를 그대로 돌려준다.
+import { existsSync, readFileSync } from "node:fs";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+import { clusterOf } from "../lib/cluster.ts";
+import { decodeBids, type Bid, type BidsFile, type LiveFile, type ModelsFile } from "../lib/data.ts";
+import { features, floorAt, predict, similarSales } from "../lib/estimate.ts";
+import { byCar, isPersonalCar, kstNow, openRounds } from "../lib/live.ts";
+
+type Metrics = typeof import("../data/metrics.json");
+type Clusters = typeof import("../data/clusters.json");
+type TimingCI = typeof import("../data/timing-ci.json");
+export type Data = { bids: Bid[]; bidsAt: string; live: LiveFile; models: ModelsFile; metrics: Metrics; clusters: Clusters; timing: TimingCI };
+
+const ROOT = new URL("..", import.meta.url);
+const SITE_DATA = "https://nopgae.github.io/used-car-compare/data";
+const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, ROOT), "utf8"));
+
+// 사이트 JSON: 로컬에 export해 둔 것이 있으면 그것, 없으면(새 clone) 배포된 사이트의 같은 파일
+async function siteJson(name: string) {
+  if (existsSync(new URL(`public/data/${name}`, ROOT))) return readJson(`public/data/${name}`);
+  const res = await fetch(`${SITE_DATA}/${name}`);
+  if (!res.ok) throw new Error(`${SITE_DATA}/${name}을 받지 못했습니다(HTTP ${res.status})`);
+  return res.json();
+}
+
+export async function loadData(): Promise<Data> {
+  const [bidsFile, live, models] = await Promise.all([siteJson("bids.json"), siteJson("live.json"), siteJson("models.json")]);
+  return {
+    bids: decodeBids(bidsFile as BidsFile), bidsAt: (bidsFile as BidsFile).generatedAt, live, models,
+    metrics: readJson("data/metrics.json"), clusters: readJson("data/clusters.json"), timing: readJson("data/timing-ci.json"),
+  };
+}
+
+const ok = (o: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(o, null, 2) }] });
+const fail = (text: string) => ({ content: [{ type: "text" as const, text }], isError: true });
+const r0 = (v: number) => Math.round(v);
+const range80 = (p: { price: number; low: number; high: number }) => ({ price: r0(p.price), low80: r0(p.low), high80: r0(p.high) });
+
+// 모르는 모델 계열이면 비슷한 이름을 알려 준다(에이전트가 다시 고를 수 있게)
+function unknownGroup(d: Data, group: string) {
+  const names = d.models.groups.map((g) => g.group);
+  const q = group.replace(/\s/g, "");
+  const close = names.filter((n) => n.includes(q) || (q.length >= 2 && q.includes(n)));
+  return fail(`'${group}' 모델 계열에는 추정 모델이 없습니다(낙찰 30건 이상인 국산 계열만 있음, 수입차 없음). `
+    + (close.length ? `비슷한 이름: ${close.join(", ")}.` : `있는 계열: ${names.join(", ")}.`));
+}
+
+const thisYear = () => new Date().getFullYear();
+const carInput = {
+  group: z.string().min(1).describe("모델 계열 이름. 예: 쏘나타, 그랜저, 아반떼, 포터, 그랜드스타렉스, 카니발. search_auctions 결과의 group 값을 그대로 쓰면 됨"),
+  year: z.number().int().min(1980, "연식은 1980 이상 4자리 숫자로 넣어 주세요").max(thisYear() + 1, "연식이 너무 큽니다").describe("연식(예: 2016)"),
+  km: z.number().int().min(0, "주행거리는 0 이상").max(3_000_000, "주행거리가 너무 큽니다").describe("주행거리 km(예: 120000)"),
+};
+
+export function createServer(getData: () => Promise<Data>, now = () => new Date()) {
+  const server = new McpServer({ name: "onbid-car-auction", version: "1.0.0" });
+
+  server.registerTool("search_auctions", {
+    title: "지금 입찰 중인 공매 차량 찾기",
+    description: "온비드(공공기관 공매)에서 지금 입찰을 받는 차량을 찾는다. 마감이 가까운 순. 사이트는 하루 두 번 갱신되고, 마감이 지난 회차는 뺀다. "
+      + "같은 차가 최저입찰가를 낮춘 여러 회차로 한꺼번에 공고되면 한 줄로 묶고 마지막 예정 회차 최저입찰가(lastMinBid)를 같이 준다. "
+      + "estimate는 그 회차를 처음 본 때의 추정 낙찰가와 80% 범위(확정 가격 아님, 수입차 등은 null).",
+    inputSchema: {
+      query: z.string().optional().describe("모델 계열이나 물건명에 들어간 글자. 예: 쏘나타, 그랜저, 포터, 모닝"),
+      yearMin: z.number().int().optional().describe("이 연식 이상"),
+      yearMax: z.number().int().optional().describe("이 연식 이하"),
+      maxMinBid: z.number().int().positive().optional().describe("최저입찰가 상한(원). 예: 5000000"),
+      personalOnly: z.boolean().optional().describe("true면 개인이 탈 만한 승용차·SUV만(구급·순찰 등 특수 개조, 화물·승합 제외)"),
+      limit: z.number().int().min(1).max(30).optional().describe("돌려줄 차량 수, 기본 10"),
+    },
+  }, async ({ query, yearMin, yearMax, maxMinBid, personalOnly, limit = 10 }) => {
+    const d = await getData();
+    const q = query?.replace(/\s/g, "").toLowerCase();
+    const cars = byCar(openRounds(d.live.listings, kstNow(now()))).filter((c) =>
+      (!q || `${c.group ?? ""}${c.name}`.replace(/\s/g, "").toLowerCase().includes(q))
+      && (yearMin === undefined || (c.year !== null && c.year >= yearMin))
+      && (yearMax === undefined || (c.year !== null && c.year <= yearMax))
+      && (maxMinBid === undefined || (c.minBid !== null && c.minBid <= maxMinBid))
+      && (!personalOnly || isPersonalCar(c)));
+    if (!cars.length) return fail("조건에 맞는 입찰 중인 차량이 없습니다. 검색어를 줄이거나 연식·가격 조건을 넓혀 보세요.");
+    return ok({
+      dataAsOf: d.live.generatedAt, matched: cars.length,
+      cars: cars.slice(0, limit).map((c) => ({
+        id: c.id.split("~")[0], name: c.name, group: c.group, category: c.category, year: c.year, km: c.km,
+        property: c.property, region: c.region, minBid: c.minBid, bidEnd: c.bidEnd,
+        rounds: c.rounds, lastMinBid: c.lastMinBid, lastBidEnd: c.lastBidEnd,
+        estimate: c.predicted === null ? null : { price: c.predicted, low80: c.low, high80: c.high },
+      })),
+    });
+  });
+
+  server.registerTool("estimate_price", {
+    title: "공매 낙찰가 추정",
+    description: "모델 계열·연식·주행거리로 공공기관 공매 낙찰가를 추정한다(계열별 log 가격 회귀, 사이트 /estimate와 같은 식). "
+      + "점추정과 80% 범위, 그리고 지난 낙찰로 미리 맞혀 본 검증 숫자(오차 중앙값 등)를 같이 돌려준다. 최저입찰가를 주면 예측을 그 아래로 내리지 않는다. "
+      + "시중 중고차 시세가 아니라 공매 낙찰가다.",
+    inputSchema: {
+      ...carInput,
+      minBid: z.number().int().positive().optional().describe("공고된 최저입찰가(원). 낙찰가는 이보다 낮을 수 없어 예측을 받친다"),
+      property: z.string().optional().describe("재산 유형(불용품, 압류재산, 파산자산, 기타일반재산, 공유재산). 주면 그 유형의 과거 오차·치우침도 준다"),
+    },
+  }, async ({ group, year, km, minBid, property }) => {
+    const d = await getData();
+    const m = d.models.groups.find((g) => g.group === group);
+    if (!m) return unknownGroup(d, group);
+    const p = floorAt(predict(m, year, km, now()), minBid);
+    const v = minBid ? d.metrics.minBidSubset.floorModel : d.metrics.model;
+    const byProp = property ? d.metrics.byProperty.find((b) => b.label === property) : undefined;
+    return ok({
+      group, year, km, trainedOn: m.n, estimate: range80(p), floorAppliedAt: minBid ?? null,
+      validation: {
+        how: `${d.metrics.split.testFrom}~${d.metrics.split.testTo} 낙찰 ${v.n.toLocaleString()}건을 그 전 데이터로만 학습해 맞혀 봄`
+          + (minBid ? "(최저입찰가 하한 적용, 최저입찰가 있는 건만)" : ""),
+        medianAbsPctError: v.medianApe, within20pct: v.within20pct, interval80Coverage: v.interval80Coverage,
+        medianAbsPctErrorByWindow: d.metrics.backtest.map((b) => ({ window: `${b.testFrom}~${b.testTo}`, value: (minBid ? b.minBidSubset.floorModel : b.model).medianApe })),
+        ...(byProp && { property: { label: byProp.label, n: byProp.n, medianAbsPctError: byProp.medianApe, bias: byProp.bias, interval80Coverage: byProp.interval80Coverage, note: "bias +면 이 유형은 비싸게, -면 싸게 예측해 왔음(하한 적용 전 기본 식 기준)" } }),
+        ...(property && !byProp && { property: `'${property}' 유형은 검증 표본이 적어 따로 숫자가 없음` }),
+      },
+      caution: "추정값이다. 지난 검증에서 실제 낙찰가와의 차이(중앙값)가 validation.medianAbsPctError만큼 났다. 차 상태·사고·옵션은 모델에 없다.",
+    });
+  });
+
+  server.registerTool("sale_timing", {
+    title: "몇 번째 회차에 팔리나(회차별 누적 낙찰 비율)",
+    description: "공매 물건이 몇 번째 회차(유찰되면 최저입찰가를 낮춰 다시 공고)까지 낙찰됐는지의 누적 비율과 95% 구간(부트스트랩). "
+      + "안 팔리고 끝난 물건을 경쟁 사건으로 따로 센다(Aalen-Johansen). 재산 유형별로 볼 수 있다. '기다리면 더 싸게 살 수 있나'를 판단할 때 쓴다.",
+    inputSchema: {
+      property: z.string().optional().describe("재산 유형. 비우면 전체. 예: 불용품, 압류재산, 파산자산, 기타일반재산, 공유재산, 국유재산"),
+    },
+  }, async ({ property }) => {
+    const d = await getData();
+    const t = d.timing;
+    const row = t.rows.find((r) => r.label === (property || "전체"));
+    if (!row) return fail(`'${property}' 유형은 따로 계산하지 않았습니다(물건 100개 이상인 유형만). 있는 유형: ${t.rows.map((r) => r.label).join(", ")}.`);
+    return ok({
+      property: row.label, items: row.n, dataEnd: t.dataEnd, method: t.method,
+      cumulativeSold: t.grid.map((round, i) => ({ round, share: row.sold[i], ci95: row.soldCI[i] })),
+      endedUnsold: { share: row.ended, ci95: row.endedCI, note: "수의계약 단계로 넘어가거나 더 공고되지 않고 끝난 비율" },
+    });
+  });
+
+  server.registerTool("similar_cars", {
+    title: "비슷한 차 묶음과 실제 낙찰 사례",
+    description: "입력한 차가 속하는 비슷한 차 묶음(차령·주행거리·추정 시세·차종으로 k-평균, 사이트 /estimate와 같은 결과)과 그 묶음의 첫 회차 낙찰률·낙찰가 배율, "
+      + "그리고 같은 모델 계열·연식 ±1년·주행거리 ±30%의 최근 실제 낙찰 최대 10건을 돌려준다. 추정값의 근거를 보여 줄 때 쓴다.",
+    inputSchema: carInput,
+  }, async ({ group, year, km }) => {
+    const d = await getData();
+    const m = d.models.groups.find((g) => g.group === group);
+    if (!m) return unknownGroup(d, group);
+    const t = now();
+    const c = clusterOf(d.clusters, group, features(year, km, t)[1], km, predict(m, year, km, t).price);
+    const best = Math.max(...d.clusters.silhouetteByK.map((s) => s.silhouette));
+    const sales = similarSales(d.bids, group, year, km);
+    return ok({
+      cluster: {
+        id: c.id + 1, cars: c.n, ageYears: c.age, km: c.km, estimate: c.estimate, categories: c.categories, groups: c.groups,
+        soldAtFirstRoundRate: c.soldAtFirstRate, priceToEstimateMedian: c.priceToEstimate, priceToFirstMinBidMedian: c.priceToFirstMinBid,
+        note: `묶음 경계가 흐림(실루엣 최고 ${best}, 1에 가까울수록 또렷). 참고용이고 실제 비교는 아래 사례가 낫다.`,
+      },
+      recentSales: { asOf: d.bidsAt, rule: "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순", rows: sales.map((s) => ({ opened: s.opened.slice(0, 10), name: s.name, year: s.year, km: s.km, price: s.price, property: s.property })) },
+    });
+  });
+
+  return server;
+}
+
+// 직접 실행할 때만 stdio로 연다(테스트는 createServer를 메모리 전송으로 부름). 데이터는 첫 도구 호출 때 한 번 읽는다.
+if (import.meta.main) {
+  let cached: Promise<Data> | undefined;
+  const getData = () => (cached ??= loadData().catch((e) => { cached = undefined; throw e; }));
+  await createServer(getData).connect(new StdioServerTransport());
+}

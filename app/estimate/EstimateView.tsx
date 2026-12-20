@@ -1,8 +1,8 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import clusterFile from "../../data/clusters.json";
-import { clusterX, nearest } from "../../lib/cluster";
-import { features, LOT_OR_SCRAP, predict } from "../../lib/estimate";
+import { clusterOf } from "../../lib/cluster";
+import { features, predict, similarSales } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
 import { useBids, useModels } from "../../lib/useData";
 
@@ -24,14 +24,9 @@ export function EstimateView() {
   if (m && year !== null && mileage !== null) {
     const p = predict(m, year, mileage, new Date());
     // 시세는 시점에 따라 움직이므로 비슷한 조건 안에서 최근 거래부터 보여준다(bids.json은 최신순)
-    const similar = (bids ?? [])
-      .filter((b) => b.group === group && !b.special && !LOT_OR_SCRAP.test(b.name) && b.year !== null && b.km !== null
-        && Math.abs(b.year - year) <= 1 && Math.abs(b.km - mileage) <= mileage * 0.3)
-      .slice(0, 10);
+    const similar = similarSales(bids ?? [], group, year, mileage);
     // 이 차가 속하는 군집(공고 시점 특징으로 묶은 것, scripts/cluster.ts). 군집 경계가 흐려서 참고용
-    const now = new Date();
-    const cx = clusterX(clusterFile.scaler, clusterFile.categories, features(year, mileage, now)[1], mileage, p.price, clusterFile.groupCategory[group as keyof typeof clusterFile.groupCategory] ?? null);
-    const cl = clusterFile.clusters[nearest(clusterFile.centers, cx)];
+    const cl = clusterOf(clusterFile, group, features(year, mileage, new Date())[1], mileage, p.price);
     const pct = (v: number | null) => (v === null ? "-" : `${Math.round(v * 100)}%`);
     result = (
       <section className="estimate">

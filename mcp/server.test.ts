@@ -1,0 +1,103 @@
+// 실제 MCP 클라이언트로 서버에 붙어(메모리 전송) 도구 목록과 도구 4개, 잘못된 입력을 확인한다. 네트워크·DB 없음:
+// 검증 숫자는 저장소의 data/*.json, 매물·낙찰·모델은 작은 가짜 데이터.
+import { readFileSync } from "node:fs";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Bid, Listing } from "../lib/data.ts";
+import { createServer, type Data } from "./server.ts";
+
+const json = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
+const NOW = new Date("2026-12-20T03:00:00Z"); // 한국 시간 12:00
+
+const listing = (o: Partial<Listing>): Listing => ({
+  id: "2026-1200-000001~1", name: "현대 쏘나타 1999cc", category: "승용차", group: "쏘나타", special: false, year: 2016, km: 120000,
+  region: "서울특별시", org: "기관", property: "불용품", appraisal: 5_000_000, minBid: 5_000_000, failedRounds: 0,
+  bidEnd: "2026-12-22 11:00", predicted: 6_000_000, low: 4_500_000, high: 8_000_000, img: null, ...o,
+});
+const bid = (o: Partial<Bid>): Bid => ({
+  id: "b1", opened: "2026-11-01 11:00", name: "현대 쏘나타", category: "승용차", maker: "현대", model: "쏘나타", group: "쏘나타", special: false,
+  year: 2016, km: 110000, cc: 1999, fuel: "휘발유", property: "불용품", appraisal: null, minBid: 4_000_000, price: 6_100_000, bidders: 3, round: null, ...o,
+});
+
+const data: Data = {
+  bids: [bid({}), bid({ id: "b2", year: 2010 })],
+  bidsAt: "2026-12-20T00:00:00Z",
+  live: {
+    generatedAt: "2026-12-20T00:00:00Z", scored: [], runs: [],
+    listings: [
+      listing({}),
+      listing({ id: "2026-1200-000001~2", bidEnd: "2026-12-29 11:00", minBid: 4_500_000 }), // 같은 차의 다음 회차
+      listing({ id: "2026-1200-000002~1", name: "포터 2.5 화물", category: "화물차", group: "포터" }),
+      listing({ id: "2026-1200-000003~1", bidEnd: "2026-12-19 11:00" }), // 이미 마감
+    ],
+  },
+  models: { generatedAt: "2026-12-20", groups: [{ group: "쏘나타", n: 500, coef: [20, -0.1, -0.3, 0.002], sd: 0.45 }] },
+  metrics: json("data/metrics.json"), clusters: json("data/clusters.json"), timing: json("data/timing-ci.json"),
+};
+
+let client: Client;
+beforeAll(async () => {
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await createServer(async () => data, () => NOW).connect(a);
+  client = new Client({ name: "test", version: "0" });
+  await client.connect(b);
+});
+
+const call = async (name: string, args: Record<string, unknown>) => {
+  const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean };
+  return { isError: !!r.isError, text: r.content[0].text, body: () => JSON.parse(r.content[0].text) };
+};
+
+describe("MCP 서버", () => {
+  it("도구 4개를 설명·입력 스키마와 함께 알린다", async () => {
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual(["estimate_price", "sale_timing", "search_auctions", "similar_cars"]);
+    for (const t of tools) expect(t.description!.length).toBeGreaterThan(40);
+    expect(tools.find((t) => t.name === "estimate_price")!.inputSchema.required).toEqual(["group", "year", "km"]);
+  });
+
+  it("search_auctions: 마감 지난 회차는 빼고 같은 차 회차는 한 줄로 묶는다", async () => {
+    const r = await call("search_auctions", { query: "쏘나타", personalOnly: true });
+    expect(r.isError).toBe(false);
+    const b = r.body();
+    expect(b.matched).toBe(1);
+    expect(b.cars[0]).toMatchObject({ id: "2026-1200-000001", rounds: 2, minBid: 5_000_000, lastMinBid: 4_500_000, estimate: { price: 6_000_000 } });
+    expect((await call("search_auctions", { maxMinBid: 1000 })).isError).toBe(true); // 결과 없음
+  });
+
+  it("estimate_price: 추정·80% 범위와 검증 숫자를 같이 준다", async () => {
+    const b = (await call("estimate_price", { group: "쏘나타", year: 2016, km: 120000, minBid: 3_000_000, property: "압류재산" })).body();
+    expect(b.estimate.low80).toBeLessThan(b.estimate.price);
+    expect(b.estimate.high80).toBeGreaterThan(b.estimate.price);
+    expect(b.validation.medianAbsPctError).toBe(data.metrics.minBidSubset.floorModel.medianApe);
+    expect(b.validation.medianAbsPctErrorByWindow).toHaveLength(data.metrics.backtest.length);
+    expect(b.validation.property.label).toBe("압류재산");
+  });
+
+  it("estimate_price: 모르는 계열은 isError와 비슷한 이름", async () => {
+    const r = await call("estimate_price", { group: "쏘나", year: 2016, km: 120000 });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("쏘나타");
+  });
+
+  it("sale_timing: 회차별 누적 낙찰 비율과 95% 구간, 없는 유형은 isError", async () => {
+    const b = (await call("sale_timing", { property: "파산자산" })).body();
+    const row = data.timing.rows.find((x) => x.label === "파산자산")!;
+    expect(b.cumulativeSold[0]).toEqual({ round: 1, share: row.sold[0], ci95: row.soldCI[0] });
+    expect((await call("sale_timing", {})).body().property).toBe("전체");
+    expect((await call("sale_timing", { property: "법원경매" })).isError).toBe(true);
+  });
+
+  it("similar_cars: 묶음 하나와 비슷한 낙찰 사례(연식 ±1년)", async () => {
+    const b = (await call("similar_cars", { group: "쏘나타", year: 2016, km: 120000 })).body();
+    expect(b.cluster.id).toBeGreaterThanOrEqual(1);
+    expect(b.recentSales.rows.map((s: { year: number }) => s.year)).toEqual([2016]);
+  });
+
+  it("잘못된 입력(연식 문자열)은 isError로 돌려준다", async () => {
+    const r = await call("estimate_price", { group: "쏘나타", year: "작년", km: 120000 });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("year");
+  });
+});

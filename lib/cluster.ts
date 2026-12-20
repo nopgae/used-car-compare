@@ -75,3 +75,8 @@ export function silhouette(X: number[][], labels: number[]): number {
 export const clusterNumeric = (age: number, km: number, estimate: number) => [age, Math.log(Math.max(km, 1_000)), Math.log(estimate)];
 export const clusterX = (s: Scaler, categories: string[], age: number, km: number, estimate: number, category: string | null) =>
   [...scale(s, clusterNumeric(age, km, estimate)), ...categories.map((c) => (category === c ? 1 : 0))];
+
+// 입력 차가 가장 가까운 묶음(scripts/cluster.ts가 만든 data/clusters.json 기준, /estimate와 MCP가 같이 씀)
+export type ClusterLookup<C> = { scaler: Scaler; categories: string[]; centers: number[][]; clusters: C[]; groupCategory: Record<string, string> };
+export const clusterOf = <C>(f: ClusterLookup<C>, group: string, age: number, km: number, estimate: number) =>
+  f.clusters[nearest(f.centers, clusterX(f.scaler, f.categories, age, km, estimate, f.groupCategory[group] ?? null))];

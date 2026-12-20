@@ -66,7 +66,8 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
     title: "지금 입찰 중인 공매 차량 찾기",
     description: "온비드(공공기관 공매)에서 지금 입찰을 받는 차량을 찾는다. 마감이 가까운 순. 사이트는 하루 두 번 갱신되고, 마감이 지난 회차는 뺀다. "
       + "같은 차가 최저입찰가를 낮춘 여러 회차로 한꺼번에 공고되면 한 줄로 묶고 마지막 예정 회차 최저입찰가(lastMinBid)를 같이 준다. "
-      + "estimate는 그 회차를 처음 본 때의 추정 낙찰가와 80% 범위(확정 가격 아님, 수입차 등은 null).",
+      + "estimate는 그 회차를 처음 본 때의 추정 낙찰가와 80% 범위(확정 가격 아님, 수입차 등은 null). "
+      + "matched는 조건에 맞는 전체 대수라 '몇 대야?'는 이것만 보면 되고, 목록을 더 보려면 nextOffset을 offset으로 넣어 다시 부른다.",
     inputSchema: {
       query: z.string().optional().describe("모델 계열이나 물건명에 들어간 글자. 예: 쏘나타, 그랜저, 포터, 모닝"),
       yearMin: z.number().int().optional().describe("이 연식 이상"),
@@ -74,8 +75,9 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
       maxMinBid: z.number().int().positive().optional().describe("최저입찰가 상한(원). 예: 5000000"),
       personalOnly: z.boolean().optional().describe("true면 개인이 탈 만한 승용차·SUV만(구급·순찰 등 특수 개조, 화물·승합 제외)"),
       limit: z.number().int().min(1).max(30).optional().describe("돌려줄 차량 수, 기본 10"),
+      offset: z.number().int().min(0).optional().describe("앞에서 건너뛸 차량 수(다음 쪽 보기). 결과의 nextOffset을 그대로 넣으면 됨"),
     },
-  }, async ({ query, yearMin, yearMax, maxMinBid, personalOnly, limit = 10 }) => {
+  }, async ({ query, yearMin, yearMax, maxMinBid, personalOnly, limit = 10, offset = 0 }) => {
     const d = await getData();
     const q = query?.replace(/\s/g, "").toLowerCase();
     const cars = byCar(openRounds(d.live.listings, kstNow(now()))).filter((c) =>
@@ -86,8 +88,10 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
       && (!personalOnly || isPersonalCar(c)));
     if (!cars.length) return fail("조건에 맞는 입찰 중인 차량이 없습니다. 검색어를 줄이거나 연식·가격 조건을 넓혀 보세요.");
     return ok({
-      dataAsOf: d.live.generatedAt, matched: cars.length,
-      cars: cars.slice(0, limit).map((c) => ({
+      // matched = 조건에 맞는 전체 대수(쪽과 상관없음). nextOffset이 null이면 마지막 쪽
+      dataAsOf: d.live.generatedAt, matched: cars.length, offset,
+      nextOffset: offset + limit < cars.length ? offset + limit : null,
+      cars: cars.slice(offset, offset + limit).map((c) => ({
         id: c.id.split("~")[0], name: c.name, group: c.group, category: c.category, year: c.year, km: c.km,
         property: c.property, region: c.region, minBid: c.minBid, bidEnd: c.bidEnd,
         rounds: c.rounds, lastMinBid: c.lastMinBid, lastBidEnd: c.lastBidEnd,

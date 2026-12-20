@@ -66,6 +66,13 @@ describe("MCP 서버", () => {
     expect((await call("search_auctions", { maxMinBid: 1000 })).isError).toBe(true); // 결과 없음
   });
 
+  it("search_auctions: offset으로 다음 쪽을 넘기고 matched는 전체 대수를 준다", async () => {
+    const p1 = (await call("search_auctions", { limit: 1 })).body();
+    expect([p1.matched, p1.offset, p1.nextOffset, p1.cars.map((c: { id: string }) => c.id)]).toEqual([2, 0, 1, ["2026-1200-000001"]]);
+    const p2 = (await call("search_auctions", { limit: 1, offset: p1.nextOffset })).body();
+    expect([p2.matched, p2.nextOffset, p2.cars.map((c: { id: string }) => c.id)]).toEqual([2, null, ["2026-1200-000002"]]);
+  });
+
   it("estimate_price: 추정·80% 범위와 검증 숫자를 같이 준다", async () => {
     const b = (await call("estimate_price", { group: "쏘나타", year: 2016, km: 120000, minBid: 3_000_000, property: "압류재산" })).body();
     expect(b.estimate.low80).toBeLessThan(b.estimate.price);

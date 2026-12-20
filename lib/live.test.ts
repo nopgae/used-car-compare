@@ -13,8 +13,8 @@ test("byCar groups rounds of one item and keeps the earliest closing one", () =>
 });
 
 test("isPersonalCar keeps passenger cars and SUVs, not special or trucks", () => {
-  expect([l("a", null, 1), l("b", null, 1, { category: "SUV" }), l("c", null, 1, { special: true }), l("d", null, 1, { category: "화물차" })].map(isPersonalCar))
-    .toEqual([true, true, false, false]);
+  expect([l("a", null, 1), l("b", null, 1, { category: "SUV" }), l("c", null, 1, { special: true }), l("d", null, 1, { category: "화물차" }), l("e", null, 1, { name: "현대 소형 화물 포터Ⅱ" })].map(isPersonalCar))
+    .toEqual([true, true, false, false, false]);
 });
 
 test("photoUrl turns a thumbnail into the nth original photo", () => {

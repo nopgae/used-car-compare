@@ -1,6 +1,6 @@
 # 공공기관 중고차 공매 시세
 
-공공기관이 온비드(한국자산관리공사)에 내놓은 차량 공매의 낙찰 결과를 MySQL에 모아 **검색·비교·낙찰가 추정**을 하고, 지금 입찰 중인 차량의 **예상 낙찰가를 마감 전에 기록한 뒤 실제 낙찰가로 채점**하는 웹앱입니다.
+공공기관이 온비드(한국자산관리공사)에 내놓은 차량 공매의 낙찰 결과를 MySQL에 모아 **검색·비교·낙찰가 추정**을 하고, 지금 입찰 중인 차량의 **예상 낙찰가를 마감 전에 기록한 뒤 실제 낙찰가로 채점**하는 웹앱입니다. 같은 데이터와 추정 로직을 **MCP 서버**로도 내놓아 Claude 같은 에이전트가 도구로 쓸 수 있습니다.
 
 - 데모: https://nopgae.github.io/used-car-compare/
 - 데이터: 2018-01-02 ~ 2026-12-16 개찰 차량 공매 결과 79,277건, 그중 낙찰가가 있는 낙찰 47,047건 (2026-12-17 수집 기준)
@@ -37,7 +37,8 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
-- 테스트: Vitest 61개 (`npm test`)
+- 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 4개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
+- 테스트: Vitest 68개 (`npm test`)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증
@@ -100,6 +101,46 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
 - 실루엣 점수: k=2 0.241, k=3 0.242, k=4 0.205, … k=8 0.209 → k=3(k=2와 사실상 같음). 0.24는 낮은 값이라 또렷한 덩어리가 없다.
 - 세 묶음은 주로 가격·주행거리로 갈리고(중앙값 502만원·16.2만km / 214만원·11.4만km / 607만원·5.4만km) 묶음마다 여러 차종이 섞인다. 첫 회차 낙찰 84~86%, 낙찰가÷추정 시세 1.01~1.02배로 결과 차이도 작다.
 - 그래서 묶음은 요약으로만 보여 주고, 실제 비교는 같은 모델 계열의 가까운 사례로 한다. `/estimate`는 입력한 차가 어느 묶음에 가까운지 함께 보여 준다.
+
+## Claude Code / Claude Desktop에 연결 (MCP 서버·Skill)
+
+`mcp/server.ts`는 사이트와 같은 데이터·로직을 에이전트 도구 4개로 내놓는 MCP 서버입니다(읽기 전용, DB·인증키 없음). 검증 숫자는 저장소의 `data/*.json`, 매물·낙찰·모델은 로컬 `public/data/`가 있으면 그것, 없으면 배포된 사이트의 같은 JSON을 첫 호출 때 받습니다. 그래서 clone 후 `npm install`만 하면 됩니다(Node 24 이상). 도구를 왜 이렇게 나눴는지는 [docs/MCP.md](docs/MCP.md).
+
+| 도구 | 하는 일 | 쓰는 데이터·로직 |
+|---|---|---|
+| `search_auctions` | 지금 입찰 중인 차량 찾기(모델·연식·최저입찰가 상한·승용차만), 마감 지난 회차 빼고 같은 차 회차는 한 줄로 | `live.json`, `lib/live.ts` |
+| `estimate_price` | 예상 낙찰가·80% 범위 + 검증 숫자(오차 중앙값, 기간별, 재산 유형별 치우침), 최저입찰가 하한 | `models.json`, `lib/estimate.ts`, `data/metrics.json` |
+| `sale_timing` | 회차별 누적 낙찰 비율과 95% 구간, 안 팔리고 끝난 비율(재산 유형 선택) | `data/timing-ci.json` |
+| `similar_cars` | 가까운 비슷한 차 묶음 + 같은 계열 최근 실제 낙찰 사례 | `data/clusters.json`, `bids.json`, `lib/cluster.ts` |
+
+잘못된 입력(연식 범위 밖 등), 모르는 모델 계열(비슷한 이름을 알려 줌), 결과 없음은 `isError`와 쉬운 문장으로 돌려줍니다.
+
+```bash
+# Claude Code
+claude mcp add onbid-car-auction -- node /절대경로/used-car-compare/mcp/server.ts
+cp -r skills/onbid-auction ~/.claude/skills/     # 입찰가 질문 때 도구를 부르는 순서·말하는 규칙(Skill)
+```
+
+Claude Desktop은 `claude_desktop_config.json`에:
+
+```json
+{
+  "mcpServers": {
+    "onbid-car-auction": { "command": "node", "args": ["/절대경로/used-car-compare/mcp/server.ts"] }
+  }
+}
+```
+
+**실제로 돌린 예** (2026-12-21, `claude -p --mcp-config`에 `--allowedTools "mcp__onbid__*"`, Skill 본문은 `--append-system-prompt`로 붙임, 데이터는 12/20 01:20 수집분). 질문: "온비드에 지금 나온 그랜저 중 개인이 탈 만한 걸 찾아서, 마감이 가장 가까운 한 대의 적당한 입찰가를 알려줘. 몇 회차에 팔리는지도 같이."
+
+```
+search_auctions {"query":"그랜저","personalOnly":true}                    → 7대
+estimate_price  {"group":"그랜저","year":2011,"km":207257,"property":"불용품"} → 443만 원(80% 235만~835만), 오차 중앙값 24.3%
+similar_cars    {"group":"그랜저","year":2011,"km":207257}                → 묶음 + 최근 낙찰 10건
+sale_timing     {"property":"불용품"}                                     → 1회차 84.3%(83.9~84.6%)
+```
+
+답(앞부분): "마감이 가장 가까운 차는 2011년식 그랜저 2.4(2359cc), 207,257km, 경기도 불용품이고, 예상 낙찰가는 약 443만 원(80% 범위 235만~835만 원)입니다. 다만 최근 비슷한 차들은 이보다 싸게 팔렸습니다. … 이 방식은 실제 낙찰가와 보통 24% 정도 차이가 났습니다(불용품만 보면 25%). … 불용품은 대부분 1회차에 팔리므로, 유찰을 기다려 더 싸게 사려다 놓칠 가능성이 큽니다." 같은 도구 4개를 부르는 흐름은 `mcp/server.test.ts`가 SDK의 메모리 전송으로 실제 MCP 클라이언트를 붙여 매번 확인합니다.
 
 ## 데이터 출처와 처리
 

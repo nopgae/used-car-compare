@@ -32,11 +32,11 @@ MySQL 8.4 (덤프는 data 브랜치)
 | 무엇 | 값 | 출처 |
 |---|---|---|
 | 수집한 공매 결과 | 79,277건(그중 낙찰가가 있는 낙찰 47,047건), 2018-01-02 ~ 2026-12-16 개찰 | 2026-12-17 수집 기준 DB |
-| 테스트 | Vitest 85개 | `npm test` |
+| 테스트 | Vitest 86개 | `npm test` |
 | 낙찰가 추정 오차 중앙값: 2026-06-16~12-16 낙찰 1,724건을 그 전 데이터로만 학습해 맞힘 | 24.3% (기존 연식 ±2년 평균 방식 48.2%), 80% 범위 적중 80.8% | `data/metrics.json` |
 | 같은 기간 최저입찰가가 있는 1,476건, 그 회차 최저입찰가를 하한으로 | 20.4% | `data/metrics.json` |
 | 1회차에 낙찰되는 비율(물건 44,239개) | 83.6% (95% 구간 83.3~84.0%) | `data/timing-ci.json` |
-| 문서 검색(질문 22개, 정답 절 라벨) | hit@1 10/22, hit@3 17/22 (조사 떼기 전 hit@1 11/22, hit@3 15/22) | [docs/SEARCH-EVAL.md](docs/SEARCH-EVAL.md) |
+| 문서 검색(질문 22개, 정답 절 라벨) | hit@1 10/22, hit@3 17/22 (조사 떼기 전 hit@1 11/22, hit@3 14/22) | [docs/SEARCH-EVAL.md](docs/SEARCH-EVAL.md) |
 | 에이전트 평가(질문 10개, 한 번씩) | 통과 10/10 (맞는 도구 10/10, 핵심 숫자 12/12). 도구를 고친 뒤 다시 돌림: 통과 10/10, 도구 호출 20번 → 14번(q07 7번 → 1번) | [docs/EVAL.md](docs/EVAL.md), `data/agent-eval/`, `data/agent-eval-v2/` |
 
 방법과 한계를 쉬운 말로 정리한 문서: [docs/METHODS.md](docs/METHODS.md) · MCP 도구를 이렇게 나눈 이유: [docs/MCP.md](docs/MCP.md)
@@ -108,15 +108,16 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 한국 시간 �
     ├─ export.ts        MySQL → public/data/*.json
     ├─ photos.ts        진행 중 차량 사진 원본을 받아 640px로 줄임(Actions 캐시, 실행당 최대 150장)
     ├─ next build       정적 사이트(output: export)
-    └─ deploy.sh        gh-pages 브랜치로 push → GitHub Pages
+    └─ deploy.sh        gh-pages 브랜치로 push → GitHub Pages (원격 main이 이 실행의 커밋보다 앞서 있으면 건너뜀)
   모든 수집 작업은 ingest_runs에 호출 수·저장 건수·오류를 남긴다.
   API 호출은 실패하면 5·20·60초 뒤 다시 한다. 그래도 수집·예측이 실패하면 경고와 실행 요약을 남기고 지난 DB로 빌드·배포하되 DB는 저장하지 않으며, 배포 뒤 실행을 실패로 끝내 GitHub 실패 알림이 가게 한다.
+  큐에 묶였던 옛 실행이 늦게 끝나 새 실행의 배포를 옛 빌드로 덮지 않게, 배포 직전에 원격 main이 이 실행의 커밋과 같은지 보고(scripts/is-latest-main.sh) 다르면 배포만 건너뛰고 요약에 이유를 남긴다. 사이트는 다음 실행이 새 코드로 배포한다.
 ```
 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
 - 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 6개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
-- 테스트: Vitest 85개 (`npm test`)
+- 테스트: Vitest 86개 (`npm test`)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증

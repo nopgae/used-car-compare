@@ -110,6 +110,11 @@ const GROUPS: [string, string[]][] = [
   ["QM6", ["QM6"]], ["XM3", ["XM3"]], ["트위지", ["트위지"]],
 ];
 const SPELLING: [RegExp, string][] = [[/소나타/g, "쏘나타"], [/산타페/g, "싼타페"], [/그랜져/g, "그랜저"], [/엑티언/g, "액티언"]];
+// 수입차 이름 안에 국산 계열 이름이 들어 있는 것(콰트로포르테 → 포르테)은 먼저 지운다.
+const NOT_DOMESTIC = /콰트로포르테/g;
+// K5·G80·SM3처럼 영문·숫자 이름은 앞에 다른 영문·숫자가 붙어 있으면 그 차가 아니다(벤츠 SLK350 → K3, CLK500 → K5).
+// 뒤는 막지 않는다(SM520 = SM5 2.0). "SM 5", "EQ 900"처럼 영문과 숫자 사이 띄어쓰기는 붙여서 본다.
+const latinName = (p: string) => new RegExp(`(?<![A-Z0-9])${p}`);
 
 // 전기·하이브리드·리무진(개조)은 같은 차체라도 값이 달라 계열을 나눈다.
 const variant = (t: string) =>
@@ -118,9 +123,11 @@ const variant = (t: string) =>
 export function modelGroup(...sources: (string | null)[]): string | null {
   for (const s of sources) {
     if (!s) continue;
-    let t = s.toUpperCase().replace(/\s+/g, "");
-    for (const [re, to] of SPELLING) t = t.replace(re, to);
-    for (const [group, pats] of GROUPS) if (pats.some((p) => t.includes(p))) return group + variant(t);
+    let spaced = s.toUpperCase().replace(NOT_DOMESTIC, "").replace(/([A-Z]) +(?=\d)/g, "$1");
+    for (const [re, to] of SPELLING) spaced = spaced.replace(re, to);
+    const t = spaced.replace(/\s+/g, "");
+    const has = (p: string) => (/^[A-Z0-9]/.test(p) ? latinName(p).test(spaced) : t.includes(p));
+    for (const [group, pats] of GROUPS) if (pats.some(has)) return group + variant(t);
   }
   return null;
 }

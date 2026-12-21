@@ -93,6 +93,18 @@ describe("modelGroup / isSpecial", () => {
     expect(modelGroup(null, "기아자동차 대형 승용 카니발 2,199cc")).toBe("카니발");
   });
 
+  it("수입차·영문 코드 안에 든 국산 계열 이름은 그 계열이 아니다", () => {
+    expect(modelGroup("마세라티 콰트로포르테 GTS")).toBeNull();
+    expect(modelGroup("벤츠SLK350")).toBeNull(); // K3
+    expect(modelGroup("벤츠CLK500")).toBeNull(); // K5
+    expect(modelGroup("SM520V")).toBe("SM5"); // 뒤에 숫자가 붙는 것은 그대로
+    expect(modelGroup("SM 5")).toBe("SM5");
+    expect(modelGroup("제네시스 EQ 900")).toBe("G90");
+    expect(modelGroup("THE NEW K5")).toBe("K5");
+    expect(modelGroup("더뉴K5 하이브리드")).toBe("K5 하이브리드");
+    expect(modelGroup("포르테 쿱")).toBe("포르테");
+  });
+
   it("특수 개조·용도 차량을 가려낸다", () => {
     expect(isSpecial("승합차", "오텍그랜드스타렉스장애인차")).toBe(true);
     expect(isSpecial("승용차", "아반떼 순찰차")).toBe(true);

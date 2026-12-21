@@ -20,8 +20,9 @@ MySQL 8.4 (덤프는 data 브랜치)
    ├─▶ 모델·검증  scripts/evaluate·cluster·timing-ci → data/*.json
    │              계열별 낙찰가 회귀 + walk-forward 검증, 회차별 낙찰(경쟁 위험) + 부트스트랩, k-평균 묶기
    ├─▶ 웹         scripts/export → Next.js 정적 사이트 → GitHub Pages
-   └─▶ 에이전트   mcp/server.ts            MCP 도구 6개: 데이터 4개(사이트 JSON과 data/*.json만 읽음, DB·키 없음)
+   └─▶ 에이전트   mcp/server.ts            MCP 도구 7개: 데이터 4개(사이트 JSON과 data/*.json만 읽음, DB·키 없음)
                                            + 문서 검색 2개(search_docs·verify_quote, 절 단위 BM25, 모델 없음)
+                                           + 온톨로지 조회 1개(query_ontology: 물건·회차·계열·재산 유형·묶음, 새 계산 없음)
                   skills/onbid-auction/    도구를 부르는 순서와 숫자를 말하는 규칙(Agent Skill)
                   eval/                    에이전트 평가 10문항(claude -p), 문서 검색 평가 22문항(모델 없음)
    문서 검색      lib/docsearch.ts → 빌드 때 docs-index.json → /docs-search(브라우저에서 검색, LLM 없음)
@@ -32,14 +33,14 @@ MySQL 8.4 (덤프는 data 브랜치)
 | 무엇 | 값 | 출처 |
 |---|---|---|
 | 수집한 공매 결과 | 79,277건(그중 낙찰가가 있는 낙찰 47,047건), 2018-01-02 ~ 2026-12-16 개찰 | 2026-12-17 수집 기준 DB |
-| 테스트 | Vitest 86개 | `npm test` |
+| 테스트 | Vitest 87개 | `npm test` |
 | 낙찰가 추정 오차 중앙값: 2026-06-16~12-16 낙찰 1,724건을 그 전 데이터로만 학습해 맞힘 | 24.3% (기존 연식 ±2년 평균 방식 48.2%), 80% 범위 적중 80.8% | `data/metrics.json` |
 | 같은 기간 최저입찰가가 있는 1,476건, 그 회차 최저입찰가를 하한으로 | 20.4% | `data/metrics.json` |
 | 1회차에 낙찰되는 비율(물건 44,239개) | 83.6% (95% 구간 83.3~84.0%) | `data/timing-ci.json` |
 | 문서 검색(질문 22개, 정답 절 라벨) | hit@1 11/22, hit@3 17/22 (조사 떼기 전 hit@1 11/22, hit@3 14/22) | [docs/SEARCH-EVAL.md](docs/SEARCH-EVAL.md) |
 | 에이전트 평가(질문 10개, 한 번씩) | 통과 10/10 (맞는 도구 10/10, 핵심 숫자 12/12). 도구를 고친 뒤 다시 돌림: 통과 10/10, 도구 호출 20번 → 14번(q07 7번 → 1번) | [docs/EVAL.md](docs/EVAL.md), `data/agent-eval/`, `data/agent-eval-v2/` |
 
-방법과 한계를 쉬운 말로 정리한 문서: [docs/METHODS.md](docs/METHODS.md) · MCP 도구를 이렇게 나눈 이유: [docs/MCP.md](docs/MCP.md)
+방법과 한계를 쉬운 말로 정리한 문서: [docs/METHODS.md](docs/METHODS.md) · MCP 도구를 이렇게 나눈 이유: [docs/MCP.md](docs/MCP.md) · 데이터를 객체·관계로 본 온톨로지: [docs/ONTOLOGY.md](docs/ONTOLOGY.md)
 
 무엇을 왜 그렇게 정했는지(설계 결정 기록, ADR): [docs/adr/](docs/adr/README.md)
 
@@ -122,8 +123,8 @@ GitHub Actions (.github/workflows/daily.yml, 맥이 실행시킴. 예약 실행 
 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
-- 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 6개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
-- 테스트: Vitest 86개 (`npm test`)
+- 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 7개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
+- 테스트: Vitest 87개 (`npm test`)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증
@@ -199,6 +200,7 @@ GitHub Actions (.github/workflows/daily.yml, 맥이 실행시킴. 예약 실행 
 | `similar_cars` | 가까운 비슷한 차 묶음 + 같은 계열 최근 실제 낙찰 사례 | `data/clusters.json`, `bids.json`, `lib/cluster.ts` |
 | `search_docs` | 방법·검증·한계 질문의 근거 절과 원문 인용(절 단위 BM25, 한글 조사 떼기) | README·docs·Skill 마크다운, `lib/docsearch.ts` |
 | `verify_quote` | 답에 쓸 인용이 그 파일 원문의 부분 문자열인지 확인(아니면 `isError`) | 같은 색인 |
+| `query_ontology` | 온톨로지 조회: 객체 하나 가져오기(속성·관계·부를 도구와 인자), 관계 따라가기(물건 → 회차·계열·재산 유형·묶음) | 위와 같은 데이터, `lib/ontology.ts`, [docs/ONTOLOGY.md](docs/ONTOLOGY.md) |
 
 잘못된 입력(연식 범위 밖 등), 모르는 모델 계열(비슷한 이름을 알려 줌), 결과 없음은 `isError`와 쉬운 문장으로 돌려줍니다.
 

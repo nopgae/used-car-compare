@@ -15,6 +15,7 @@
     "export": "node --env-file=.env scripts/export.ts",
     "cluster": "node --env-file=.env scripts/cluster.ts",
     "timing-ci": "node --env-file=.env scripts/timing-ci.ts",
+    "ontology": "node scripts/ontology.ts",
     "photos": "node scripts/photos.ts",
     "mcp": "node mcp/server.ts"
   },

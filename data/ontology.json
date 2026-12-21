@@ -1,0 +1,1515 @@
+{
+ "generatedAt": "2026-12-21T05:53:17.598Z",
+ "dataAsOf": {
+  "bids": "2026-12-21T05:09:22.592Z",
+  "live": "2026-12-21T05:09:22.592Z",
+  "models": "2026-12-21T05:09:22.592Z",
+  "clusters": "2026-12-17T06:45:28.499Z",
+  "timing": "2026-12-18"
+ },
+ "schema": {
+  "objectTypes": {
+   "AuctionItem": {
+    "label": "공매 물건",
+    "key": "물건관리번호",
+    "source": "bids.json(낙찰)·live.json(진행 중 공매)",
+    "properties": [
+     "name",
+     "category",
+     "group",
+     "year",
+     "km",
+     "property",
+     "region",
+     "org",
+     "status"
+    ]
+   },
+   "Round": {
+    "label": "회차",
+    "key": "물건관리번호~공매조건번호",
+    "source": "bids.json(낙찰한 회차)·live.json(공고된 회차)",
+    "properties": [
+     "status",
+     "date",
+     "minBid",
+     "price",
+     "appraisal",
+     "bidders",
+     "estimate"
+    ]
+   },
+   "ModelGroup": {
+    "label": "모델 계열",
+    "key": "계열 이름(예: 쏘나타)",
+    "source": "물건의 group 값, 추정 모델은 models.json",
+    "properties": [
+     "trainedOn"
+    ]
+   },
+   "PropertyType": {
+    "label": "재산 유형",
+    "key": "이름(예: 불용품, 압류재산)",
+    "source": "물건의 property 값, timing-ci.json·metrics.json의 유형별 행",
+    "properties": [
+     "saleTiming",
+     "validation"
+    ]
+   },
+   "SimilarCluster": {
+    "label": "비슷한 차 묶음",
+    "key": "1~k",
+    "source": "clusters.json",
+    "properties": [
+     "cars",
+     "ageYears",
+     "km",
+     "estimate",
+     "categories",
+     "groups",
+     "soldAtFirstRoundRate",
+     "priceToEstimateMedian"
+    ]
+   }
+  },
+  "linkTypes": [
+   {
+    "name": "rounds",
+    "from": "AuctionItem",
+    "to": "Round",
+    "many": true,
+    "inverse": "item"
+   },
+   {
+    "name": "modelGroup",
+    "from": "AuctionItem",
+    "to": "ModelGroup",
+    "inverse": "items"
+   },
+   {
+    "name": "propertyType",
+    "from": "AuctionItem",
+    "to": "PropertyType",
+    "inverse": "items"
+   },
+   {
+    "name": "cluster",
+    "from": "AuctionItem",
+    "to": "SimilarCluster",
+    "note": "similar_cars와 같은 규칙(오늘 기준 차령·추정 시세). 추정 모델이 있는 계열이고 연식·주행거리가 있을 때만"
+   }
+  ],
+  "actionTypes": [
+   {
+    "name": "estimate_price",
+    "on": [
+     "AuctionItem",
+     "ModelGroup"
+    ],
+    "tool": "estimate_price",
+    "readOnly": true,
+    "note": "모델 계열은 연식·주행거리를 채워 부른다"
+   },
+   {
+    "name": "similar_cars",
+    "on": [
+     "AuctionItem"
+    ],
+    "tool": "similar_cars",
+    "readOnly": true
+   },
+   {
+    "name": "sale_timing",
+    "on": [
+     "PropertyType",
+     "AuctionItem"
+    ],
+    "tool": "sale_timing",
+    "readOnly": true
+   }
+  ]
+ },
+ "counts": {
+  "AuctionItem": 43305,
+  "Round": 47548,
+  "ModelGroup": 125,
+  "PropertyType": 8,
+  "SimilarCluster": 3
+ },
+ "instances": {
+  "ModelGroup": [
+   {
+    "id": "G70",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 15
+    }
+   },
+   {
+    "id": "G80",
+    "properties": {
+     "trainedOn": 52
+    },
+    "links": {
+     "items": 53
+    }
+   },
+   {
+    "id": "G90",
+    "properties": {
+     "trainedOn": 36
+    },
+    "links": {
+     "items": 32
+    }
+   },
+   {
+    "id": "K3",
+    "properties": {
+     "trainedOn": 74
+    },
+    "links": {
+     "items": 68
+    }
+   },
+   {
+    "id": "K5",
+    "properties": {
+     "trainedOn": 197
+    },
+    "links": {
+     "items": 183
+    }
+   },
+   {
+    "id": "K5 하이브리드",
+    "properties": {
+     "trainedOn": 143
+    },
+    "links": {
+     "items": 122
+    }
+   },
+   {
+    "id": "K7",
+    "properties": {
+     "trainedOn": 69
+    },
+    "links": {
+     "items": 66
+    }
+   },
+   {
+    "id": "K7 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 13
+    }
+   },
+   {
+    "id": "K8",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 4
+    }
+   },
+   {
+    "id": "K8 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "K9",
+    "properties": {
+     "trainedOn": 35
+    },
+    "links": {
+     "items": 33
+    }
+   },
+   {
+    "id": "QM3",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 6
+    }
+   },
+   {
+    "id": "QM5",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 10
+    }
+   },
+   {
+    "id": "QM6",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 6
+    }
+   },
+   {
+    "id": "SM3",
+    "properties": {
+     "trainedOn": 174
+    },
+    "links": {
+     "items": 155
+    }
+   },
+   {
+    "id": "SM3 전기",
+    "properties": {
+     "trainedOn": 89
+    },
+    "links": {
+     "items": 82
+    }
+   },
+   {
+    "id": "SM5",
+    "properties": {
+     "trainedOn": 630
+    },
+    "links": {
+     "items": 566
+    }
+   },
+   {
+    "id": "SM6",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 12
+    }
+   },
+   {
+    "id": "SM7",
+    "properties": {
+     "trainedOn": 35
+    },
+    "links": {
+     "items": 33
+    }
+   },
+   {
+    "id": "XM3 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 2
+    }
+   },
+   {
+    "id": "그랜드스타렉스",
+    "properties": {
+     "trainedOn": 2373
+    },
+    "links": {
+     "items": 4136
+    }
+   },
+   {
+    "id": "그랜드스타렉스 리무진",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 10
+    }
+   },
+   {
+    "id": "그랜저",
+    "properties": {
+     "trainedOn": 618
+    },
+    "links": {
+     "items": 593
+    }
+   },
+   {
+    "id": "그랜저 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 25
+    }
+   },
+   {
+    "id": "그레이스",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 21
+    }
+   },
+   {
+    "id": "그레이스 전기",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "그린시티",
+    "properties": {
+     "trainedOn": 78
+    },
+    "links": {
+     "items": 110
+    }
+   },
+   {
+    "id": "니로 전기",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "니로 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 11
+    }
+   },
+   {
+    "id": "다마스",
+    "properties": {
+     "trainedOn": 83
+    },
+    "links": {
+     "items": 76
+    }
+   },
+   {
+    "id": "라보",
+    "properties": {
+     "trainedOn": 145
+    },
+    "links": {
+     "items": 150
+    }
+   },
+   {
+    "id": "라세티",
+    "properties": {
+     "trainedOn": 110
+    },
+    "links": {
+     "items": 102
+    }
+   },
+   {
+    "id": "레이",
+    "properties": {
+     "trainedOn": 95
+    },
+    "links": {
+     "items": 96
+    }
+   },
+   {
+    "id": "레이 전기",
+    "properties": {
+     "trainedOn": 182
+    },
+    "links": {
+     "items": 151
+    }
+   },
+   {
+    "id": "렉스턴",
+    "properties": {
+     "trainedOn": 112
+    },
+    "links": {
+     "items": 108
+    }
+   },
+   {
+    "id": "렉스턴스포츠",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 22
+    }
+   },
+   {
+    "id": "로디우스",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 23
+    }
+   },
+   {
+    "id": "로체",
+    "properties": {
+     "trainedOn": 67
+    },
+    "links": {
+     "items": 57
+    }
+   },
+   {
+    "id": "마이티",
+    "properties": {
+     "trainedOn": 699
+    },
+    "links": {
+     "items": 1291
+    }
+   },
+   {
+    "id": "마티즈",
+    "properties": {
+     "trainedOn": 841
+    },
+    "links": {
+     "items": 719
+    }
+   },
+   {
+    "id": "말리부",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 24
+    }
+   },
+   {
+    "id": "메가트럭",
+    "properties": {
+     "trainedOn": 225
+    },
+    "links": {
+     "items": 759
+    }
+   },
+   {
+    "id": "모닝",
+    "properties": {
+     "trainedOn": 2846
+    },
+    "links": {
+     "items": 2568
+    }
+   },
+   {
+    "id": "모하비",
+    "properties": {
+     "trainedOn": 56
+    },
+    "links": {
+     "items": 55
+    }
+   },
+   {
+    "id": "무쏘",
+    "properties": {
+     "trainedOn": 73
+    },
+    "links": {
+     "items": 68
+    }
+   },
+   {
+    "id": "베라크루즈",
+    "properties": {
+     "trainedOn": 117
+    },
+    "links": {
+     "items": 109
+    }
+   },
+   {
+    "id": "베르나",
+    "properties": {
+     "trainedOn": 325
+    },
+    "links": {
+     "items": 343
+    }
+   },
+   {
+    "id": "베르나 전기",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 2
+    }
+   },
+   {
+    "id": "베르나 하이브리드",
+    "properties": {
+     "trainedOn": 172
+    },
+    "links": {
+     "items": 149
+    }
+   },
+   {
+    "id": "봉고",
+    "properties": {
+     "trainedOn": 2123
+    },
+    "links": {
+     "items": 2427
+    }
+   },
+   {
+    "id": "블루온",
+    "properties": {
+     "trainedOn": 65
+    },
+    "links": {
+     "items": 67
+    }
+   },
+   {
+    "id": "블루온 전기",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 2
+    }
+   },
+   {
+    "id": "셀토스",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 6
+    }
+   },
+   {
+    "id": "스타렉스",
+    "properties": {
+     "trainedOn": 979
+    },
+    "links": {
+     "items": 1197
+    }
+   },
+   {
+    "id": "스타렉스 리무진",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 2
+    }
+   },
+   {
+    "id": "스타렉스 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "스타리아",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 15
+    }
+   },
+   {
+    "id": "스파크",
+    "properties": {
+     "trainedOn": 837
+    },
+    "links": {
+     "items": 735
+    }
+   },
+   {
+    "id": "스파크 전기",
+    "properties": {
+     "trainedOn": 47
+    },
+    "links": {
+     "items": 52
+    }
+   },
+   {
+    "id": "스포티지",
+    "properties": {
+     "trainedOn": 216
+    },
+    "links": {
+     "items": 219
+    }
+   },
+   {
+    "id": "싼타페",
+    "properties": {
+     "trainedOn": 588
+    },
+    "links": {
+     "items": 601
+    }
+   },
+   {
+    "id": "싼타페 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "쎄라토",
+    "properties": {
+     "trainedOn": 41
+    },
+    "links": {
+     "items": 41
+    }
+   },
+   {
+    "id": "쏘나타",
+    "properties": {
+     "trainedOn": 1244
+    },
+    "links": {
+     "items": 3312
+    }
+   },
+   {
+    "id": "쏘나타 하이브리드",
+    "properties": {
+     "trainedOn": 334
+    },
+    "links": {
+     "items": 315
+    }
+   },
+   {
+    "id": "쏘렌토",
+    "properties": {
+     "trainedOn": 305
+    },
+    "links": {
+     "items": 301
+    }
+   },
+   {
+    "id": "쏘렌토 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "쏘울",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 23
+    }
+   },
+   {
+    "id": "쏘울 전기",
+    "properties": {
+     "trainedOn": 77
+    },
+    "links": {
+     "items": 73
+    }
+   },
+   {
+    "id": "쏠라티",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 21
+    }
+   },
+   {
+    "id": "아반떼",
+    "properties": {
+     "trainedOn": 958
+    },
+    "links": {
+     "items": 2122
+    }
+   },
+   {
+    "id": "아반떼 하이브리드",
+    "properties": {
+     "trainedOn": 396
+    },
+    "links": {
+     "items": 360
+    }
+   },
+   {
+    "id": "아이오닉",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 2
+    }
+   },
+   {
+    "id": "아이오닉 전기",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 34
+    }
+   },
+   {
+    "id": "아이오닉 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 22
+    }
+   },
+   {
+    "id": "액티언",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 40
+    }
+   },
+   {
+    "id": "액티언스포츠",
+    "properties": {
+     "trainedOn": 446
+    },
+    "links": {
+     "items": 433
+    }
+   },
+   {
+    "id": "에어로시티",
+    "properties": {
+     "trainedOn": 385
+    },
+    "links": {
+     "items": 607
+    }
+   },
+   {
+    "id": "에어로시티 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "에어로타운",
+    "properties": {
+     "trainedOn": 650
+    },
+    "links": {
+     "items": 652
+    }
+   },
+   {
+    "id": "에쿠스",
+    "properties": {
+     "trainedOn": 160
+    },
+    "links": {
+     "items": 144
+    }
+   },
+   {
+    "id": "에쿠스 리무진",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 9
+    }
+   },
+   {
+    "id": "엑센트",
+    "properties": {
+     "trainedOn": 191
+    },
+    "links": {
+     "items": 199
+    }
+   },
+   {
+    "id": "엑시언트",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 15
+    }
+   },
+   {
+    "id": "오피러스",
+    "properties": {
+     "trainedOn": 89
+    },
+    "links": {
+     "items": 84
+    }
+   },
+   {
+    "id": "올란도",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 10
+    }
+   },
+   {
+    "id": "윈스톰",
+    "properties": {
+     "trainedOn": 55
+    },
+    "links": {
+     "items": 52
+    }
+   },
+   {
+    "id": "유니버스",
+    "properties": {
+     "trainedOn": 284
+    },
+    "links": {
+     "items": 301
+    }
+   },
+   {
+    "id": "제네시스",
+    "properties": {
+     "trainedOn": 177
+    },
+    "links": {
+     "items": 172
+    }
+   },
+   {
+    "id": "젠트라",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 10
+    }
+   },
+   {
+    "id": "체어맨",
+    "properties": {
+     "trainedOn": 187
+    },
+    "links": {
+     "items": 173
+    }
+   },
+   {
+    "id": "카니발",
+    "properties": {
+     "trainedOn": 872
+    },
+    "links": {
+     "items": 965
+    }
+   },
+   {
+    "id": "카니발 리무진",
+    "properties": {
+     "trainedOn": 62
+    },
+    "links": {
+     "items": 62
+    }
+   },
+   {
+    "id": "카니발 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "카렌스",
+    "properties": {
+     "trainedOn": 55
+    },
+    "links": {
+     "items": 58
+    }
+   },
+   {
+    "id": "카운티",
+    "properties": {
+     "trainedOn": 884
+    },
+    "links": {
+     "items": 1004
+    }
+   },
+   {
+    "id": "카운티 리무진",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "카운티 전기",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 2
+    }
+   },
+   {
+    "id": "카이런",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 23
+    }
+   },
+   {
+    "id": "캡티바",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "코나",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 3
+    }
+   },
+   {
+    "id": "코나 전기",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "코란도",
+    "properties": {
+     "trainedOn": 76
+    },
+    "links": {
+     "items": 141
+    }
+   },
+   {
+    "id": "코란도스포츠",
+    "properties": {
+     "trainedOn": 278
+    },
+    "links": {
+     "items": 341
+    }
+   },
+   {
+    "id": "코란도투리스모",
+    "properties": {
+     "trainedOn": 191
+    },
+    "links": {
+     "items": 178
+    }
+   },
+   {
+    "id": "크루즈",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 31
+    }
+   },
+   {
+    "id": "클릭",
+    "properties": {
+     "trainedOn": 84
+    },
+    "links": {
+     "items": 78
+    }
+   },
+   {
+    "id": "클릭 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 3
+    }
+   },
+   {
+    "id": "테라칸",
+    "properties": {
+     "trainedOn": 133
+    },
+    "links": {
+     "items": 125
+    }
+   },
+   {
+    "id": "토스카",
+    "properties": {
+     "trainedOn": 60
+    },
+    "links": {
+     "items": 56
+    }
+   },
+   {
+    "id": "투싼",
+    "properties": {
+     "trainedOn": 309
+    },
+    "links": {
+     "items": 322
+    }
+   },
+   {
+    "id": "트라제",
+    "properties": {
+     "trainedOn": 33
+    },
+    "links": {
+     "items": 31
+    }
+   },
+   {
+    "id": "트랙스",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 6
+    }
+   },
+   {
+    "id": "트위지",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 10
+    }
+   },
+   {
+    "id": "트위지 전기",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "티볼리",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 12
+    }
+   },
+   {
+    "id": "팰리세이드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 4
+    }
+   },
+   {
+    "id": "팰리세이드 하이브리드",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "포르테",
+    "properties": {
+     "trainedOn": 64
+    },
+    "links": {
+     "items": 56
+    }
+   },
+   {
+    "id": "포르테 하이브리드",
+    "properties": {
+     "trainedOn": 74
+    },
+    "links": {
+     "items": 69
+    }
+   },
+   {
+    "id": "포터",
+    "properties": {
+     "trainedOn": 2075
+    },
+    "links": {
+     "items": 2319
+    }
+   },
+   {
+    "id": "포터 전기",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 2
+    }
+   },
+   {
+    "id": "프라이드",
+    "properties": {
+     "trainedOn": 620
+    },
+    "links": {
+     "items": 571
+    }
+   },
+   {
+    "id": "프라이드 전기",
+    "properties": {
+     "trainedOn": null
+    },
+    "links": {
+     "items": 1
+    }
+   },
+   {
+    "id": "프라이드 하이브리드",
+    "properties": {
+     "trainedOn": 133
+    },
+    "links": {
+     "items": 119
+    }
+   }
+  ],
+  "PropertyType": [
+   {
+    "id": "공유재산",
+    "properties": {
+     "saleTiming": {
+      "items": 725,
+      "note": "sale_timing 계산에 들어간 물건 수(첫 회차 2018-04 이후)"
+     },
+     "validation": {
+      "n": 56,
+      "medianAbsPctError": 0.352,
+      "bias": -0.088,
+      "interval80Coverage": 0.786
+     }
+    },
+    "links": {
+     "items": 715
+    }
+   },
+   {
+    "id": "국유재산",
+    "properties": {
+     "saleTiming": {
+      "items": 246,
+      "note": "sale_timing 계산에 들어간 물건 수(첫 회차 2018-04 이후)"
+     },
+     "validation": null
+    },
+    "links": {
+     "items": 234
+    }
+   },
+   {
+    "id": "금융권담보재산",
+    "properties": {
+     "saleTiming": null,
+     "validation": null
+    },
+    "links": {
+     "items": 8
+    }
+   },
+   {
+    "id": "기타일반재산",
+    "properties": {
+     "saleTiming": {
+      "items": 3778,
+      "note": "sale_timing 계산에 들어간 물건 수(첫 회차 2018-04 이후)"
+     },
+     "validation": {
+      "n": 458,
+      "medianAbsPctError": 0.289,
+      "bias": -0.158,
+      "interval80Coverage": 0.762
+     }
+    },
+    "links": {
+     "items": 3570
+    }
+   },
+   {
+    "id": "불용품",
+    "properties": {
+     "saleTiming": {
+      "items": 38090,
+      "note": "sale_timing 계산에 들어간 물건 수(첫 회차 2018-04 이후)"
+     },
+     "validation": {
+      "n": 4094,
+      "medianAbsPctError": 0.25,
+      "bias": 0.03,
+      "interval80Coverage": 0.792
+     }
+    },
+    "links": {
+     "items": 37228
+    }
+   },
+   {
+    "id": "수탁재산",
+    "properties": {
+     "saleTiming": null,
+     "validation": null
+    },
+    "links": {
+     "items": 2
+    }
+   },
+   {
+    "id": "압류재산",
+    "properties": {
+     "saleTiming": {
+      "items": 1176,
+      "note": "sale_timing 계산에 들어간 물건 수(첫 회차 2018-04 이후)"
+     },
+     "validation": {
+      "n": 87,
+      "medianAbsPctError": 0.338,
+      "bias": 0.033,
+      "interval80Coverage": 0.69
+     }
+    },
+    "links": {
+     "items": 1337
+    }
+   },
+   {
+    "id": "파산자산",
+    "properties": {
+     "saleTiming": {
+      "items": 209,
+      "note": "sale_timing 계산에 들어간 물건 수(첫 회차 2018-04 이후)"
+     },
+     "validation": {
+      "n": 143,
+      "medianAbsPctError": 0.218,
+      "bias": -0.109,
+      "interval80Coverage": 0.839
+     }
+    },
+    "links": {
+     "items": 211
+    }
+   }
+  ],
+  "SimilarCluster": [
+   {
+    "id": "1",
+    "properties": {
+     "cars": 7505,
+     "ageYears": 10.367,
+     "km": 161934,
+     "estimate": 5018109,
+     "categories": [
+      {
+       "name": "승용차",
+       "share": 0.337
+      },
+      {
+       "name": "화물차",
+       "share": 0.249
+      },
+      {
+       "name": "승합차",
+       "share": 0.243
+      }
+     ],
+     "groups": [
+      {
+       "name": "그랜드스타렉스",
+       "share": 0.149
+      },
+      {
+       "name": "봉고",
+       "share": 0.084
+      },
+      {
+       "name": "포터",
+       "share": 0.08
+      }
+     ],
+     "soldAtFirstRoundRate": 0.841,
+     "priceToEstimateMedian": 1.023
+    },
+    "links": {}
+   },
+   {
+    "id": "2",
+    "properties": {
+     "cars": 7219,
+     "ageYears": 13.485,
+     "km": 114007,
+     "estimate": 2143063,
+     "categories": [
+      {
+       "name": "승용차",
+       "share": 0.705
+      },
+      {
+       "name": "화물차",
+       "share": 0.166
+      },
+      {
+       "name": "승합차",
+       "share": 0.082
+      }
+     ],
+     "groups": [
+      {
+       "name": "모닝",
+       "share": 0.232
+      },
+      {
+       "name": "스파크",
+       "share": 0.064
+      },
+      {
+       "name": "포터",
+       "share": 0.061
+      }
+     ],
+     "soldAtFirstRoundRate": 0.86,
+     "priceToEstimateMedian": 1.011
+    },
+    "links": {}
+   },
+   {
+    "id": "3",
+    "properties": {
+     "cars": 2931,
+     "ageYears": 11.408,
+     "km": 54039,
+     "estimate": 6074041,
+     "categories": [
+      {
+       "name": "화물차",
+       "share": 0.371
+      },
+      {
+       "name": "승용차",
+       "share": 0.327
+      },
+      {
+       "name": "승합차",
+       "share": 0.182
+      }
+     ],
+     "groups": [
+      {
+       "name": "봉고",
+       "share": 0.123
+      },
+      {
+       "name": "포터",
+       "share": 0.11
+      },
+      {
+       "name": "그랜드스타렉스",
+       "share": 0.102
+      }
+     ],
+     "soldAtFirstRoundRate": 0.859,
+     "priceToEstimateMedian": 1.023
+    },
+    "links": {}
+   }
+  ]
+ }
+}

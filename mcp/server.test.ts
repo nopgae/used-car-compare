@@ -50,9 +50,9 @@ const call = async (name: string, args: Record<string, unknown>) => {
 };
 
 describe("MCP 서버", () => {
-  it("도구 6개를 설명·입력 스키마와 함께 알린다", async () => {
+  it("도구 7개를 설명·입력 스키마와 함께 알린다", async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["estimate_price", "sale_timing", "search_auctions", "search_docs", "similar_cars", "verify_quote"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["estimate_price", "query_ontology", "sale_timing", "search_auctions", "search_docs", "similar_cars", "verify_quote"]);
     for (const t of tools) expect(t.description!.length).toBeGreaterThan(40);
     expect(tools.find((t) => t.name === "estimate_price")!.inputSchema.required).toEqual(["group", "year", "km"]);
   });
@@ -64,6 +64,18 @@ describe("MCP 서버", () => {
     expect(b.matched).toBe(1);
     expect(b.cars[0]).toMatchObject({ id: "2026-1200-000001", rounds: 2, minBid: 5_000_000, lastMinBid: 4_500_000, estimate: { price: 6_000_000 } });
     expect((await call("search_auctions", { maxMinBid: 1000 })).isError).toBe(true); // 결과 없음
+  });
+
+  it("query_ontology: 물건의 회차·계열을 모으고 관계를 따라가며, 행동은 도구 인자로만 준다", async () => {
+    expect(Object.keys((await call("query_ontology", {})).body().schema.objectTypes)).toHaveLength(5);
+    const item = (await call("query_ontology", { type: "AuctionItem", id: "2026-1200-000001" })).body();
+    expect(item.properties.status).toBe("입찰 중");
+    expect(item.links).toMatchObject({ rounds: 2, modelGroup: "쏘나타", propertyType: "불용품" });
+    expect(item.actions.map((a: { tool: string }) => a.tool)).toEqual(["estimate_price", "similar_cars", "sale_timing"]);
+    expect(item.actions[0].args).toMatchObject({ group: "쏘나타", year: 2016, km: 120000, minBid: 5_000_000 });
+    const items = (await call("query_ontology", { type: "ModelGroup", id: "쏘나타", link: "items" })).body();
+    expect(items.matched).toBe(4); // 진행 중 물건 2개(1개는 마감) + 낙찰 2건
+    expect((await call("query_ontology", { type: "AuctionItem", id: "2026-1200-000001", link: "items" })).isError).toBe(true);
   });
 
   it("search_auctions: offset으로 다음 쪽을 넘기고 matched는 전체 대수를 준다", async () => {

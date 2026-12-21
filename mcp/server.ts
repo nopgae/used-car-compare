@@ -12,6 +12,7 @@ import { docIndex } from "../lib/docs.ts";
 import { search, verifyQuote, type DocIndex } from "../lib/docsearch.ts";
 import { features, floorAt, predict, similarSales } from "../lib/estimate.ts";
 import { byCar, isPersonalCar, kstNow, openRounds } from "../lib/live.ts";
+import { buildIndex, follow, getObject, linksOf, listIds, OBJECT_TYPES, SCHEMA, type ObjectType } from "../lib/ontology.ts";
 
 type Metrics = typeof import("../data/metrics.json");
 type Clusters = typeof import("../data/clusters.json");
@@ -170,6 +171,41 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
         note: `묶음 경계가 흐림(실루엣 최고 ${best}, 1에 가까울수록 또렷). 참고용이고 실제 비교는 아래 사례가 낫다.`,
       },
       recentSales: { asOf: d.bidsAt, rule: "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순", rows: sales.map((s) => ({ opened: s.opened.slice(0, 10), name: s.name, year: s.year, km: s.km, price: s.price, property: s.property })) },
+    });
+  });
+
+  // 온톨로지: 위 도구들이 쓰는 같은 데이터를 객체·관계로 본다(lib/ontology.ts, docs/ONTOLOGY.md). 색인은 데이터마다 한 번 만든다.
+  const indexes = new WeakMap<Data, ReturnType<typeof buildIndex>>();
+  server.registerTool("query_ontology", {
+    title: "공매 데이터 온톨로지 조회(객체 가져오기·관계 따라가기)",
+    description: "공매 데이터를 객체 타입 5개(AuctionItem 공매 물건, Round 회차, ModelGroup 모델 계열, PropertyType 재산 유형, SimilarCluster 비슷한 차 묶음)와 관계로 본다. "
+      + "type을 비우면 스키마(객체·관계·행동 타입), type만 주면 작은 타입의 id 목록, type+id면 객체 하나(속성·관계·부를 수 있는 도구와 인자), "
+      + "type+id+link면 그 관계로 연결된 객체들을 준다(예: AuctionItem의 rounds, ModelGroup의 items). 새 계산은 없고 다른 도구와 같은 값이다. "
+      + "actions의 도구(estimate_price·similar_cars·sale_timing)는 실행되지 않으니 필요하면 그 인자로 직접 부른다.",
+    inputSchema: {
+      type: z.enum(OBJECT_TYPES as [ObjectType, ...ObjectType[]]).optional().describe("객체 타입. 비우면 스키마"),
+      id: z.string().optional().describe("객체 id. AuctionItem은 물건관리번호(search_auctions의 id), Round는 물건관리번호~공매조건번호, ModelGroup은 계열 이름, PropertyType은 유형 이름, SimilarCluster는 1~k"),
+      link: z.string().optional().describe("따라갈 관계 이름. AuctionItem: rounds·modelGroup·propertyType·cluster, Round: item, ModelGroup·PropertyType: items"),
+      limit: z.number().int().min(1).max(30).optional().describe("link로 돌려줄 객체 수, 기본 10"),
+      offset: z.number().int().min(0).optional().describe("link 결과에서 건너뛸 수. 결과의 nextOffset을 그대로 넣으면 됨"),
+    },
+  }, async ({ type, id, link, limit = 10, offset = 0 }) => {
+    if (!type) return ok({ schema: SCHEMA });
+    const d = await getData();
+    const t = now();
+    const ix = indexes.get(d) ?? indexes.set(d, buildIndex(d, kstNow(t))).get(d)!;
+    if (!id) {
+      const ids = listIds(d, ix, type);
+      return ids ? ok({ type, count: ids.length, ids }) : fail(`${type}은 수만 개라 목록을 주지 않습니다. id로 가져오세요(AuctionItem id는 search_auctions 결과에 있음).`);
+    }
+    const obj = getObject(d, ix, { type, id }, t);
+    if (!obj) return fail(`${type} '${id}'를 찾지 못했습니다.` + (type === "ModelGroup" || type === "PropertyType" ? ` type만 주고 불러 id 목록을 보세요.` : ""));
+    if (!link) return ok({ dataAsOf: { bids: d.bidsAt, live: d.live.generatedAt }, ...obj });
+    const refs = follow(d, ix, { type, id }, link, t);
+    if (!refs) return fail(`${type}에는 '${link}' 관계가 없습니다. 있는 관계: ${linksOf(type).join(", ") || "없음"}.`);
+    return ok({
+      from: { type, id: obj.id }, link, matched: refs.length, offset, nextOffset: offset + limit < refs.length ? offset + limit : null,
+      objects: refs.slice(offset, offset + limit).map((r) => getObject(d, ix, r, t)),
     });
   });
 

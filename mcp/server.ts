@@ -11,7 +11,7 @@ import { decodeBids, type Bid, type BidsFile, type LiveFile, type ModelsFile } f
 import { docIndex } from "../lib/docs.ts";
 import { search, verifyQuote, type DocIndex } from "../lib/docsearch.ts";
 import { features, floorAt, predict, similarSales } from "../lib/estimate.ts";
-import { byCar, isPersonalCar, kstNow, openRounds } from "../lib/live.ts";
+import { byCar, isPersonalCar, kstNow, liveEstimate, openRounds, voidReason } from "../lib/live.ts";
 import { buildIndex, follow, getObject, linksOf, listIds, OBJECT_TYPES, SCHEMA, type ObjectType } from "../lib/ontology.ts";
 
 type Metrics = typeof import("../data/metrics.json");
@@ -96,7 +96,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
         id: c.id.split("~")[0], name: c.name, group: c.group, category: c.category, year: c.year, km: c.km,
         property: c.property, region: c.region, minBid: c.minBid, bidEnd: c.bidEnd,
         rounds: c.rounds, lastMinBid: c.lastMinBid, lastBidEnd: c.lastBidEnd,
-        estimate: c.predicted === null ? null : { price: c.predicted, low80: c.low, high80: c.high },
+        estimate: liveEstimate(c), ...(voidReason(c) && { estimateVoid: voidReason(c) }),
       })),
     });
   });

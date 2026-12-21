@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Listing } from "./data";
-import { byCar, isPersonalCar, kstNow, openRounds, photoUrl } from "./live";
+import { byCar, isPersonalCar, kstNow, liveEstimate, openRounds, photoUrl, VOID_REASON, voidReason } from "./live";
 
 const l = (id: string, bidEnd: string | null, minBid: number, extra: Partial<Listing> = {}): Listing => ({
   id, name: "", category: "승용차", group: null, special: false, year: null, km: null, region: null, org: null, property: null,
@@ -27,4 +27,13 @@ test("openRounds drops rounds whose deadline passed in Korean time", () => {
   const now = kstNow(new Date("2027-01-10T08:00:00Z")); // 17:00 KST
   expect(now).toBe("2027-01-10 17:00");
   expect(openRounds([l("A~1", "2027-01-10 16:59", 1), l("A~2", "2027-01-10 17:00", 1), l("B~1", null, 1)], now).map((r) => r.id)).toEqual(["A~2", "B~1"]);
+});
+
+test("voidReason voids a kept prediction whose model group was later corrected away", () => {
+  const kept = l("A~1", null, 13_200_000, { predicted: 13_051_301, low: 8_014_243, high: 21_254_217 });
+  expect(voidReason(kept)).toBe(VOID_REASON);
+  expect(liveEstimate(kept)).toBeNull();
+  expect(voidReason({ ...kept, group: "K5" })).toBeNull();
+  expect(liveEstimate({ ...kept, group: "K5" })).toEqual({ price: 13_051_301, low80: 8_014_243, high80: 21_254_217 });
+  expect(voidReason(l("B~1", null, 1))).toBeNull(); // 예측이 없으면 무효도 아님
 });

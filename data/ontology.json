@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-21T05:53:17.598Z",
+ "generatedAt": "2026-12-21T07:56:48.804Z",
  "dataAsOf": {
   "bids": "2026-12-21T05:09:22.592Z",
   "live": "2026-12-21T05:09:22.592Z",
@@ -36,7 +36,8 @@
      "price",
      "appraisal",
      "bidders",
-     "estimate"
+     "estimate",
+     "estimateVoid"
     ]
    },
    "ModelGroup": {

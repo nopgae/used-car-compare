@@ -4,11 +4,12 @@
 import { clusterOf, type ClusterLookup } from "./cluster.ts";
 import type { Bid, GroupModel, Listing } from "./data.ts";
 import { features, predict } from "./estimate.ts";
+import { liveEstimate, voidReason } from "./live.ts";
 
 export const SCHEMA = {
   objectTypes: {
     AuctionItem: { label: "공매 물건", key: "물건관리번호", source: "bids.json(낙찰)·live.json(진행 중 공매)", properties: ["name", "category", "group", "year", "km", "property", "region", "org", "status"] },
-    Round: { label: "회차", key: "물건관리번호~공매조건번호", source: "bids.json(낙찰한 회차)·live.json(공고된 회차)", properties: ["status", "date", "minBid", "price", "appraisal", "bidders", "estimate"] },
+    Round: { label: "회차", key: "물건관리번호~공매조건번호", source: "bids.json(낙찰한 회차)·live.json(공고된 회차)", properties: ["status", "date", "minBid", "price", "appraisal", "bidders", "estimate", "estimateVoid"] },
     ModelGroup: { label: "모델 계열", key: "계열 이름(예: 쏘나타)", source: "물건의 group 값, 추정 모델은 models.json", properties: ["trainedOn"] },
     PropertyType: { label: "재산 유형", key: "이름(예: 불용품, 압류재산)", source: "물건의 property 값, timing-ci.json·metrics.json의 유형별 행", properties: ["saleTiming", "validation"] },
     SimilarCluster: { label: "비슷한 차 묶음", key: "1~k", source: "clusters.json", properties: ["cars", "ageYears", "km", "estimate", "categories", "groups", "soldAtFirstRoundRate", "priceToEstimateMedian"] },
@@ -41,7 +42,7 @@ export type OntologyData = {
 };
 
 type Round = { id: string; status: "낙찰" | "입찰 중" | "마감(결과 전)"; date: string | null; minBid: number | null; price: number | null;
-  appraisal: number | null; bidders: number | null; estimate: { price: number; low80: number | null; high80: number | null } | null };
+  appraisal: number | null; bidders: number | null; estimate: { price: number; low80: number | null; high80: number | null } | null; estimateVoid?: string };
 type Entry = { r: Round; row: Bid | Listing };
 type Item = { id: string; latest: Bid | Listing; rounds: Round[] };
 type Index = { items: Map<string, Item>; byGroup: Map<string, string[]>; byProperty: Map<string, string[]> };
@@ -53,7 +54,7 @@ export function buildIndex(d: OntologyData, nowKst: string): Index {
   const rounds = new Map<string, Entry>();
   for (const l of d.live.listings) rounds.set(l.id, { row: l, r: {
     id: l.id, status: !l.bidEnd || l.bidEnd >= nowKst ? "입찰 중" : "마감(결과 전)", date: l.bidEnd, minBid: l.minBid, price: null,
-    appraisal: l.appraisal, bidders: null, estimate: l.predicted === null ? null : { price: l.predicted, low80: l.low, high80: l.high },
+    appraisal: l.appraisal, bidders: null, estimate: liveEstimate(l), ...(voidReason(l) && { estimateVoid: voidReason(l)! }),
   } });
   for (const b of d.bids) rounds.set(b.id, { row: b, r: {
     id: b.id, status: "낙찰", date: b.opened, minBid: b.minBid, price: b.price, appraisal: b.appraisal, bidders: b.bidders, estimate: null,

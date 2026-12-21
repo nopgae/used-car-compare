@@ -40,12 +40,12 @@ const [live] = await db.query<mysql.RowDataPacket[]>(
           predicted_won, predicted_low, predicted_high
    FROM listings WHERE bid_end_at >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) ORDER BY bid_end_at`,
 );
-// 예측을 남긴 회차가 낙찰되면 채점한다(같은 물건관리번호+공매조건번호)
+// 예측을 남긴 회차가 낙찰되면 채점한다(같은 물건관리번호+공매조건번호). 예측 뒤 계열이 없어진 회차는 무효라 뺀다(lib/live.ts voidReason)
 const [scored] = await db.query<mysql.RowDataPacket[]>(
   `SELECT CONCAT(l.cltr_mng_no, '~', l.pbct_cdtn_no) id, l.name, l.model_group, LEFT(b.opened_at, 16) opened,
           l.predicted_won, l.predicted_low, l.predicted_high, b.price_won, LEFT(l.predicted_at, 16) predicted_at
    FROM listings l JOIN bids b ON b.cltr_mng_no = l.cltr_mng_no AND b.pbct_cdtn_no = l.pbct_cdtn_no
-   WHERE l.predicted_won IS NOT NULL AND b.status_cd = '0010' AND b.price_won IS NOT NULL AND l.predicted_at < b.opened_at
+   WHERE l.predicted_won IS NOT NULL AND l.model_group IS NOT NULL AND b.status_cd = '0010' AND b.price_won IS NOT NULL AND l.predicted_at < b.opened_at
    ORDER BY b.opened_at DESC`,
 );
 const [runs] = await db.query<mysql.RowDataPacket[]>(

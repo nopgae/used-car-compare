@@ -3,13 +3,15 @@ import { useRef, useState } from "react";
 import type { Listing } from "../../lib/data";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { byCar, isPersonalCar, kstNow, openRounds, photoUrl, thumbSn, type CarRow } from "../../lib/live";
+import { byCar, isPersonalCar, kstNow, openRounds, photoUrl, thumbSn, voidReason, type CarRow } from "../../lib/live";
 import { scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 
 const pctText = (v: number) => `${Math.round(v * 100)}%`;
 
 function note(l: Listing) {
+  const v = voidReason(l);
+  if (v) return v;
   if (l.special) return "특수 개조·용도 차량이라 예측 안 함";
   if (LOT_OR_SCRAP.test(l.name)) return "여러 대 묶음·폐차 조건이라 예측 안 함";
   if (l.predicted === null) return l.group ? "연식·주행거리 없음 또는 학습 데이터 부족" : "모델 계열을 알 수 없음";
@@ -75,9 +77,9 @@ export function LiveView() {
                 <p className="meta">{[l.year && `${l.year}년식`, l.km !== null && km(l.km), l.region, l.property].filter(Boolean).join(" · ")}</p>
                 <dl className="prices">
                   <div><dt>최저입찰가</dt><dd>{won(l.minBid)}</dd></div>
-                  <div><dt>예상 낙찰가</dt><dd className="pred">{won(l.predicted)}</dd></div>
+                  <div><dt>예상 낙찰가</dt><dd className="pred">{voidReason(l) ? <s>{won(l.predicted)}</s> : won(l.predicted)}</dd></div>
                 </dl>
-                {l.low !== null && l.high !== null && <p className="meta">80% 범위 {won(l.low)}~{won(l.high)}</p>}
+                {l.low !== null && l.high !== null && <p className="meta">{voidReason(l) ? <s>80% 범위 {won(l.low)}~{won(l.high)}</s> : <>80% 범위 {won(l.low)}~{won(l.high)}</>}</p>}
                 <p className="meta">입찰 마감 <strong>{l.bidEnd ?? "-"}</strong></p>
                 {/* 상용 매물 사이트 가격은 가져오지 않는다(약관): 검색 링크만 건다 */}
                 {l.group && (

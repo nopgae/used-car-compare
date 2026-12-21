@@ -34,3 +34,12 @@ export function byCar(listings: Listing[]): CarRow[] {
 export const thumbSn = (thumb: string) => Number(/[?&]atchSn=(\d+)/.exec(thumb)?.[1] ?? 1);
 export const photoUrl = (thumb: string, n = thumbSn(thumb)) =>
   thumb.replace(/&downloadImageKind=THNL_NM$/, "").replace(/([?&]atchSn=)\d+/, `$1${n}`);
+
+// 예측은 처음 계산한 값을 덮지 않는다(마감 전 예측임을 보장). 그 뒤 계열 규칙을 고쳐 계열이 없어진 회차는
+// 예측의 근거(그 계열의 모델)가 틀렸으므로 값은 남기되 무효로 본다: 화면은 취소선, 채점·MCP 추정값에서 뺀다.
+// shortcut: 다른 계열로 바뀐 경우(X→Y)는 못 잡는다. 생기면 예측할 때 쓴 계열을 listings에 같이 저장할 것.
+export const VOID_REASON = "계열 오분류로 이 예측은 무효(처음 값은 기록으로 남김)";
+export const voidReason = (l: Pick<Listing, "predicted" | "group">) => (l.predicted !== null && !l.group ? VOID_REASON : null);
+// MCP 도구(search_auctions·query_ontology)가 같은 모양으로 돌려주는 회차 추정값
+export const liveEstimate = (l: Listing) =>
+  l.predicted === null || voidReason(l) ? null : { price: l.predicted, low80: l.low, high80: l.high };

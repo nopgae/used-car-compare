@@ -7,7 +7,7 @@ ADR(Architecture Decision Record)은 "무엇을 왜 그렇게 정했는지"를 �
 | 번호 | 제목 | 상태 | 날짜 |
 |---|---|---|---|
 | [0001](0001-mysql-direct-sql.md) | 공매 결과를 MySQL에 SQL 직접 작성으로 upsert | 채택 | 2026-11-13 |
-| [0002](0002-daily-run-on-github-actions.md) | 매일 실행을 GitHub Actions에서, DB는 data 브랜치 덤프로 | 채택 | 2026-12-17 |
+| [0002](0002-daily-run-on-github-actions.md) | 매일 실행을 GitHub Actions에서, DB는 data 브랜치 덤프로 | 일부 대체됨 → 0010 | 2026-12-17 |
 | [0003](0003-walk-forward-backtest.md) | 낙찰가 추정을 6개월 창 4개 walk-forward로 검증, 최저입찰가 하한 | 채택 | 2026-12-17 |
 | [0004](0004-competing-risks-for-timing.md) | 낙찰 회차 분석을 카플란-마이어에서 경쟁 위험(Aalen-Johansen)으로 | 채택 | 2026-12-18 |
 | [0005](0005-deploy-on-collection-failure.md) | 수집이 실패해도 지난 DB로 배포, DB 저장은 건너뛰고 실패로 끝냄 | 채택 | 2026-12-20 |
@@ -15,7 +15,8 @@ ADR(Architecture Decision Record)은 "무엇을 왜 그렇게 정했는지"를 �
 | [0007](0007-mcp-server.md) | 같은 데이터와 로직을 MCP 서버로: 질문 단위 도구, DB 없이 | 채택 | 2026-12-21 |
 | [0008](0008-bm25-doc-search.md) | 문서 검색은 임베딩 대신 BM25, 인용은 원문 부분 문자열만 | 채택 | 2026-12-21 |
 | [0009](0009-doc-numbers-test.md) | 문서의 숫자를 원본 JSON과 테스트로 대조 | 채택 | 2026-12-18 |
+| [0010](0010-collect-on-mac.md) | 수집은 맥에서, GitHub Actions는 빌드·배포만 | 채택 | 2026-12-21 |
 
 **상태**
 - **채택:** 지금 그렇게 동작합니다.
-- **대체됨 → 번호:** 뒤의 ADR이 바꿨습니다. 아직 대체된 ADR은 없습니다. 0002와 0004의 '맥락'에는 그 전 방식(맥의 launchd, 카플란-마이어)을 적었습니다.
+- **대체됨 → 번호:** 뒤의 ADR이 바꿨습니다. **일부 대체됨**은 결정의 한 부분만 바뀐 것입니다(0002의 수집 부분 → 0010). 0002와 0004의 '맥락'에는 그 전 방식(맥의 launchd, 카플란-마이어)을 적었습니다.

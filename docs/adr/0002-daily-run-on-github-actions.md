@@ -1,6 +1,6 @@
 # 0002. 매일 실행을 GitHub Actions에서, DB는 data 브랜치 덤프로
 
-- 상태: 채택
+- 상태: 일부 대체됨 → [0010](0010-collect-on-mac.md) (수집은 2026-12-21부터 맥에서. 덤프를 `data` 브랜치에 두는 방식, 행 수가 줄면 저장을 멈추는 장치, Actions의 빌드·배포는 그대로)
 - 날짜: 2026-12-17 ([897b37d](https://github.com/nopgae/used-car-compare/commit/897b37d)). 그 뒤 고친 것: [7c6a08b](https://github.com/nopgae/used-car-compare/commit/7c6a08b)(2026-12-19), [99c6acf](https://github.com/nopgae/used-car-compare/commit/99c6acf)(2026-12-19)
 
 ## 맥락

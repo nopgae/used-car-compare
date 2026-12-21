@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  매일 09:17, 21:17에 scripts/collect-mac.sh 실행(caffeinate로 도는 동안 잠들지 않게). 그 시각에 맥이 자고 있었으면 깨어날 때 한 번 실행된다.
+  __REPO__·__LOG__는 틀: scripts/install-collect-mac.sh가 이 저장소 경로와 $HOME의 로그 폴더로 채워 ~/Library/LaunchAgents에 넣고 등록한다.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>local.used-car-compare.collect</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/caffeinate</string><string>-i</string>
+    <string>__REPO__/scripts/collect-mac.sh</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>17</integer></dict>
+    <dict><key>Hour</key><integer>21</integer><key>Minute</key><integer>17</integer></dict>
+  </array>
+  <key>StandardOutPath</key><string>__LOG__/launchd.log</string>
+  <key>StandardErrorPath</key><string>__LOG__/launchd.log</string>
+</dict>
+</plist>

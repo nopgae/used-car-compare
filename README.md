@@ -41,6 +41,8 @@ MySQL 8.4 (덤프는 data 브랜치)
 
 방법과 한계를 쉬운 말로 정리한 문서: [docs/METHODS.md](docs/METHODS.md) · MCP 도구를 이렇게 나눈 이유: [docs/MCP.md](docs/MCP.md)
 
+무엇을 왜 그렇게 정했는지(설계 결정 기록, ADR): [docs/adr/](docs/adr/README.md)
+
 ## 한계
 
 - 공매 낙찰가는 관공서에서 쓰다 처분한 차(낙찰의 약 86%), 압류차 등의 거래가입니다. 일반 중고차 소매 시세와 다르고, 법원 경매는 포함하지 않습니다.

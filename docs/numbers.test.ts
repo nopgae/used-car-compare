@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import clusters from "../data/clusters.json";
 import m from "../data/metrics.json";
 import tci from "../data/timing-ci.json";
-import { readdirSync } from "node:fs";
+import { globSync, readdirSync } from "node:fs";
 import { grade, type EvalRecord } from "../eval/grade.ts";
 import { compareTable, gradeDir, scoreLine } from "../eval/compare.ts";
 import { docEval } from "../eval/docs-eval.ts";
@@ -178,5 +178,18 @@ describe("문서 검색 평가 숫자 = 지금 문서로 다시 잰 값(SEARCH-E
       `| 띄어쓰기 그대로 | ${w.hit1}/${w.n} | ${w.hit3}/${w.n} |`, `| 한글 조사 떼기(채택) | ${j.hit1}/${j.n} | ${j.hit3}/${j.n} |`,
     ]);
     expectIn(readme, "README", [`hit@1 ${j.hit1}/${j.n}, hit@3 ${j.hit3}/${j.n} (조사 떼기 전 hit@1 ${w.hit1}/${w.n}, hit@3 ${w.hit3}/${w.n})`]);
+  });
+});
+
+describe("README·METHODS 테스트 수 = 저장소의 테스트 수", () => {
+  // 테스트를 더한 커밋에서 문서 숫자도 같이 고치게 한다. it(·test( 로 시작하는 줄을 센다.
+  // shortcut: it.each처럼 한 줄이 여러 테스트가 되는 건 못 센다(지금은 없음). 쓰게 되면 vitest --reporter=json 결과로 바꿀 것.
+  it("Vitest N개", () => {
+    const root = new URL("..", import.meta.url);
+    const files = globSync("**/*.test.ts", { cwd: root, exclude: (f) => f === "node_modules" || f === ".next" || f === "out" });
+    const count = files.reduce((t, f) => t + (readFileSync(new URL(f, root), "utf8").match(/^\s*(it|test)(\.only|\.skip)?\(/gm)?.length ?? 0), 0);
+    const said = [...readme.matchAll(/Vitest (\d+)개/g), ...methods.matchAll(/테스트 (\d+)개/g)].map((x) => Number(x[1]));
+    expect(said.length).toBeGreaterThan(0);
+    expect(said, "README·METHODS의 테스트 수를 실제 수로 고칠 것").toEqual(said.map(() => count));
   });
 });

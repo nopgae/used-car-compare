@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   매일 09:17, 21:17에 scripts/collect-mac.sh 실행(caffeinate로 도는 동안 잠들지 않게). 그 시각에 맥이 자고 있었으면 깨어날 때 한 번 실행된다.
-  __REPO__·__LOG__는 틀: scripts/install-collect-mac.sh가 이 저장소 경로와 $HOME의 로그 폴더로 채워 ~/Library/LaunchAgents에 넣고 등록한다.
+  __REPO__·__LOG__는 틀: scripts/install-collect-mac.sh가 수집 전용 작업 트리(~/work/used-car-compare-collect) 경로와 $HOME의 로그 폴더로 채워 ~/Library/LaunchAgents에 넣고 등록한다.
 -->
 <plist version="1.0">
 <dict>

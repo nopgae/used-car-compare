@@ -4,7 +4,6 @@ import mysql from "mysql2/promise";
 import { dbConfig } from "../lib/db-config.ts";
 import { BID_COLS, type BidsFile, type GroupModel, type LiveFile, type ModelsFile } from "../lib/data.ts";
 import { fit, MIN_TRAIN, SALES_WHERE, type Sale } from "../lib/estimate.ts";
-import { maskPlates } from "../lib/plate.ts";
 
 const db = await mysql.createConnection({ ...dbConfig(), dateStrings: true });
 const generatedAt = new Date().toISOString();
@@ -19,7 +18,7 @@ const bidsFile: BidsFile = {
   generatedAt,
   cols: BID_COLS,
   rows: bids.map((b) => [
-    b.id, b.opened, maskPlates(b.name), b.category, b.maker, maskPlates(b.model), b.model_group, b.is_special ? 1 : 0, b.year, b.mileage_km,
+    b.id, b.opened, b.name, b.category, b.maker, b.model, b.model_group, b.is_special ? 1 : 0, b.year, b.mileage_km,
     b.displacement_cc, b.fuel, b.property_type, num(b.appraisal_won), num(b.min_bid_won), num(b.price_won), b.bidders, b.round_no,
   ]),
 };
@@ -59,13 +58,13 @@ const [runs] = await db.query<mysql.RowDataPacket[]>(
 const liveFile: LiveFile = {
   generatedAt,
   listings: live.map((l) => ({
-    id: l.id, name: maskPlates(l.name), category: l.category, group: l.model_group, special: !!l.is_special, year: l.year, km: l.mileage_km,
+    id: l.id, name: l.name, category: l.category, group: l.model_group, special: !!l.is_special, year: l.year, km: l.mileage_km,
     region: l.region, org: l.org, property: l.property_type, appraisal: num(l.appraisal_won), minBid: num(l.min_bid_won),
     failedRounds: l.failed_rounds, bidEnd: l.bid_end, predicted: num(l.predicted_won), low: num(l.predicted_low), high: num(l.predicted_high),
     img: l.img_url,
   })),
   scored: scored.map((s) => ({
-    id: s.id, name: maskPlates(s.name), group: s.model_group, opened: s.opened, predicted: Number(s.predicted_won), low: Number(s.predicted_low),
+    id: s.id, name: s.name, group: s.model_group, opened: s.opened, predicted: Number(s.predicted_won), low: Number(s.predicted_low),
     high: Number(s.predicted_high), actual: Number(s.price_won), predictedAt: s.predicted_at,
   })),
   runs: runs.map((r) => ({ job: r.job, at: r.at, calls: r.api_calls, rows: r.row_count, error: r.error })),

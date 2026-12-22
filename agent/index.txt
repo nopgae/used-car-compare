@@ -1,0 +1,3192 @@
+1:"$Sreact.fragment"
+2:"/used-car-compare/_next/static/chunks/291qt1ryqob75.js"
+3:I[22016,["$2"],""]
+4:I[99405,["$2"],"Nav"]
+5:I[39756,["$2"],"default"]
+6:I[37457,["$2"],"default"]
+14:"ViewportBoundary"
+15:I[97367,["$2"],"$14"]
+17:"MetadataBoundary"
+18:I[97367,["$2"],"$17"]
+19:"$Sreact.suspense"
+1b:I[68027,["$2"],"default",1]
+:HL["/used-car-compare/_next/static/chunks/1exoqf0o9uvqx.css","style"]
+8:X
+9:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[[["$","h1",null,{"children":"에이전트 실행 기록"}],["$","p",null,{"children":["이 사이트의 데이터와 추정 로직을 ",["$","a",null,{"href":"https://github.com/nopgae/used-car-compare/blob/main/mcp/server.ts","children":"MCP 서버"}],"(기록할 때는 데이터 도구 4개)로 붙이고"," ",["$","a",null,{"href":"https://github.com/nopgae/used-car-compare/blob/main/skills/onbid-auction/SKILL.md","children":"Skill"}],"(부르는 순서·말하는 규칙)을 준 Claude에게 실제로 물어본 기록입니다. 질문 → 도구 호출(인자) → 결과 요약 → 답 순서로 보여 줍니다. 이 페이지는 저장해 둔 기록을 다시 보여 줄 뿐, 지금 AI나 API를 부르지 않습니다."]}],["$","p",null,{"className":"summary","children":["작은 평가: 정답을 데이터로 정할 수 있는 질문 ",10,"개를 한 번씩 물어 통과 ",10,"/",10,"(맞는 도구 ",10,"/",10,", 핵심 숫자 ",12,"/",12,")."," ",["$","a",null,{"href":"https://github.com/nopgae/used-car-compare/blob/main/docs/EVAL.md","children":"표와 틀린 것 분석"}]," · ",["$","a",null,{"href":"https://github.com/nopgae/used-car-compare/blob/main/docs/MCP.md","children":"도구를 이렇게 나눈 이유"}]," · ",["$","a",null,{"href":"/used-car-compare/docs-search/","children":"문서 검색"}]]}],["$","ol",null,{"className":"toc","children":[["$","li","0",{"children":["$","a",null,{"href":"#run-1","children":"압류재산으로 나온 제네시스 G80이 회차마다 최저입찰가가 내려가던데, 1회차에 입찰할까, 기다릴까?"}]}],["$","li","1",{"children":["$","a",null,{"href":"#run-2","children":"2016년식 카니발 13만 km면 공매 낙찰가가 얼마쯤이야? 근거가 되는 실제 낙찰 사례도 보여줘."}]}],["$","li","2",{"children":["$","a",null,{"href":"#run-3","children":"출퇴근용으로 2015년 이후 승용차를 최저입찰가 500만 원 안쪽에서 찾고 있어. 지금 공매에 나온 것 중 괜찮은 걸 두세 대 골라서 입찰가 기준을 알려줘."}]}]]}],[["$","article","0",{"id":"run-1","className":"run","children":[["$","p",null,{"className":"badge","children":["실제 실행 기록 · ","2026-12-21 01:26"," · ","claude-fable-5-2"]}],["$","blockquote",null,{"children":"압류재산으로 나온 제네시스 G80이 회차마다 최저입찰가가 내려가던데, 1회차에 입찰할까, 기다릴까?"}],["$","h2",null,{"children":["도구 호출 ",4,"번"]}],["$","ol",null,{"className":"steps","children":[["$","li","0",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"search_auctions"}]," ",["$","code",null,{"children":"{\"query\":\"G80\",\"limit\":30}"}],["$","p",null,{"children":["→ ","2대 찾음: 2019년식 G80 최저 780만원 · 2019년식 G80 최저 1,000만원"]}],"$La"]}],"$Lb","$Lc","$Ld"]}],"$Le","$Lf","$L10"]}],"$L11","$L12"]],null,"$L13"]}],"p":false,"v":null}}]]
+7:[["children",{"s":"agent","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L6",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$8"},"c":"$Q9"}]]
+0:{"P":null,"c":["","agent",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/used-car-compare/_next/static/chunks/1exoqf0o9uvqx.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/used-car-compare/_next/static/chunks/291qt1ryqob75.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"ko","children":["$","body",null,{"children":[["$","header",null,{"className":"top","children":[["$","$L3",null,{"href":"/","className":"brand","children":"공공기관 중고차 공매 시세"}],["$","$L4",null,{}]]}],["$","main",null,{"children":["$","$L5",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L6",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}],["$","footer",null,{"children":"데이터: 한국자산관리공사 온비드 차량 공매 입찰결과, 한국교통안전공단 자동차 성능점검 통계(공공데이터포털, 이용허락범위 제한 없음). 공매 낙찰가는 관공서 퇴역차·압류차 등의 거래가로, 일반 중고차 소매 시세와 다릅니다."}]]}]}]]}],"p":false,"v":null},"c":"$Q7"},"h":{"r":["$","$1","h",{"children":[null,["$","$L15",null,{"children":"$L16"}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":"$L1a"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$1b",[["$","link","0",{"rel":"stylesheet","href":"/used-car-compare/_next/static/chunks/1exoqf0o9uvqx.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"UFJ0TBbrfqnw5mXZJZuel"}
+34:I[97367,["$2"],"OutletBoundary"]
+8:C
+1c:T4ab,{
+  "dataAsOf": "2026-12-19T16:20:34.576Z",
+  "matched": 2,
+  "cars": [
+    {
+      "id": "2026-01708-001",
+      "name": "경기도 고양시 일산서구 구산동 296-9 오토마트 경기북부보관소[68어3602], 제네시스 2019년식 G80 KMHGM41DDKU323342",
+      "group": "G80",
+      "category": "승용차",
+      "year": 2019,
+      "km": 68511,
+      "property": "압류재산",
+      "region": "경기도",
+      "minBid": 7800000,
+      "bidEnd": "2026-12-23 17:00",
+      "rounds": 6,
+      "lastMinBid": 1300000,
+      "lastBidEnd": "2027-02-03 17:00",
+      "estimate": {
+        "price": 21082335,
+        "low80": 16043977,
+        "high80": 27702909
+      }
+    },
+    {
+      "id": "2026-1200-070734",
+      "name": "제네시스 G80",
+      "group": "G80",
+      "category": "승용차",
+      "year": 2019,
+      "km": 197149,
+      "property": "불용품",
+      "region": "전북특별자치도",
+      "minBid": 10000000,
+      "bidEnd": "2026-12-24 16:00",
+      "rounds": 1,
+      "lastMinBid": 10000000,
+      "lastBidEnd": "2026-12-24 16:00",
+      "estimate": {
+        "price": 14213039,
+        "low80": 10760997,
+        "high80": 18772470
+      }
+    }
+  ]
+}a:["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$1c"}]]}]
+1d:T506,{
+  "property": "압류재산",
+  "items": 1176,
+  "dataEnd": "2026-12-18",
+  "method": "물건 단위 부트스트랩 500회(시드 1), 2.5·97.5 백분위. 진행 중·끝남 구분은 그대로 두고 물건만 다시 뽑는다",
+  "cumulativeSold": [
+    {
+      "round": 1,
+      "share": 0.8,
+      "ci95": [
+        0.776,
+        0.825
+      ]
+    },
+    {
+      "round": 2,
+      "share": 0.878,
+      "ci95": [
+        0.86,
+        0.896
+      ]
+    },
+    {
+      "round": 3,
+      "share": 0.918,
+      "ci95": [
+        0.903,
+        0.934
+      ]
+    },
+    {
+      "round": 4,
+      "share": 0.947,
+      "ci95": [
+        0.934,
+        0.961
+      ]
+    },
+    {
+      "round": 5,
+      "share": 0.968,
+      "ci95": [
+        0.957,
+        0.977
+      ]
+    },
+    {
+      "round": 6,
+      "share": 0.976,
+      "ci95": [
+        0.967,
+        0.985
+      ]
+    },
+    {
+      "round": 8,
+      "share": 0.986,
+      "ci95": [
+        0.979,
+        0.991
+      ]
+    },
+    {
+      "round": 10,
+      "share": 0.989,
+      "ci95": [
+        0.983,
+        0.994
+      ]
+    }
+  ],
+  "endedUnsold": {
+    "share": 0.007,
+    "ci95": [
+      0.003,
+      0.012
+    ],
+    "note": "수의계약 단계로 넘어가거나 더 공고되지 않고 끝난 비율"
+  }
+}b:["$","li","1",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"sale_timing"}]," ",["$","code",null,{"children":"{\"property\":\"압류재산\"}"}],["$","p",null,{"children":["→ ","압류재산 1,176건: 1회차 80.0%(95% 77.6%~82.5%), 3회차까지 91.8%"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$1d"}]]}]]}]
+1e:T514,{
+  "group": "G80",
+  "year": 2019,
+  "km": 68511,
+  "trainedOn": 52,
+  "estimate": {
+    "price": 20269008,
+    "low80": 15346043,
+    "high80": 26771245
+  },
+  "floorAppliedAt": 7800000,
+  "validation": {
+    "how": "2026-06-16~2026-12-16 낙찰 1,476건을 그 전 데이터로만 학습해 맞혀 봄(최저입찰가 하한 적용, 최저입찰가 있는 건만)",
+    "medianAbsPctError": 0.204,
+    "within20pct": 0.492,
+    "interval80Coverage": 0.808,
+    "medianAbsPctErrorByWindow": [
+      {
+        "window": "2024-12-16~2025-06-16",
+        "value": 0.216
+      },
+      {
+        "window": "2025-06-16~2025-12-16",
+        "value": 0.206
+      },
+      {
+        "window": "2025-12-16~2026-06-16",
+        "value": 0.2
+      },
+      {
+        "window": "2026-06-16~2026-12-16",
+        "value": 0.204
+      }
+    ],
+    "property": {
+      "label": "압류재산",
+      "n": 87,
+      "medianAbsPctError": 0.338,
+      "bias": 0.033,
+      "interval80Coverage": 0.69,
+      "note": "bias +면 이 유형은 비싸게, -면 싸게 예측해 왔음(하한 적용 전 기본 식 기준)"
+    }
+  },
+  "caution": "추정값이다. 지난 검증에서 실제 낙찰가와의 차이(중앙값)가 validation.medianAbsPctError만큼 났다. 차 상태·사고·옵션은 모델에 없다."
+}c:["$","li","2",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"estimate_price"}]," ",["$","code",null,{"children":"{\"group\":\"G80\",\"year\":2019,\"km\":68511,\"minBid\":7800000,\"property\":\"압류재산\"}"}],["$","p",null,{"children":["→ ","예상 2,027만원(80% 1,535만원~2,677만원), 학습 52건, 검증 오차 중앙값 20.4%"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$1e"}]]}]]}]
+1f:T9ff,{
+  "cluster": {
+    "id": 3,
+    "cars": 2931,
+    "ageYears": 11.408,
+    "km": 54039,
+    "estimate": 6074041,
+    "categories": [
+      {
+        "name": "화물차",
+        "share": 0.371
+      },
+      {
+        "name": "승용차",
+        "share": 0.327
+      },
+      {
+        "name": "승합차",
+        "share": 0.182
+      }
+    ],
+    "groups": [
+      {
+        "name": "봉고",
+        "share": 0.123
+      },
+      {
+        "name": "포터",
+        "share": 0.11
+      },
+      {
+        "name": "그랜드스타렉스",
+        "share": 0.102
+      }
+    ],
+    "soldAtFirstRoundRate": 0.859,
+    "priceToEstimateMedian": 1.023,
+    "priceToFirstMinBidMedian": 1.532,
+    "note": "묶음 경계가 흐림(실루엣 최고 0.242, 1에 가까울수록 또렷). 참고용이고 실제 비교는 아래 사례가 낫다."
+  },
+  "recentSales": {
+    "asOf": "2026-12-19T16:20:34.576Z",
+    "rule": "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순",
+    "rows": [
+      {
+        "opened": "2026-11-26",
+        "name": "경기도 고양시 일산서구 구산동 296-9 오토마트 경기북부보관소[68어3602], 제네시스 2019년식 G80 KMHGM41DDKU323342",
+        "year": 2019,
+        "km": 68511,
+        "price": 14550000,
+        "property": "압류재산"
+      },
+      {
+        "opened": "2026-07-23",
+        "name": "경기도 고양시 일산서구 구산동 296-9 오토마트 경기북부보관소[68어3602], 제네시스 2019년식 G80 KMHGM41DDKU323342",
+        "year": 2019,
+        "km": 68511,
+        "price": 15100000,
+        "property": "압류재산"
+      },
+      {
+        "opened": "2026-05-08",
+        "name": "제네시스 대형 승용 G80 3342cc",
+        "year": 2019,
+        "km": 67426,
+        "price": 23858000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2023-12-27",
+        "name": "현대장동차 대형 승용 G80 3788cc",
+        "year": 2018,
+        "km": 83068,
+        "price": 28333300,
+        "property": "기타일반재산"
+      },
+      {
+        "opened": "2023-03-24",
+        "name": "현대자동차 대형 승용 제네시스G80 3778cc",
+        "year": 2019,
+        "km": 58069,
+        "price": 38880000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2021-01-14",
+        "name": "인천광역시 서구 오류동 1549-1 오토마트 인천보관소 보관중인 G80 ( 50보6495 )",
+        "year": 2018,
+        "km": 86576,
+        "price": 28500000,
+        "property": "압류재산"
+      }
+    ]
+  }
+}d:["$","li","3",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"similar_cars"}]," ",["$","code",null,{"children":"{\"group\":\"G80\",\"year\":2019,\"km\":68511}"}],["$","p",null,{"children":["→ ","묶음 3번(첫 회차 낙찰 85.9%), 최근 사례 6건 1,455만원~3,888만원"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$1f"}]]}]]}]
+e:["$","h2",null,{"children":"답"}]
+f:["$","div",null,{"className":"md","children":[["$","p","0",{"children":["",["$","strong","1",{"children":"기다리지 말고 이번 회차(12/23 17:00 마감)에 입찰하는 쪽을 권합니다."}]," 최저입찰가는 하한선일 뿐이고, 이 차는 그 가격까지 내려오기 전에 팔릴 가능성이 높습니다."]}],["$","p","1",{"children":["해당 물건은 2019년식 G80, 68,511km, 경기 고양 오토마트 보관소(68어3602)입니다. 지금 회차 최저입찰가는 780만 원이고, 6개 회차가 한꺼번에 공고돼 마지막 회차(2027-02-03 마감)는 130만 원입니다. (12/19 수집 기준)"]}],["$","p","2",{"children":["",["$","strong","1",{"children":"기다려도 싸지지 않는 이유"}],""]}],["$","ul","3",{"children":[["$","li","0",{"children":[["",["$","strong","1",{"children":"예상 낙찰가가 최저입찰가보다 훨씬 높습니다."}]," 추정 낙찰가는 약 2,030만 원, 80% 범위는 1,530만~2,680만 원입니다. 780만 원에 아무도 안 써야 다음 회차로 넘어가는데, 그럴 가능성은 낮습니다."],false]}],["$","li","1",{"children":[["",["$","strong","1",{"children":"압류재산은 80%가 1회차에 팔립니다."}]," 1,176건 기준이고 95% 구간은 77.6~82.5%입니다. 2회차까지는 87.8%, 3회차까지는 91.8%입니다."],false]}],["$","li","2",{"children":[["",["$","strong","1",{"children":"같은 차가 이미 두 번 낙찰됐습니다."}]," 2026-07-23에 1,510만 원, 2026-11-26에 1,455만 원이었습니다. 780만 원 근처에서는 경쟁이 붙는다는 뜻입니다."],false]}]]}],["$","p","4",{"children":["",["$","strong","1",{"children":"입찰 전에 꼭 확인할 점"}]," 두 번 낙찰되고도 다시 나온 이유는 데이터에 없습니다. 낙찰자가 잔금을 안 냈거나 매각이 취소됐을 수 있는데, 이는 제 추측입니다. 차 상태나 권리관계에서 뭔가 발견됐을 수도 있으니, 공고문·감정평가서를 보고 보관소에서 실물을 확인하세요. 재공매 사유는 공고 기관에 물어볼 수 있습니다."]}],["$","p","5",{"children":["",["$","strong","1",{"children":"입찰가 기준점"}],""]}],["$","ul","6",{"children":[["$","li","0",{"children":[["",["$","strong","1",{"children":"이 차의 실제 낙찰가:"}]," 1,455만 원과 1,510만 원이 가장 직접적인 기준입니다."],false]}],["$","li","1",{"children":[["",["$","strong","1",{"children":"비슷한 차 사례:"}]," 2019년식 67,426km 불용품이 2026-05에 2,386만 원에 낙찰됐습니다. 그 외 사례는 2023년 이전이라 참고도가 낮습니다."],false]}],["$","li","2",{"children":[["",["$","strong","1",{"children":"추정의 정확도:"}]," 이 방식은 실제 낙찰가와 보통 20% 차이가 났고, 압류재산에서는 34%로 더 컸습니다(87건). 압류재산은 약간 비싸게 추정하는 경향(+3.3%)이 있고, 80% 범위가 실제로 맞은 비율도 69%에 그쳤습니다. G80 학습 사례도 52건뿐입니다."],false]}]]}],["$","p","7",{"children":["그래서 모델 추정 2,030만 원보다 이 차의 과거 낙찰가인 1,450만~1,510만 원대를 더 믿을 만한 기준으로 보시면 됩니다. 얼마를 쓸지는 현장 확인 결과에 따라 정하세요. 사고 이력, 옵션, 차 상태는 추정에 반영되지 않았고, 이 숫자는 시중 중고차 시세가 아니라 공매 낙찰가입니다."]}]]}]
+10:["$","p",null,{"className":"summary","children":["실행 방법: ","claude -p(Claude Code 2.1.353), MCP 서버 onbid-car-auction(mcp/server.ts)만 연결, 내장 도구 없음, skills/onbid-auction/SKILL.md를 시스템 프롬프트에 붙임",". 도구 결과의 데이터는 그때 사이트 데이터 기준이라 지금 목록과 다를 수 있습니다."]}]
+20:Tc6e,{
+  "cluster": {
+    "id": 1,
+    "cars": 7505,
+    "ageYears": 10.367,
+    "km": 161934,
+    "estimate": 5018109,
+    "categories": [
+      {
+        "name": "승용차",
+        "share": 0.337
+      },
+      {
+        "name": "화물차",
+        "share": 0.249
+      },
+      {
+        "name": "승합차",
+        "share": 0.243
+      }
+    ],
+    "groups": [
+      {
+        "name": "그랜드스타렉스",
+        "share": 0.149
+      },
+      {
+        "name": "봉고",
+        "share": 0.084
+      },
+      {
+        "name": "포터",
+        "share": 0.08
+      }
+    ],
+    "soldAtFirstRoundRate": 0.841,
+    "priceToEstimateMedian": 1.023,
+    "priceToFirstMinBidMedian": 1.5,
+    "note": "묶음 경계가 흐림(실루엣 최고 0.242, 1에 가까울수록 또렷). 참고용이고 실제 비교는 아래 사례가 낫다."
+  },
+  "recentSales": {
+    "asOf": "2026-12-19T16:20:34.576Z",
+    "rule": "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순",
+    "rows": [
+      {
+        "opened": "2026-12-04",
+        "name": "기아 중형 승합 카니발 2199cc",
+        "year": 2016,
+        "km": 94908,
+        "price": 6888000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-12-03",
+        "name": "카니발, 56부9115",
+        "year": 2015,
+        "km": 100385,
+        "price": 5586000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-11-03",
+        "name": "기아자동차 대형 승용 카니발 2199cc",
+        "year": 2015,
+        "km": 94069,
+        "price": 8160000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-10-29",
+        "name": "기아자동차 카니발 R2.2디젤 11인승 디럭스 2016년 75저7709 157,613km",
+        "year": 2016,
+        "km": 157613,
+        "price": 7000000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-10-29",
+        "name": "기아자동차 카니발 R2.2디젤 11인승 디럭스 2016년 75저7592 106,626km",
+        "year": 2016,
+        "km": 106626,
+        "price": 5800000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-10-21",
+        "name": "기아자동차 중형 승합 카니발 2,199cc - 77라6171",
+        "year": 2016,
+        "km": 140149,
+        "price": 5530000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-10-15",
+        "name": "기아 대형차 올뉴카니발 2199cc",
+        "year": 2015,
+        "km": 122796,
+        "price": 7129000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-10-08",
+        "name": "기아자동차 중형 승합 카니발 2,199cc - 77라6171",
+        "year": 2016,
+        "km": 140149,
+        "price": 6700000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-09-18",
+        "name": "A3-카니발 74더9989",
+        "year": 2016,
+        "km": 164877,
+        "price": 4820000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-09-18",
+        "name": "A2-카니발 76다9931",
+        "year": 2016,
+        "km": 124684,
+        "price": 5860000,
+        "property": "불용품"
+      }
+    ]
+  }
+}11:["$","article","1",{"id":"run-2","className":"run","children":[["$","p",null,{"className":"badge","children":["실제 실행 기록 · ","2026-12-21 01:26"," · ","claude-fable-5-2"]}],["$","blockquote",null,{"children":"2016년식 카니발 13만 km면 공매 낙찰가가 얼마쯤이야? 근거가 되는 실제 낙찰 사례도 보여줘."}],["$","h2",null,{"children":["도구 호출 ",2,"번"]}],["$","ol",null,{"className":"steps","children":[["$","li","0",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"estimate_price"}]," ",["$","code",null,{"children":"{\"group\":\"카니발\",\"year\":2016,\"km\":130000}"}],["$","p",null,{"children":["→ ","예상 574만원(80% 312만원~1,053만원), 학습 872건, 검증 오차 중앙값 24.3%"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"{\n  \"group\": \"카니발\",\n  \"year\": 2016,\n  \"km\": 130000,\n  \"trainedOn\": 872,\n  \"estimate\": {\n    \"price\": 5735618,\n    \"low80\": 3123121,\n    \"high80\": 10533477\n  },\n  \"floorAppliedAt\": null,\n  \"validation\": {\n    \"how\": \"2026-06-16~2026-12-16 낙찰 1,724건을 그 전 데이터로만 학습해 맞혀 봄\",\n    \"medianAbsPctError\": 0.243,\n    \"within20pct\": 0.422,\n    \"interval80Coverage\": 0.808,\n    \"medianAbsPctErrorByWindow\": [\n      {\n        \"window\": \"2024-12-16~2025-06-16\",\n        \"value\": 0.266\n      },\n      {\n        \"window\": \"2025-06-16~2025-12-16\",\n        \"value\": 0.251\n      },\n      {\n        \"window\": \"2025-12-16~2026-06-16\",\n        \"value\": 0.265\n      },\n      {\n        \"window\": \"2026-06-16~2026-12-16\",\n        \"value\": 0.243\n      }\n    ]\n  },\n  \"caution\": \"추정값이다. 지난 검증에서 실제 낙찰가와의 차이(중앙값)가 validation.medianAbsPctError만큼 났다. 차 상태·사고·옵션은 모델에 없다.\"\n}"}]]}]]}],["$","li","1",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"similar_cars"}]," ",["$","code",null,{"children":"{\"group\":\"카니발\",\"year\":2016,\"km\":130000}"}],["$","p",null,{"children":["→ ","묶음 1번(첫 회차 낙찰 84.1%), 최근 사례 10건 482만원~816만원"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$20"}]]}]]}]]}],"$L21","$L22","$L23"]}]
+24:T3ff9,{
+  "dataAsOf": "2026-12-19T16:20:34.576Z",
+  "matched": 46,
+  "cars": [
+    {
+      "id": "2026-0900-048285",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7943) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 186844,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3000000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3000000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5190394,
+        "low80": 3747058,
+        "high80": 7189691
+      }
+    },
+    {
+      "id": "2026-1200-069425",
+      "name": "기아 중형 승용차 스포티지 1,685cc",
+      "group": "스포티지",
+      "category": "승용차",
+      "year": 2018,
+      "km": 208992,
+      "property": "불용품",
+      "region": "대전광역시",
+      "minBid": 4320000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 4320000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 7311269,
+        "low80": 4760388,
+        "high80": 11229054
+      }
+    },
+    {
+      "id": "2026-1200-069426",
+      "name": "기아 중형 승용차 스포티지 1,995cc",
+      "group": "스포티지",
+      "category": "승용차",
+      "year": 2017,
+      "km": 189881,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 4320000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 4320000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6293912,
+        "low80": 4097984,
+        "high80": 9666539
+      }
+    },
+    {
+      "id": "2026-1200-069961",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7984) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 175258,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3520000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3520000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5358593,
+        "low80": 3868484,
+        "high80": 7422678
+      }
+    },
+    {
+      "id": "2026-1200-069962",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7966) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 125589,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3960000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3960000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6326338,
+        "low80": 4567121,
+        "high80": 8763191
+      }
+    },
+    {
+      "id": "2026-1200-069963",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7964) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 100392,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3960000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3960000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 7072988,
+        "low80": 5106144,
+        "high80": 9797445
+      }
+    },
+    {
+      "id": "2026-1200-069964",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7961) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 122673,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3960000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3960000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6400815,
+        "low80": 4620887,
+        "high80": 8866356
+      }
+    },
+    {
+      "id": "2026-1200-069965",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7951) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 143671,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3850000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3850000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5916286,
+        "low80": 4271096,
+        "high80": 8195191
+      }
+    },
+    {
+      "id": "2026-1200-069966",
+      "name": "기아 중형차 K5 하이브리드(25모2704) 1999cc",
+      "group": "K5 하이브리드",
+      "category": "승용차",
+      "year": 2018,
+      "km": 231867,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 550000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 550000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 4750788,
+        "low80": 3150794,
+        "high80": 7163272
+      }
+    },
+    {
+      "id": "2026-1200-069967",
+      "name": "기아 중형차 K5 하이브리드(21소9287) 1999cc",
+      "group": "K5 하이브리드",
+      "category": "승용차",
+      "year": 2018,
+      "km": 214593,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3080000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3080000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 4926187,
+        "low80": 3267121,
+        "high80": 7427740
+      }
+    },
+    {
+      "id": "2026-1200-069968",
+      "name": "기아 중형차 K5 하이브리드(19어1406) 1999cc",
+      "group": "K5 하이브리드",
+      "category": "승용차",
+      "year": 2018,
+      "km": 204821,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3080000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3080000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5034884,
+        "low80": 3339210,
+        "high80": 7591633
+      }
+    },
+    {
+      "id": "2026-1200-069969",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7986) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 106288,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3850000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3850000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6874722,
+        "low80": 4963011,
+        "high80": 9522808
+      }
+    },
+    {
+      "id": "2026-1200-069843",
+      "name": "현대 중형차 아이오닉 일렉트릭(IONIQ ELECTRIC) 78cc (30모6453)",
+      "group": "아이오닉 전기",
+      "category": "승용차",
+      "year": 2017,
+      "km": 168636,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 2750000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 2750000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": null
+    },
+    {
+      "id": "2026-1200-069847",
+      "name": "쉐보레(GM대우) 경차 스파크 EV (66누0845)",
+      "group": "스파크 전기",
+      "category": "승용차",
+      "year": 2015,
+      "km": 74136,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 440000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 440000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 2892210,
+        "low80": 1767536,
+        "high80": 4732509
+      }
+    },
+    {
+      "id": "2026-1200-069848",
+      "name": "기아 소형 화물 봉고Ⅲ 1톤 2,497cc (86나8235)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2016,
+      "km": 141554,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5534740,
+        "low80": 3311337,
+        "high80": 9251051
+      }
+    },
+    {
+      "id": "2026-1200-069849",
+      "name": "현대 소형 화물 포터Ⅱ (PORTERⅡ) 2,497cc (83버9506)",
+      "group": "포터",
+      "category": "승용차",
+      "year": 2015,
+      "km": 142479,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 4149786,
+        "low80": 2433959,
+        "high80": 7075190
+      }
+    },
+    {
+      "id": "2026-1200-069850",
+      "name": "현대 소형 화물 포터Ⅱ (PORTERⅡ) 2,497cc (90고7935)",
+      "group": "포터",
+      "category": "승용차",
+      "year": 2015,
+      "km": 122156,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 4308084,
+        "low80": 2526805,
+        "high80": 7345081
+      }
+    },
+    {
+      "id": "2026-1200-069851",
+      "name": "기아 소형 화물 봉고Ⅲ 4륜구동 2,497cc (86저9657)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2015,
+      "km": 123649,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5169644,
+        "low80": 3092907,
+        "high80": 8640811
+      }
+    },
+    {
+      "id": "2026-1200-069852",
+      "name": "기아 소형 화물 봉고Ⅲ 1톤 2,497cc (86저9659)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2015,
+      "km": 102919,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5359892,
+        "low80": 3206729,
+        "high80": 8958801
+      }
+    },
+    {
+      "id": "2026-1200-069853",
+      "name": "현대 소형 화물 포터Ⅱ (PORTERⅡ) 2,497cc (90고7951)",
+      "group": "포터",
+      "category": "승용차",
+      "year": 2015,
+      "km": 54915,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5232986,
+        "low80": 3069285,
+        "high80": 8921995
+      }
+    },
+    {
+      "id": "2026-1200-069854",
+      "name": "기아 소형 화물 봉고Ⅲ 4륜구동 2,497cc (86나8224)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2016,
+      "km": 126702,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5656891,
+        "low80": 3384418,
+        "high80": 9455220
+      }
+    },
+    {
+      "id": "2026-1000-056696",
+      "name": "[폐차조건부 매각] 쉐보레(GM대우) 경차 스파크 EV (56러1051) 52cc",
+      "group": "스파크 전기",
+      "category": "승용차",
+      "year": 2015,
+      "km": 49297,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 880000,
+      "bidEnd": "2026-12-22 16:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-22 16:00",
+      "estimate": null
+    },
+    {
+      "id": "2026-1200-070152",
+      "name": "현대 소형 화물 그랜드 스타렉스(GRAND STAREX) 2,497cc (81수9474)",
+      "group": "그랜드스타렉스",
+      "category": "승용차",
+      "year": 2016,
+      "km": 16297,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 1100000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 1100000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 9292756,
+        "low80": 5036484,
+        "high80": 17145952
+      }
+    },
+    {
+      "id": "2026-1200-070153",
+      "name": "현대 소형 화물 그랜드 스타렉스(GRAND STAREX) 2,497cc (85로8310)",
+      "group": "그랜드스타렉스",
+      "category": "승용차",
+      "year": 2016,
+      "km": 75588,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 1100000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 1100000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 6048031,
+        "low80": 3277909,
+        "high80": 11159149
+      }
+    },
+    {
+      "id": "2026-1200-070154",
+      "name": "현대 소형 화물 그랜드 스타렉스(GRAND STAREX) 2,497cc (90보2026)",
+      "group": "그랜드스타렉스",
+      "category": "승용차",
+      "year": 2015,
+      "km": 54551,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 1100000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 1100000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 6005039,
+        "low80": 3254608,
+        "high80": 11079825
+      }
+    },
+    {
+      "id": "2026-1200-070294",
+      "name": "현대자동차 중형 승용 아반떼 1591cc",
+      "group": "아반떼",
+      "category": "승용차",
+      "year": 2016,
+      "km": 99951,
+      "property": "불용품",
+      "region": "세종특별자치시",
+      "minBid": 3000000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 3000000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 5816154,
+        "low80": 3279414,
+        "high80": 10315150
+      }
+    },
+    {
+      "id": "2026-1200-070334",
+      "name": "기아자동차 경형 승용 모닝 998cc",
+      "group": "모닝",
+      "category": "승용차",
+      "year": 2016,
+      "km": 112670,
+      "property": "불용품",
+      "region": "세종특별자치시",
+      "minBid": 2000000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 2000000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 3137694,
+        "low80": 2074803,
+        "high80": 4745087
+      }
+    },
+    {
+      "id": "2026-1200-070287",
+      "name": "현대 중형차 쏘나타 하이브리드(YF) 1999cc/1.43kwh",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2015,
+      "km": 120478,
+      "property": "기타일반재산",
+      "region": "전북특별자치도",
+      "minBid": 5000000,
+      "bidEnd": "2026-12-23 10:00",
+      "rounds": 1,
+      "lastMinBid": 5000000,
+      "lastBidEnd": "2026-12-23 10:00",
+      "estimate": {
+        "price": 5680173,
+        "low80": 4100640,
+        "high80": 7868129
+      }
+    },
+    {
+      "id": "2026-1200-068505",
+      "name": "현대자동차 중형승용 아이오닉 하이브리드 1580cc",
+      "group": "아이오닉 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 240740,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 3050000,
+      "bidEnd": "2026-12-23 16:00",
+      "rounds": 1,
+      "lastMinBid": 3050000,
+      "lastBidEnd": "2026-12-23 16:00",
+      "estimate": null
+    },
+    {
+      "id": "2026-1200-068508",
+      "name": "현대자동차 중형승용 아이오닉 하이브리드 1580cc",
+      "group": "아이오닉 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 265435,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 2950000,
+      "bidEnd": "2026-12-23 16:00",
+      "rounds": 1,
+      "lastMinBid": 2950000,
+      "lastBidEnd": "2026-12-23 16:00",
+      "estimate": null
+    }
+  ]
+}12:["$","article","2",{"id":"run-3","className":"run","children":[["$","p",null,{"className":"badge","children":["실제 실행 기록 · ","2026-12-21 01:25"," · ","claude-fable-5-2"]}],["$","blockquote",null,{"children":"출퇴근용으로 2015년 이후 승용차를 최저입찰가 500만 원 안쪽에서 찾고 있어. 지금 공매에 나온 것 중 괜찮은 걸 두세 대 골라서 입찰가 기준을 알려줘."}],["$","h2",null,{"children":["도구 호출 ",13,"번"]}],["$","ol",null,{"className":"steps","children":[["$","li","0",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"search_auctions"}]," ",["$","code",null,{"children":"{\"yearMin\":2015,\"maxMinBid\":5000000,\"personalOnly\":true,\"limit\":30}"}],["$","p",null,{"children":["→ ","46대 찾음: 2016년식 쏘나타 하이브리드 최저 300만원 · 2018년식 스포티지 최저 432만원 · 2017년식 스포티지 최저 432만원 …"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$24"}]]}]]}],"$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e","$L2f","$L30"]}],"$L31","$L32","$L33"]}]
+13:["$","$L34",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@35"}]}]
+21:["$","h2",null,{"children":"답"}]
+22:["$","div",null,{"className":"md","children":[["$","p","0",{"children":["2016년식 카니발 13만 km의 예상 공매 낙찰가는 ",["$","strong","1",{"children":"약 570만 원"}],"이고, 80% 범위는 ",["$","strong","3",{"children":"310만~1,050만 원"}],"입니다."]}],["$","p","1",{"children":["이 방식은 지난 6개월(2026-06-16~12-16) 낙찰 1,724건을 미리 맞혀 봤을 때 실제 낙찰가와 보통 24% 정도 차이가 났습니다. 20% 이내로 맞힌 경우는 42%였으니, 점추정보다 범위로 보시는 게 맞습니다."]}],["$","h3","2",{"children":["실제 낙찰 사례"]}],["$","p","3",{"children":["같은 계열, 연식 ±1년, 주행거리 ±30% 조건의 최근 낙찰 10건입니다(2026-12-19 수집 기준). 모두 불용품입니다."]}],["$","div","4",{"className":"table-wrap","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th","0",{"children":["개찰일"]}],["$","th","1",{"children":["물건"]}],["$","th","2",{"children":["연식"]}],["$","th","3",{"children":["주행거리"]}],["$","th","4",{"children":["낙찰가"]}]]}]}],["$","tbody",null,{"children":[["$","tr","0",{"children":[["$","td","0",{"children":["2026-12-04"]}],["$","td","1",{"children":["카니발 2199cc (중형 승합)"]}],["$","td","2",{"children":["2016"]}],["$","td","3",{"children":["94,908km"]}],["$","td","4",{"children":["689만 원"]}]]}],["$","tr","1",{"children":[["$","td","0",{"children":["2026-12-03"]}],["$","td","1",{"children":["카니발 56부9115"]}],["$","td","2",{"children":["2015"]}],["$","td","3",{"children":["100,385km"]}],["$","td","4",{"children":["559만 원"]}]]}],["$","tr","2",{"children":[["$","td","0",{"children":["2026-11-03"]}],["$","td","1",{"children":["카니발 2199cc (대형 승용)"]}],["$","td","2",{"children":["2015"]}],["$","td","3",{"children":["94,069km"]}],["$","td","4",{"children":["816만 원"]}]]}],["$","tr","3",{"children":[["$","td","0",{"children":["2026-10-29"]}],["$","td","1",{"children":["카니발 R2.2 디젤 11인승 디럭스 75저7709"]}],["$","td","2",{"children":["2016"]}],["$","td","3",{"children":["157,613km"]}],["$","td","4",{"children":["700만 원"]}]]}],["$","tr","4",{"children":[["$","td","0",{"children":["2026-10-29"]}],["$","td","1",{"children":["카니발 R2.2 디젤 11인승 디럭스 75저7592"]}],["$","td","2",{"children":["2016"]}],["$","td","3",{"children":["106,626km"]}],["$","td","4",{"children":["580만 원"]}]]}],["$","tr","5",{"children":[["$","td","0",{"children":["2026-10-21"]}],["$","td","1",{"children":["카니발 2,199cc 77라6171"]}],["$","td","2",{"children":["2016"]}],["$","td","3",{"children":["140,149km"]}],["$","td","4",{"children":["553만 원"]}]]}],["$","tr","6",{"children":[["$","td","0",{"children":["2026-10-15"]}],["$","td","1",{"children":["올뉴카니발 2199cc"]}],["$","td","2",{"children":["2015"]}],["$","td","3",{"children":["122,796km"]}],["$","td","4",{"children":["713만 원"]}]]}],["$","tr","7",{"children":[["$","td","0",{"children":["2026-10-08"]}],["$","td","1",{"children":["카니발 2,199cc 77라6171"]}],["$","td","2",{"children":["2016"]}],["$","td","3",{"children":["140,149km"]}],["$","td","4",{"children":["670만 원"]}]]}],["$","tr","8",{"children":[["$","td","0",{"children":["2026-09-18"]}],["$","td","1",{"children":["A3-카니발 74더9989"]}],["$","td","2",{"children":["2016"]}],["$","td","3",{"children":["164,877km"]}],["$","td","4",{"children":["482만 원"]}]]}],["$","tr","9",{"children":[["$","td","0",{"children":["2026-09-18"]}],["$","td","1",{"children":["A2-카니발 76다9931"]}],["$","td","2",{"children":["2016"]}],["$","td","3",{"children":["124,684km"]}],["$","td","4",{"children":["586만 원"]}]]}]]}]]}]}],["$","ul","5",{"children":[["$","li","0",{"children":[["",["$","strong","1",{"children":"사례 분포:"}]," 10건이 482만~816만 원에 걸쳐 있고 중앙값은 약 630만 원으로, 추정치 570만 원보다 조금 높습니다."],false]}],["$","li","1",{"children":[["",["$","strong","1",{"children":"가장 가까운 사례:"}]," 2016년식 124,684km가 586만 원, 2015년식 122,796km가 713만 원, 2016년식 140,149km가 553만~670만 원에 낙찰됐습니다."],false]}],["$","li","2",{"children":[["",["$","strong","1",{"children":"같은 차의 두 번 낙찰:"}]," 77라6171은 10월 8일 670만 원, 10월 21일 553만 원으로 두 번 나옵니다. 이유는 데이터에 없지만, 같은 차도 회차에 따라 100만 원 넘게 달라졌습니다."],false]}],["$","li","3",{"children":[["",["$","strong","1",{"children":"주행거리 외 변수:"}]," 157,613km 차가 700만 원, 106,626km 차가 580만 원에 팔렸습니다. 차 상태, 사고 이력, 옵션은 모델에 없으니 입찰 전에 공고 사진, 감정평가서, 현장 확인을 권합니다."],false]}]]}],["$","p","6",{"children":["이 숫자는 공매 낙찰가이며 시중 중고차 시세가 아닙니다. 특정 공고를 보고 계시면 최저입찰가와 재산 유형을 알려주세요. 그 조건을 넣어 다시 추정할 수 있습니다."]}]]}]
+23:["$","p",null,{"className":"summary","children":["실행 방법: ","claude -p(Claude Code 2.1.353), MCP 서버 onbid-car-auction(mcp/server.ts)만 연결, 내장 도구 없음, skills/onbid-auction/SKILL.md를 시스템 프롬프트에 붙임",". 도구 결과의 데이터는 그때 사이트 데이터 기준이라 지금 목록과 다를 수 있습니다."]}]
+36:T154b,{
+  "dataAsOf": "2026-12-19T16:20:34.576Z",
+  "matched": 10,
+  "cars": [
+    {
+      "id": "2026-1200-069425",
+      "name": "기아 중형 승용차 스포티지 1,685cc",
+      "group": "스포티지",
+      "category": "승용차",
+      "year": 2018,
+      "km": 208992,
+      "property": "불용품",
+      "region": "대전광역시",
+      "minBid": 4320000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 4320000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 7311269,
+        "low80": 4760388,
+        "high80": 11229054
+      }
+    },
+    {
+      "id": "2026-1200-069426",
+      "name": "기아 중형 승용차 스포티지 1,995cc",
+      "group": "스포티지",
+      "category": "승용차",
+      "year": 2017,
+      "km": 189881,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 4320000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 4320000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6293912,
+        "low80": 4097984,
+        "high80": 9666539
+      }
+    },
+    {
+      "id": "2026-1200-069966",
+      "name": "기아 중형차 K5 하이브리드(25모2704) 1999cc",
+      "group": "K5 하이브리드",
+      "category": "승용차",
+      "year": 2018,
+      "km": 231867,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 550000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 550000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 4750788,
+        "low80": 3150794,
+        "high80": 7163272
+      }
+    },
+    {
+      "id": "2026-1200-069967",
+      "name": "기아 중형차 K5 하이브리드(21소9287) 1999cc",
+      "group": "K5 하이브리드",
+      "category": "승용차",
+      "year": 2018,
+      "km": 214593,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3080000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3080000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 4926187,
+        "low80": 3267121,
+        "high80": 7427740
+      }
+    },
+    {
+      "id": "2026-1200-069968",
+      "name": "기아 중형차 K5 하이브리드(19어1406) 1999cc",
+      "group": "K5 하이브리드",
+      "category": "승용차",
+      "year": 2018,
+      "km": 204821,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3080000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3080000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5034884,
+        "low80": 3339210,
+        "high80": 7591633
+      }
+    },
+    {
+      "id": "2026-1200-069843",
+      "name": "현대 중형차 아이오닉 일렉트릭(IONIQ ELECTRIC) 78cc (30모6453)",
+      "group": "아이오닉 전기",
+      "category": "승용차",
+      "year": 2017,
+      "km": 168636,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 2750000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 2750000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": null
+    },
+    {
+      "id": "2026-12507-001",
+      "name": "경기도 화성시 만세구 남양읍 남양리 1077 오토마트 경기남부보관서 보관[364고5595, 2020년식 SM6, 최초등록일:(2020.02.03), 차대번호:KNMA4C2CMLP035477]",
+      "group": "SM6",
+      "category": "승용차",
+      "year": 2020,
+      "km": 83799,
+      "property": "압류재산",
+      "region": "경기도",
+      "minBid": 3600000,
+      "bidEnd": "2026-12-23 17:00",
+      "rounds": 4,
+      "lastMinBid": 1800000,
+      "lastBidEnd": "2027-01-20 17:00",
+      "estimate": null
+    },
+    {
+      "id": "2026-18341-002",
+      "name": "부산광역시 강서구 대저1동 1642-12 (주) 오토마트 부산보관서(현대자동차/그랜저/23우1781/연식2019)",
+      "group": "그랜저",
+      "category": "승용차",
+      "year": 2019,
+      "km": 188611,
+      "property": "압류재산",
+      "region": "부산광역시",
+      "minBid": 3500000,
+      "bidEnd": "2026-12-23 17:00",
+      "rounds": 2,
+      "lastMinBid": 2800000,
+      "lastBidEnd": "2027-01-06 17:00",
+      "estimate": {
+        "price": 10773285,
+        "low80": 5723251,
+        "high80": 20279325
+      }
+    },
+    {
+      "id": "2026-1200-070303",
+      "name": "현대 중형차 엑센트(ACCENT) 1368cc",
+      "group": "엑센트",
+      "category": "승용차",
+      "year": 2017,
+      "km": 170393,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 3500000,
+      "bidEnd": "2026-12-23 18:00",
+      "rounds": 1,
+      "lastMinBid": 3500000,
+      "lastBidEnd": "2026-12-23 18:00",
+      "estimate": {
+        "price": 3194012,
+        "low80": 2165904,
+        "high80": 4710142
+      }
+    },
+    {
+      "id": "2026-1200-070531",
+      "name": "기아 니로 하이브리드(휘발유+전기)",
+      "group": "니로 하이브리드",
+      "category": "SUV",
+      "year": 2017,
+      "km": 158399,
+      "property": "불용품",
+      "region": "서울특별시",
+      "minBid": 4530000,
+      "bidEnd": "2026-12-23 18:00",
+      "rounds": 1,
+      "lastMinBid": 4530000,
+      "lastBidEnd": "2026-12-23 18:00",
+      "estimate": null
+    }
+  ]
+}25:["$","li","1",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"search_auctions"}]," ",["$","code",null,{"children":"{\"yearMin\":2017,\"maxMinBid\":5000000,\"personalOnly\":true,\"limit\":30}"}],["$","p",null,{"children":["→ ","10대 찾음: 2018년식 스포티지 최저 432만원 · 2017년식 스포티지 최저 432만원 · 2018년식 K5 하이브리드 최저 55만원 …"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$36"}]]}]]}]
+37:T4000,{
+  "dataAsOf": "2026-12-19T16:20:34.576Z",
+  "matched": 36,
+  "cars": [
+    {
+      "id": "2026-0900-048285",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7943) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 186844,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3000000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3000000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5190394,
+        "low80": 3747058,
+        "high80": 7189691
+      }
+    },
+    {
+      "id": "2026-1200-069961",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7984) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 175258,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3520000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3520000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5358593,
+        "low80": 3868484,
+        "high80": 7422678
+      }
+    },
+    {
+      "id": "2026-1200-069962",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7966) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 125589,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3960000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3960000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6326338,
+        "low80": 4567121,
+        "high80": 8763191
+      }
+    },
+    {
+      "id": "2026-1200-069963",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7964) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 100392,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3960000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3960000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 7072988,
+        "low80": 5106144,
+        "high80": 9797445
+      }
+    },
+    {
+      "id": "2026-1200-069964",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7961) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 122673,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3960000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3960000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6400815,
+        "low80": 4620887,
+        "high80": 8866356
+      }
+    },
+    {
+      "id": "2026-1200-069965",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7951) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 143671,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3850000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3850000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5916286,
+        "low80": 4271096,
+        "high80": 8195191
+      }
+    },
+    {
+      "id": "2026-1200-069969",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7986) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 106288,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3850000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3850000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6874722,
+        "low80": 4963011,
+        "high80": 9522808
+      }
+    },
+    {
+      "id": "2026-1200-069847",
+      "name": "쉐보레(GM대우) 경차 스파크 EV (66누0845)",
+      "group": "스파크 전기",
+      "category": "승용차",
+      "year": 2015,
+      "km": 74136,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 440000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 440000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 2892210,
+        "low80": 1767536,
+        "high80": 4732509
+      }
+    },
+    {
+      "id": "2026-1200-069848",
+      "name": "기아 소형 화물 봉고Ⅲ 1톤 2,497cc (86나8235)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2016,
+      "km": 141554,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5534740,
+        "low80": 3311337,
+        "high80": 9251051
+      }
+    },
+    {
+      "id": "2026-1200-069849",
+      "name": "현대 소형 화물 포터Ⅱ (PORTERⅡ) 2,497cc (83버9506)",
+      "group": "포터",
+      "category": "승용차",
+      "year": 2015,
+      "km": 142479,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 4149786,
+        "low80": 2433959,
+        "high80": 7075190
+      }
+    },
+    {
+      "id": "2026-1200-069850",
+      "name": "현대 소형 화물 포터Ⅱ (PORTERⅡ) 2,497cc (90고7935)",
+      "group": "포터",
+      "category": "승용차",
+      "year": 2015,
+      "km": 122156,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 4308084,
+        "low80": 2526805,
+        "high80": 7345081
+      }
+    },
+    {
+      "id": "2026-1200-069851",
+      "name": "기아 소형 화물 봉고Ⅲ 4륜구동 2,497cc (86저9657)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2015,
+      "km": 123649,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5169644,
+        "low80": 3092907,
+        "high80": 8640811
+      }
+    },
+    {
+      "id": "2026-1200-069852",
+      "name": "기아 소형 화물 봉고Ⅲ 1톤 2,497cc (86저9659)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2015,
+      "km": 102919,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5359892,
+        "low80": 3206729,
+        "high80": 8958801
+      }
+    },
+    {
+      "id": "2026-1200-069853",
+      "name": "현대 소형 화물 포터Ⅱ (PORTERⅡ) 2,497cc (90고7951)",
+      "group": "포터",
+      "category": "승용차",
+      "year": 2015,
+      "km": 54915,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5232986,
+        "low80": 3069285,
+        "high80": 8921995
+      }
+    },
+    {
+      "id": "2026-1200-069854",
+      "name": "기아 소형 화물 봉고Ⅲ 4륜구동 2,497cc (86나8224)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2016,
+      "km": 126702,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5656891,
+        "low80": 3384418,
+        "high80": 9455220
+      }
+    },
+    {
+      "id": "2026-1000-056696",
+      "name": "[폐차조건부 매각] 쉐보레(GM대우) 경차 스파크 EV (56러1051) 52cc",
+      "group": "스파크 전기",
+      "category": "승용차",
+      "year": 2015,
+      "km": 49297,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 880000,
+      "bidEnd": "2026-12-22 16:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-22 16:00",
+      "estimate": null
+    },
+    {
+      "id": "2026-1200-070152",
+      "name": "현대 소형 화물 그랜드 스타렉스(GRAND STAREX) 2,497cc (81수9474)",
+      "group": "그랜드스타렉스",
+      "category": "승용차",
+      "year": 2016,
+      "km": 16297,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 1100000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 1100000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 9292756,
+        "low80": 5036484,
+        "high80": 17145952
+      }
+    },
+    {
+      "id": "2026-1200-070153",
+      "name": "현대 소형 화물 그랜드 스타렉스(GRAND STAREX) 2,497cc (85로8310)",
+      "group": "그랜드스타렉스",
+      "category": "승용차",
+      "year": 2016,
+      "km": 75588,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 1100000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 1100000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 6048031,
+        "low80": 3277909,
+        "high80": 11159149
+      }
+    },
+    {
+      "id": "2026-1200-070154",
+      "name": "현대 소형 화물 그랜드 스타렉스(GRAND STAREX) 2,497cc (90보2026)",
+      "group": "그랜드스타렉스",
+      "category": "승용차",
+      "year": 2015,
+      "km": 54551,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 1100000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 1100000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 6005039,
+        "low80": 3254608,
+        "high80": 11079825
+      }
+    },
+    {
+      "id": "2026-1200-070294",
+      "name": "현대자동차 중형 승용 아반떼 1591cc",
+      "group": "아반떼",
+      "category": "승용차",
+      "year": 2016,
+      "km": 99951,
+      "property": "불용품",
+      "region": "세종특별자치시",
+      "minBid": 3000000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 3000000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 5816154,
+        "low80": 3279414,
+        "high80": 10315150
+      }
+    },
+    {
+      "id": "2026-1200-070334",
+      "name": "기아자동차 경형 승용 모닝 998cc",
+      "group": "모닝",
+      "category": "승용차",
+      "year": 2016,
+      "km": 112670,
+      "property": "불용품",
+      "region": "세종특별자치시",
+      "minBid": 2000000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 2000000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 3137694,
+        "low80": 2074803,
+        "high80": 4745087
+      }
+    },
+    {
+      "id": "2026-1200-070287",
+      "name": "현대 중형차 쏘나타 하이브리드(YF) 1999cc/1.43kwh",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2015,
+      "km": 120478,
+      "property": "기타일반재산",
+      "region": "전북특별자치도",
+      "minBid": 5000000,
+      "bidEnd": "2026-12-23 10:00",
+      "rounds": 1,
+      "lastMinBid": 5000000,
+      "lastBidEnd": "2026-12-23 10:00",
+      "estimate": {
+        "price": 5680173,
+        "low80": 4100640,
+        "high80": 7868129
+      }
+    },
+    {
+      "id": "2026-1200-068505",
+      "name": "현대자동차 중형승용 아이오닉 하이브리드 1580cc",
+      "group": "아이오닉 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 240740,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 3050000,
+      "bidEnd": "2026-12-23 16:00",
+      "rounds": 1,
+      "lastMinBid": 3050000,
+      "lastBidEnd": "2026-12-23 16:00",
+      "estimate": null
+    },
+    {
+      "id": "2026-1200-068508",
+      "name": "현대자동차 중형승용 아이오닉 하이브리드 1580cc",
+      "group": "아이오닉 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 265435,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 2950000,
+      "bidEnd": "2026-12-23 16:00",
+      "rounds": 1,
+      "lastMinBid": 2950000,
+      "lastBidEnd": "2026-12-23 16:00",
+      "estimate": null
+    },
+    {
+      "id": "2025-15540-004",
+      "name": "대전광역시 유성구 복용동 579-15 [18소8511, EQ900, 2016년식]",
+      "group": "G90",
+      "category": "승용차",
+      "year": 2016,
+      "km": 237486,
+      "property": "압류재산",
+      "region": "대전광역시",
+      "minBid": 3000000,
+      "bidEnd": "2026-12-23 17:00",
+      "rounds": 3,
+      "lastMinBid": 2000000,
+      "lastBidEnd": "2027-01-13 17:00",
+      "estimate": {
+        "price": 9868419,
+        "low80": 6951788,
+        "high80": 14008727
+      }
+    },
+    {
+      "id": "2026-11612-001",
+      "name": "기아자동차 카니발 리무진 2016(년식) 2199(배기량)",
+      "group": "카니발 리무진",
+      "category": "승용차",
+      "year": 2016,
+      "km": 263872,
+      "property": "압류재산",
+      "region": "대전광역시",
+      "minBid": 4000000,
+      "bidEnd": "2026-12-23 17:00",
+      "rounds": 8,
+      "lastMinBid": 1200000,
+      "lastBidEnd": "2027-03-03 17:00",
+      "estimate": {
+        "price": 8728709,
+        "low80": 5722081,
+        "high80": 13315150
+      }
+    },
+    {
+      "id": "2026-1200-070284",
+      "name": "현대 경차 모닝 998cc",
+      "group": "모닝",
+      "category": "승용차",
+      "year": 2016,
+      "km": 157513,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 1800000,
+      "bidEnd": "2026-12-23 18:00",
+      "rounds": 1,
+      "lastMinBid": 1800000,
+      "lastBidEnd": "2026-12-23 18:00",
+      "estimate": {
+        "price": 2809570,
+        "low80": 1857831,
+        "high80": 4248870
+      }
+    },
+    {
+      "id": "2025-0800-059769",
+      "name": "[공매][41무7713] 기아자동차 모닝 995cc",
+      "group": "모닝",
+      "category": "승용차",
+      "year": 2015,
+      "km": 120337,
+      "property": "불용품",
+      "region": "강원특별자치도",
+      "minBid": 2200000,
+      "bidEnd": "2026-12-28 18:00",
+      "rounds": 1,
+      "lastMinBid": 2200000,
+      "lastBidEnd": "2026-12-28 18:00",
+      "estimate": {
+        "price": 2685755,
+        "low80": 2200000,
+        "high80": 4061627
+      }
+    },
+    {
+      "id": "2025-0800-059779",
+      "name": "[공매][57두4642] 기아자동차 모닝 춘천",
+      "group": "모닝",
+      "category": "승용차",
+      "year": 2015,
+      "km": 120337,
+      "property": "불용품",
+      "region": "강원특별자치도",
+      "minBid": 1980000,
+      "bidEnd": "2026-12-28 18:00",
+      "rounds": 1,
+      "lastMinBid": 1980000,
+      "lastBidEnd": "2026-12-28 18:00",
+      "estimate": {
+        "price": 2685755,
+        "low80": 1980000,
+        "high80": 4061627
+      }
+    },
+    {
+      "id": "2026-1000-056526",
+      "name": "[공매]쉐보레 스파크EV(41무7932) 춘천",
+      "group": "스파크 전기",
+      "category": "승용차",
+      "year": 2015,
+      "km": 57484,
+      "property": "불용품",
+      "region": "강원특별자치도",
+      "minBid": 2200000,
+      "bidEnd": "2026-12-28 18:00",
+      "rounds": 1,
+      "lastMinBid": 2200000,
+      "lastBidEnd": "2026-12-28 18:00",
+      "estimate": {
+        "price": 2919231,
+        "low80": 2200000,
+        "high80": 4776723
+      }
+    }
+  ]
+}26:["$","li","2",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"search_auctions"}]," ",["$","code",null,{"children":"{\"yearMin\":2015,\"yearMax\":2016,\"maxMinBid\":5000000,\"personalOnly\":true,\"limit\":30}"}],["$","p",null,{"children":["→ ","36대 찾음: 2016년식 쏘나타 하이브리드 최저 300만원 · 2016년식 쏘나타 하이브리드 최저 352만원 · 2016년식 쏘나타 하이브리드 최저 396만원 …"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$37"}]]}]]}]
+38:T517,{
+  "group": "아반떼",
+  "year": 2016,
+  "km": 99951,
+  "trainedOn": 958,
+  "estimate": {
+    "price": 5819561,
+    "low80": 3282081,
+    "high80": 10318845
+  },
+  "floorAppliedAt": 3000000,
+  "validation": {
+    "how": "2026-06-16~2026-12-16 낙찰 1,476건을 그 전 데이터로만 학습해 맞혀 봄(최저입찰가 하한 적용, 최저입찰가 있는 건만)",
+    "medianAbsPctError": 0.204,
+    "within20pct": 0.492,
+    "interval80Coverage": 0.808,
+    "medianAbsPctErrorByWindow": [
+      {
+        "window": "2024-12-16~2025-06-16",
+        "value": 0.216
+      },
+      {
+        "window": "2025-06-16~2025-12-16",
+        "value": 0.206
+      },
+      {
+        "window": "2025-12-16~2026-06-16",
+        "value": 0.2
+      },
+      {
+        "window": "2026-06-16~2026-12-16",
+        "value": 0.204
+      }
+    ],
+    "property": {
+      "label": "불용품",
+      "n": 4094,
+      "medianAbsPctError": 0.25,
+      "bias": 0.03,
+      "interval80Coverage": 0.792,
+      "note": "bias +면 이 유형은 비싸게, -면 싸게 예측해 왔음(하한 적용 전 기본 식 기준)"
+    }
+  },
+  "caution": "추정값이다. 지난 검증에서 실제 낙찰가와의 차이(중앙값)가 validation.medianAbsPctError만큼 났다. 차 상태·사고·옵션은 모델에 없다."
+}27:["$","li","3",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"estimate_price"}]," ",["$","code",null,{"children":"{\"group\":\"아반떼\",\"year\":2016,\"km\":99951,\"minBid\":3000000,\"property\":\"불용품\"}"}],["$","p",null,{"children":["→ ","예상 582만원(80% 328만원~1,032만원), 학습 958건, 검증 오차 중앙값 20.4%"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$38"}]]}]]}]
+39:T515,{
+  "group": "모닝",
+  "year": 2016,
+  "km": 112670,
+  "trainedOn": 2846,
+  "estimate": {
+    "price": 3136894,
+    "low80": 2074111,
+    "high80": 4744252
+  },
+  "floorAppliedAt": 2000000,
+  "validation": {
+    "how": "2026-06-16~2026-12-16 낙찰 1,476건을 그 전 데이터로만 학습해 맞혀 봄(최저입찰가 하한 적용, 최저입찰가 있는 건만)",
+    "medianAbsPctError": 0.204,
+    "within20pct": 0.492,
+    "interval80Coverage": 0.808,
+    "medianAbsPctErrorByWindow": [
+      {
+        "window": "2024-12-16~2025-06-16",
+        "value": 0.216
+      },
+      {
+        "window": "2025-06-16~2025-12-16",
+        "value": 0.206
+      },
+      {
+        "window": "2025-12-16~2026-06-16",
+        "value": 0.2
+      },
+      {
+        "window": "2026-06-16~2026-12-16",
+        "value": 0.204
+      }
+    ],
+    "property": {
+      "label": "불용품",
+      "n": 4094,
+      "medianAbsPctError": 0.25,
+      "bias": 0.03,
+      "interval80Coverage": 0.792,
+      "note": "bias +면 이 유형은 비싸게, -면 싸게 예측해 왔음(하한 적용 전 기본 식 기준)"
+    }
+  },
+  "caution": "추정값이다. 지난 검증에서 실제 낙찰가와의 차이(중앙값)가 validation.medianAbsPctError만큼 났다. 차 상태·사고·옵션은 모델에 없다."
+}28:["$","li","4",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"estimate_price"}]," ",["$","code",null,{"children":"{\"group\":\"모닝\",\"year\":2016,\"km\":112670,\"minBid\":2000000,\"property\":\"불용품\"}"}],["$","p",null,{"children":["→ ","예상 314만원(80% 207만원~474만원), 학습 2846건, 검증 오차 중앙값 20.4%"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$39"}]]}]]}]
+3a:Tc12,{
+  "cluster": {
+    "id": 1,
+    "cars": 7505,
+    "ageYears": 10.367,
+    "km": 161934,
+    "estimate": 5018109,
+    "categories": [
+      {
+        "name": "승용차",
+        "share": 0.337
+      },
+      {
+        "name": "화물차",
+        "share": 0.249
+      },
+      {
+        "name": "승합차",
+        "share": 0.243
+      }
+    ],
+    "groups": [
+      {
+        "name": "그랜드스타렉스",
+        "share": 0.149
+      },
+      {
+        "name": "봉고",
+        "share": 0.084
+      },
+      {
+        "name": "포터",
+        "share": 0.08
+      }
+    ],
+    "soldAtFirstRoundRate": 0.841,
+    "priceToEstimateMedian": 1.023,
+    "priceToFirstMinBidMedian": 1.5,
+    "note": "묶음 경계가 흐림(실루엣 최고 0.242, 1에 가까울수록 또렷). 참고용이고 실제 비교는 아래 사례가 낫다."
+  },
+  "recentSales": {
+    "asOf": "2026-12-19T16:20:34.576Z",
+    "rule": "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순",
+    "rows": [
+      {
+        "opened": "2026-12-11",
+        "name": "현대자동차 아반떼 2016년 30조0894 96,623km",
+        "year": 2016,
+        "km": 96623,
+        "price": 5111000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-10-01",
+        "name": "아반떼 18조0734 매각",
+        "year": 2016,
+        "km": 111789,
+        "price": 4110000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-09-15",
+        "name": "아반떼 18조0734 매각",
+        "year": 2016,
+        "km": 111789,
+        "price": 4200000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-09-04",
+        "name": "현대자동차 중형 승용 아반떼 1591cc",
+        "year": 2015,
+        "km": 107655,
+        "price": 3679000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-08-03",
+        "name": "현대자동차 중형승용 아반떼 2016년식 1,599cc",
+        "year": 2016,
+        "km": 95820,
+        "price": 7560000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-07-14",
+        "name": "불용 아반떼(57버0740)",
+        "year": 2016,
+        "km": 79964,
+        "price": 5210000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-05-27",
+        "name": "아반떼(04노5503)",
+        "year": 2016,
+        "km": 125202,
+        "price": 3688000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-05-07",
+        "name": "현대 중형차 아반떼MD 1582cc",
+        "year": 2015,
+        "km": 127619,
+        "price": 3240000,
+        "property": "기타일반재산"
+      },
+      {
+        "opened": "2026-02-27",
+        "name": "현대자동차 중형 승용 아반떼 1,591cc - 13주0742",
+        "year": 2016,
+        "km": 123681,
+        "price": 6111000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2025-08-27",
+        "name": "A1-아반떼,37거0584",
+        "year": 2016,
+        "km": 126491,
+        "price": 5670000,
+        "property": "불용품"
+      }
+    ]
+  }
+}29:["$","li","5",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"similar_cars"}]," ",["$","code",null,{"children":"{\"group\":\"아반떼\",\"year\":2016,\"km\":99951}"}],["$","p",null,{"children":["→ ","묶음 1번(첫 회차 낙찰 84.1%), 최근 사례 10건 324만원~756만원"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$3a"}]]}]]}]
+3b:Tbbb,{
+  "cluster": {
+    "id": 2,
+    "cars": 7219,
+    "ageYears": 13.485,
+    "km": 114007,
+    "estimate": 2143063,
+    "categories": [
+      {
+        "name": "승용차",
+        "share": 0.705
+      },
+      {
+        "name": "화물차",
+        "share": 0.166
+      },
+      {
+        "name": "승합차",
+        "share": 0.082
+      }
+    ],
+    "groups": [
+      {
+        "name": "모닝",
+        "share": 0.232
+      },
+      {
+        "name": "스파크",
+        "share": 0.064
+      },
+      {
+        "name": "포터",
+        "share": 0.061
+      }
+    ],
+    "soldAtFirstRoundRate": 0.86,
+    "priceToEstimateMedian": 1.011,
+    "priceToFirstMinBidMedian": 1.591,
+    "note": "묶음 경계가 흐림(실루엣 최고 0.242, 1에 가까울수록 또렷). 참고용이고 실제 비교는 아래 사례가 낫다."
+  },
+  "recentSales": {
+    "asOf": "2026-12-19T16:20:34.576Z",
+    "rule": "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순",
+    "rows": [
+      {
+        "opened": "2026-12-18",
+        "name": "모닝, 10서1584",
+        "year": 2017,
+        "km": 122837,
+        "price": 2689000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-12-18",
+        "name": "기아 경차 모닝밴 998cc",
+        "year": 2016,
+        "km": 110535,
+        "price": 2550000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-12-07",
+        "name": "기아 경차 모닝(밴) 998cc (33마0684)",
+        "year": 2016,
+        "km": 90648,
+        "price": 1460000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-12-04",
+        "name": "기아 경차 모닝 998cc",
+        "year": 2015,
+        "km": 85981,
+        "price": 2680000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-11-30",
+        "name": "2016년식 모닝 차량",
+        "year": 2016,
+        "km": 115075,
+        "price": 3520000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-11-16",
+        "name": "K-water 동두천수도지사 모닝(기아, 998cc)",
+        "year": 2016,
+        "km": 80978,
+        "price": 3540000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-11-13",
+        "name": "기아 경차 모닝 998cc",
+        "year": 2016,
+        "km": 123052,
+        "price": 4020000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-11-09",
+        "name": "기아 경차 모닝 998cc",
+        "year": 2016,
+        "km": 88787,
+        "price": 3990000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-11-09",
+        "name": "기아 경차 모닝 998cc",
+        "year": 2016,
+        "km": 139327,
+        "price": 2710000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-10-23",
+        "name": "기아 경차 모닝 998cc",
+        "year": 2015,
+        "km": 117420,
+        "price": 1320000,
+        "property": "기타일반재산"
+      }
+    ]
+  }
+}2a:["$","li","6",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"similar_cars"}]," ",["$","code",null,{"children":"{\"group\":\"모닝\",\"year\":2016,\"km\":112670}"}],["$","p",null,{"children":["→ ","묶음 2번(첫 회차 낙찰 86.0%), 최근 사례 10건 132만원~402만원"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$3b"}]]}]]}]
+3c:T505,{
+  "property": "불용품",
+  "items": 38090,
+  "dataEnd": "2026-12-18",
+  "method": "물건 단위 부트스트랩 500회(시드 1), 2.5·97.5 백분위. 진행 중·끝남 구분은 그대로 두고 물건만 다시 뽑는다",
+  "cumulativeSold": [
+    {
+      "round": 1,
+      "share": 0.843,
+      "ci95": [
+        0.839,
+        0.846
+      ]
+    },
+    {
+      "round": 2,
+      "share": 0.895,
+      "ci95": [
+        0.892,
+        0.898
+      ]
+    },
+    {
+      "round": 3,
+      "share": 0.918,
+      "ci95": [
+        0.916,
+        0.921
+      ]
+    },
+    {
+      "round": 4,
+      "share": 0.93,
+      "ci95": [
+        0.928,
+        0.933
+      ]
+    },
+    {
+      "round": 5,
+      "share": 0.939,
+      "ci95": [
+        0.936,
+        0.941
+      ]
+    },
+    {
+      "round": 6,
+      "share": 0.944,
+      "ci95": [
+        0.942,
+        0.946
+      ]
+    },
+    {
+      "round": 8,
+      "share": 0.949,
+      "ci95": [
+        0.947,
+        0.951
+      ]
+    },
+    {
+      "round": 10,
+      "share": 0.949,
+      "ci95": [
+        0.947,
+        0.951
+      ]
+    }
+  ],
+  "endedUnsold": {
+    "share": 0.05,
+    "ci95": [
+      0.048,
+      0.053
+    ],
+    "note": "수의계약 단계로 넘어가거나 더 공고되지 않고 끝난 비율"
+  }
+}2b:["$","li","7",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"sale_timing"}]," ",["$","code",null,{"children":"{\"property\":\"불용품\"}"}],["$","p",null,{"children":["→ ","불용품 38,090건: 1회차 84.3%(95% 83.9%~84.6%), 3회차까지 91.8%"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$3c"}]]}]]}]
+3d:T1fc5,{
+  "dataAsOf": "2026-12-19T16:20:34.576Z",
+  "matched": 15,
+  "cars": [
+    {
+      "id": "2026-1200-069847",
+      "name": "쉐보레(GM대우) 경차 스파크 EV (66누0845)",
+      "group": "스파크 전기",
+      "category": "승용차",
+      "year": 2015,
+      "km": 74136,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 440000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 440000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 2892210,
+        "low80": 1767536,
+        "high80": 4732509
+      }
+    },
+    {
+      "id": "2026-1200-069849",
+      "name": "현대 소형 화물 포터Ⅱ (PORTERⅡ) 2,497cc (83버9506)",
+      "group": "포터",
+      "category": "승용차",
+      "year": 2015,
+      "km": 142479,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 4149786,
+        "low80": 2433959,
+        "high80": 7075190
+      }
+    },
+    {
+      "id": "2026-1200-069850",
+      "name": "현대 소형 화물 포터Ⅱ (PORTERⅡ) 2,497cc (90고7935)",
+      "group": "포터",
+      "category": "승용차",
+      "year": 2015,
+      "km": 122156,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 4308084,
+        "low80": 2526805,
+        "high80": 7345081
+      }
+    },
+    {
+      "id": "2026-1200-069851",
+      "name": "기아 소형 화물 봉고Ⅲ 4륜구동 2,497cc (86저9657)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2015,
+      "km": 123649,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5169644,
+        "low80": 3092907,
+        "high80": 8640811
+      }
+    },
+    {
+      "id": "2026-1200-069852",
+      "name": "기아 소형 화물 봉고Ⅲ 1톤 2,497cc (86저9659)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2015,
+      "km": 102919,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5359892,
+        "low80": 3206729,
+        "high80": 8958801
+      }
+    },
+    {
+      "id": "2026-1200-069853",
+      "name": "현대 소형 화물 포터Ⅱ (PORTERⅡ) 2,497cc (90고7951)",
+      "group": "포터",
+      "category": "승용차",
+      "year": 2015,
+      "km": 54915,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5232986,
+        "low80": 3069285,
+        "high80": 8921995
+      }
+    },
+    {
+      "id": "2026-1000-056696",
+      "name": "[폐차조건부 매각] 쉐보레(GM대우) 경차 스파크 EV (56러1051) 52cc",
+      "group": "스파크 전기",
+      "category": "승용차",
+      "year": 2015,
+      "km": 49297,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 880000,
+      "bidEnd": "2026-12-22 16:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-22 16:00",
+      "estimate": null
+    },
+    {
+      "id": "2026-1200-070154",
+      "name": "현대 소형 화물 그랜드 스타렉스(GRAND STAREX) 2,497cc (90보2026)",
+      "group": "그랜드스타렉스",
+      "category": "승용차",
+      "year": 2015,
+      "km": 54551,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 1100000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 1100000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 6005039,
+        "low80": 3254608,
+        "high80": 11079825
+      }
+    },
+    {
+      "id": "2026-1200-070287",
+      "name": "현대 중형차 쏘나타 하이브리드(YF) 1999cc/1.43kwh",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2015,
+      "km": 120478,
+      "property": "기타일반재산",
+      "region": "전북특별자치도",
+      "minBid": 5000000,
+      "bidEnd": "2026-12-23 10:00",
+      "rounds": 1,
+      "lastMinBid": 5000000,
+      "lastBidEnd": "2026-12-23 10:00",
+      "estimate": {
+        "price": 5680173,
+        "low80": 4100640,
+        "high80": 7868129
+      }
+    },
+    {
+      "id": "2025-0800-059769",
+      "name": "[공매][41무7713] 기아자동차 모닝 995cc",
+      "group": "모닝",
+      "category": "승용차",
+      "year": 2015,
+      "km": 120337,
+      "property": "불용품",
+      "region": "강원특별자치도",
+      "minBid": 2200000,
+      "bidEnd": "2026-12-28 18:00",
+      "rounds": 1,
+      "lastMinBid": 2200000,
+      "lastBidEnd": "2026-12-28 18:00",
+      "estimate": {
+        "price": 2685755,
+        "low80": 2200000,
+        "high80": 4061627
+      }
+    },
+    {
+      "id": "2025-0800-059779",
+      "name": "[공매][57두4642] 기아자동차 모닝 춘천",
+      "group": "모닝",
+      "category": "승용차",
+      "year": 2015,
+      "km": 120337,
+      "property": "불용품",
+      "region": "강원특별자치도",
+      "minBid": 1980000,
+      "bidEnd": "2026-12-28 18:00",
+      "rounds": 1,
+      "lastMinBid": 1980000,
+      "lastBidEnd": "2026-12-28 18:00",
+      "estimate": {
+        "price": 2685755,
+        "low80": 1980000,
+        "high80": 4061627
+      }
+    },
+    {
+      "id": "2026-1000-056526",
+      "name": "[공매]쉐보레 스파크EV(41무7932) 춘천",
+      "group": "스파크 전기",
+      "category": "승용차",
+      "year": 2015,
+      "km": 57484,
+      "property": "불용품",
+      "region": "강원특별자치도",
+      "minBid": 2200000,
+      "bidEnd": "2026-12-28 18:00",
+      "rounds": 1,
+      "lastMinBid": 2200000,
+      "lastBidEnd": "2026-12-28 18:00",
+      "estimate": {
+        "price": 2919231,
+        "low80": 2200000,
+        "high80": 4776723
+      }
+    },
+    {
+      "id": "2026-1200-070748",
+      "name": "[공매]르노 SM3 Z.E.(41부4852) 춘천",
+      "group": "SM3 전기",
+      "category": "승용차",
+      "year": 2015,
+      "km": 28588,
+      "property": "불용품",
+      "region": "강원특별자치도",
+      "minBid": 4290000,
+      "bidEnd": "2026-12-28 18:00",
+      "rounds": 1,
+      "lastMinBid": 4290000,
+      "lastBidEnd": "2026-12-28 18:00",
+      "estimate": {
+        "price": 4290000,
+        "low80": 4290000,
+        "high80": 4830227
+      }
+    },
+    {
+      "id": "2026-1200-070750",
+      "name": "[공매][24루3502] 쉐보레 스파크 춘천",
+      "group": "스파크",
+      "category": "승용차",
+      "year": 2015,
+      "km": 118889,
+      "property": "불용품",
+      "region": "강원특별자치도",
+      "minBid": 1210000,
+      "bidEnd": "2026-12-28 18:00",
+      "rounds": 1,
+      "lastMinBid": 1210000,
+      "lastBidEnd": "2026-12-28 18:00",
+      "estimate": {
+        "price": 1351035,
+        "low80": 1210000,
+        "high80": 2055419
+      }
+    },
+    {
+      "id": "2026-1200-070164",
+      "name": "르노 중형 승용 SM3.Z.E 74cc (41부4820)",
+      "group": "SM3 전기",
+      "category": "승용차",
+      "year": 2015,
+      "km": 42964,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 495000,
+      "bidEnd": "2026-12-31 18:00",
+      "rounds": 1,
+      "lastMinBid": 495000,
+      "lastBidEnd": "2026-12-31 18:00",
+      "estimate": {
+        "price": 1530955,
+        "low80": 558902,
+        "high80": 4193625
+      }
+    }
+  ]
+}2c:["$","li","8",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"search_auctions"}]," ",["$","code",null,{"children":"{\"yearMin\":2015,\"yearMax\":2015,\"maxMinBid\":5000000,\"personalOnly\":true,\"limit\":30}"}],["$","p",null,{"children":["→ ","15대 찾음: 2015년식 스파크 전기 최저 44만원 · 2015년식 포터 최저 88만원 · 2015년식 포터 최저 88만원 …"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$3d"}]]}]]}]
+3e:T2c30,{
+  "dataAsOf": "2026-12-19T16:20:34.576Z",
+  "matched": 21,
+  "cars": [
+    {
+      "id": "2026-0900-048285",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7943) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 186844,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3000000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3000000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5190394,
+        "low80": 3747058,
+        "high80": 7189691
+      }
+    },
+    {
+      "id": "2026-1200-069961",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7984) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 175258,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3520000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3520000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5358593,
+        "low80": 3868484,
+        "high80": 7422678
+      }
+    },
+    {
+      "id": "2026-1200-069962",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7966) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 125589,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3960000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3960000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6326338,
+        "low80": 4567121,
+        "high80": 8763191
+      }
+    },
+    {
+      "id": "2026-1200-069963",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7964) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 100392,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3960000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3960000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 7072988,
+        "low80": 5106144,
+        "high80": 9797445
+      }
+    },
+    {
+      "id": "2026-1200-069964",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7961) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 122673,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3960000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3960000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6400815,
+        "low80": 4620887,
+        "high80": 8866356
+      }
+    },
+    {
+      "id": "2026-1200-069965",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7951) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 143671,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3850000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3850000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 5916286,
+        "low80": 4271096,
+        "high80": 8195191
+      }
+    },
+    {
+      "id": "2026-1200-069969",
+      "name": "현대 중형차 쏘나타 하이브리드(60노7986) 1999cc",
+      "group": "쏘나타 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 106288,
+      "property": "불용품",
+      "region": "전남광주통합특별시",
+      "minBid": 3850000,
+      "bidEnd": "2026-12-21 16:00",
+      "rounds": 1,
+      "lastMinBid": 3850000,
+      "lastBidEnd": "2026-12-21 16:00",
+      "estimate": {
+        "price": 6874722,
+        "low80": 4963011,
+        "high80": 9522808
+      }
+    },
+    {
+      "id": "2026-1200-069848",
+      "name": "기아 소형 화물 봉고Ⅲ 1톤 2,497cc (86나8235)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2016,
+      "km": 141554,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5534740,
+        "low80": 3311337,
+        "high80": 9251051
+      }
+    },
+    {
+      "id": "2026-1200-069854",
+      "name": "기아 소형 화물 봉고Ⅲ 4륜구동 2,497cc (86나8224)",
+      "group": "봉고",
+      "category": "승용차",
+      "year": 2016,
+      "km": 126702,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 880000,
+      "bidEnd": "2026-12-21 18:00",
+      "rounds": 1,
+      "lastMinBid": 880000,
+      "lastBidEnd": "2026-12-21 18:00",
+      "estimate": {
+        "price": 5656891,
+        "low80": 3384418,
+        "high80": 9455220
+      }
+    },
+    {
+      "id": "2026-1200-070152",
+      "name": "현대 소형 화물 그랜드 스타렉스(GRAND STAREX) 2,497cc (81수9474)",
+      "group": "그랜드스타렉스",
+      "category": "승용차",
+      "year": 2016,
+      "km": 16297,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 1100000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 1100000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 9292756,
+        "low80": 5036484,
+        "high80": 17145952
+      }
+    },
+    {
+      "id": "2026-1200-070153",
+      "name": "현대 소형 화물 그랜드 스타렉스(GRAND STAREX) 2,497cc (85로8310)",
+      "group": "그랜드스타렉스",
+      "category": "승용차",
+      "year": 2016,
+      "km": 75588,
+      "property": "불용품",
+      "region": "대구광역시",
+      "minBid": 1100000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 1100000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 6048031,
+        "low80": 3277909,
+        "high80": 11159149
+      }
+    },
+    {
+      "id": "2026-1200-070294",
+      "name": "현대자동차 중형 승용 아반떼 1591cc",
+      "group": "아반떼",
+      "category": "승용차",
+      "year": 2016,
+      "km": 99951,
+      "property": "불용품",
+      "region": "세종특별자치시",
+      "minBid": 3000000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 3000000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 5816154,
+        "low80": 3279414,
+        "high80": 10315150
+      }
+    },
+    {
+      "id": "2026-1200-070334",
+      "name": "기아자동차 경형 승용 모닝 998cc",
+      "group": "모닝",
+      "category": "승용차",
+      "year": 2016,
+      "km": 112670,
+      "property": "불용품",
+      "region": "세종특별자치시",
+      "minBid": 2000000,
+      "bidEnd": "2026-12-22 18:00",
+      "rounds": 1,
+      "lastMinBid": 2000000,
+      "lastBidEnd": "2026-12-22 18:00",
+      "estimate": {
+        "price": 3137694,
+        "low80": 2074803,
+        "high80": 4745087
+      }
+    },
+    {
+      "id": "2026-1200-068505",
+      "name": "현대자동차 중형승용 아이오닉 하이브리드 1580cc",
+      "group": "아이오닉 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 240740,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 3050000,
+      "bidEnd": "2026-12-23 16:00",
+      "rounds": 1,
+      "lastMinBid": 3050000,
+      "lastBidEnd": "2026-12-23 16:00",
+      "estimate": null
+    },
+    {
+      "id": "2026-1200-068508",
+      "name": "현대자동차 중형승용 아이오닉 하이브리드 1580cc",
+      "group": "아이오닉 하이브리드",
+      "category": "승용차",
+      "year": 2016,
+      "km": 265435,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 2950000,
+      "bidEnd": "2026-12-23 16:00",
+      "rounds": 1,
+      "lastMinBid": 2950000,
+      "lastBidEnd": "2026-12-23 16:00",
+      "estimate": null
+    },
+    {
+      "id": "2025-15540-004",
+      "name": "대전광역시 유성구 복용동 579-15 [18소8511, EQ900, 2016년식]",
+      "group": "G90",
+      "category": "승용차",
+      "year": 2016,
+      "km": 237486,
+      "property": "압류재산",
+      "region": "대전광역시",
+      "minBid": 3000000,
+      "bidEnd": "2026-12-23 17:00",
+      "rounds": 3,
+      "lastMinBid": 2000000,
+      "lastBidEnd": "2027-01-13 17:00",
+      "estimate": {
+        "price": 9868419,
+        "low80": 6951788,
+        "high80": 14008727
+      }
+    },
+    {
+      "id": "2026-11612-001",
+      "name": "기아자동차 카니발 리무진 2016(년식) 2199(배기량)",
+      "group": "카니발 리무진",
+      "category": "승용차",
+      "year": 2016,
+      "km": 263872,
+      "property": "압류재산",
+      "region": "대전광역시",
+      "minBid": 4000000,
+      "bidEnd": "2026-12-23 17:00",
+      "rounds": 8,
+      "lastMinBid": 1200000,
+      "lastBidEnd": "2027-03-03 17:00",
+      "estimate": {
+        "price": 8728709,
+        "low80": 5722081,
+        "high80": 13315150
+      }
+    },
+    {
+      "id": "2026-1200-070284",
+      "name": "현대 경차 모닝 998cc",
+      "group": "모닝",
+      "category": "승용차",
+      "year": 2016,
+      "km": 157513,
+      "property": "불용품",
+      "region": "경기도",
+      "minBid": 1800000,
+      "bidEnd": "2026-12-23 18:00",
+      "rounds": 1,
+      "lastMinBid": 1800000,
+      "lastBidEnd": "2026-12-23 18:00",
+      "estimate": {
+        "price": 2809570,
+        "low80": 1857831,
+        "high80": 4248870
+      }
+    },
+    {
+      "id": "2026-1200-069958",
+      "name": "르노 전기차 TWIZY 129cc/6.1kwh",
+      "group": null,
+      "category": "승용차",
+      "year": 2016,
+      "km": 237,
+      "property": "불용품",
+      "region": "제주특별자치도",
+      "minBid": 740000,
+      "bidEnd": "2026-12-29 18:00",
+      "rounds": 1,
+      "lastMinBid": 740000,
+      "lastBidEnd": "2026-12-29 18:00",
+      "estimate": null
+    },
+    {
+      "id": "2026-1200-071075",
+      "name": "차량 제네시스",
+      "group": "제네시스",
+      "category": "승용차",
+      "year": 2016,
+      "km": 91650,
+      "property": "파산자산",
+      "region": "강원특별자치도",
+      "minBid": 3500000,
+      "bidEnd": "2027-01-07 18:00",
+      "rounds": 5,
+      "lastMinBid": 1500000,
+      "lastBidEnd": "2027-01-07 18:00",
+      "estimate": {
+        "price": 12479950,
+        "low80": 7740249,
+        "high80": 20121981
+      }
+    },
+    {
+      "id": "2026-19545-001",
+      "name": "아우디 A6 40 TDI quattro 2016(년식) 2967(배기량)",
+      "group": null,
+      "category": "승용차",
+      "year": 2016,
+      "km": 152571,
+      "property": "압류재산",
+      "region": "대전광역시",
+      "minBid": 3000000,
+      "bidEnd": "2027-01-20 17:00",
+      "rounds": 7,
+      "lastMinBid": 1200000,
+      "lastBidEnd": "2027-03-31 17:00",
+      "estimate": null
+    }
+  ]
+}2d:["$","li","9",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"search_auctions"}]," ",["$","code",null,{"children":"{\"yearMin\":2016,\"yearMax\":2016,\"maxMinBid\":5000000,\"personalOnly\":true,\"limit\":30}"}],["$","p",null,{"children":["→ ","21대 찾음: 2016년식 쏘나타 하이브리드 최저 300만원 · 2016년식 쏘나타 하이브리드 최저 352만원 · 2016년식 쏘나타 하이브리드 최저 396만원 …"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$3e"}]]}]]}]
+3f:T51b,{
+  "group": "그랜저",
+  "year": 2019,
+  "km": 188611,
+  "trainedOn": 618,
+  "estimate": {
+    "price": 10440295,
+    "low80": 5538887,
+    "high80": 19679003
+  },
+  "floorAppliedAt": 3500000,
+  "validation": {
+    "how": "2026-06-16~2026-12-16 낙찰 1,476건을 그 전 데이터로만 학습해 맞혀 봄(최저입찰가 하한 적용, 최저입찰가 있는 건만)",
+    "medianAbsPctError": 0.204,
+    "within20pct": 0.492,
+    "interval80Coverage": 0.808,
+    "medianAbsPctErrorByWindow": [
+      {
+        "window": "2024-12-16~2025-06-16",
+        "value": 0.216
+      },
+      {
+        "window": "2025-06-16~2025-12-16",
+        "value": 0.206
+      },
+      {
+        "window": "2025-12-16~2026-06-16",
+        "value": 0.2
+      },
+      {
+        "window": "2026-06-16~2026-12-16",
+        "value": 0.204
+      }
+    ],
+    "property": {
+      "label": "압류재산",
+      "n": 87,
+      "medianAbsPctError": 0.338,
+      "bias": 0.033,
+      "interval80Coverage": 0.69,
+      "note": "bias +면 이 유형은 비싸게, -면 싸게 예측해 왔음(하한 적용 전 기본 식 기준)"
+    }
+  },
+  "caution": "추정값이다. 지난 검증에서 실제 낙찰가와의 차이(중앙값)가 validation.medianAbsPctError만큼 났다. 차 상태·사고·옵션은 모델에 없다."
+}2e:["$","li","10",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"estimate_price"}]," ",["$","code",null,{"children":"{\"group\":\"그랜저\",\"year\":2019,\"km\":188611,\"minBid\":3500000,\"property\":\"압류재산\"}"}],["$","p",null,{"children":["→ ","예상 1,044만원(80% 554만원~1,968만원), 학습 618건, 검증 오차 중앙값 20.4%"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$3f"}]]}]]}]
+40:Tdbf,{
+  "cluster": {
+    "id": 1,
+    "cars": 7505,
+    "ageYears": 10.367,
+    "km": 161934,
+    "estimate": 5018109,
+    "categories": [
+      {
+        "name": "승용차",
+        "share": 0.337
+      },
+      {
+        "name": "화물차",
+        "share": 0.249
+      },
+      {
+        "name": "승합차",
+        "share": 0.243
+      }
+    ],
+    "groups": [
+      {
+        "name": "그랜드스타렉스",
+        "share": 0.149
+      },
+      {
+        "name": "봉고",
+        "share": 0.084
+      },
+      {
+        "name": "포터",
+        "share": 0.08
+      }
+    ],
+    "soldAtFirstRoundRate": 0.841,
+    "priceToEstimateMedian": 1.023,
+    "priceToFirstMinBidMedian": 1.5,
+    "note": "묶음 경계가 흐림(실루엣 최고 0.242, 1에 가까울수록 또렷). 참고용이고 실제 비교는 아래 사례가 낫다."
+  },
+  "recentSales": {
+    "asOf": "2026-12-19T16:20:34.576Z",
+    "rule": "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순",
+    "rows": [
+      {
+        "opened": "2026-11-19",
+        "name": "부산광역시 강서구 대저1동 1642-12 (주) 오토마트 부산보관서(현대자동차/그랜저/23우1781/연식2019)",
+        "year": 2019,
+        "km": 188611,
+        "price": 7150000,
+        "property": "압류재산"
+      },
+      {
+        "opened": "2026-07-09",
+        "name": "경상남도 창원시 마산합포구 구산면 수정리 1020-3 오토마트 경남보관소(215도5769, 현대자동차 2018년식 그랜저(GRANDEUR))",
+        "year": 2018,
+        "km": 198754,
+        "price": 7210000,
+        "property": "압류재산"
+      },
+      {
+        "opened": "2026-03-30",
+        "name": "현대자동차 대형 승용 그랜저(GRANDEUR) 2199cc",
+        "year": 2018,
+        "km": 231091,
+        "price": 7415000,
+        "property": "파산자산"
+      },
+      {
+        "opened": "2026-03-06",
+        "name": "현대자동차 대형 승용 그랜저IG240 2359cc",
+        "year": 2018,
+        "km": 163919,
+        "price": 11700000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-01-07",
+        "name": "현대자동차 대형 승용 그랜저(GRANDEUR) 2359cc",
+        "year": 2018,
+        "km": 211721,
+        "price": 8300000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2026-01-02",
+        "name": "현대자동차 대형 승용 그랜저 2999cc",
+        "year": 2018,
+        "km": 167203,
+        "price": 12430000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2025-10-22",
+        "name": "현대자동차 대형 승용 그랜저 2999cc",
+        "year": 2018,
+        "km": 158995,
+        "price": 16300000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2025-06-12",
+        "name": "부산광역시 강서구 대저1동 351-32 (주)오토마트 부산보관서 (그랜저 / 383어7963)",
+        "year": 2018,
+        "km": 171759,
+        "price": 7010000,
+        "property": "압류재산"
+      },
+      {
+        "opened": "2025-04-15",
+        "name": "현대자동차 대형 승용 그랜저 2359cc",
+        "year": 2018,
+        "km": 205518,
+        "price": 9650000,
+        "property": "불용품"
+      },
+      {
+        "opened": "2025-03-06",
+        "name": "부산광역시 강서구 대저1동 351-32 (주)오토마트 부산보관서 (그랜저 / 383어7963)",
+        "year": 2018,
+        "km": 171759,
+        "price": 10021000,
+        "property": "압류재산"
+      }
+    ]
+  }
+}2f:["$","li","11",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"similar_cars"}]," ",["$","code",null,{"children":"{\"group\":\"그랜저\",\"year\":2019,\"km\":188611}"}],["$","p",null,{"children":["→ ","묶음 1번(첫 회차 낙찰 84.1%), 최근 사례 10건 701만원~1,630만원"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$40"}]]}]]}]
+41:T506,{
+  "property": "압류재산",
+  "items": 1176,
+  "dataEnd": "2026-12-18",
+  "method": "물건 단위 부트스트랩 500회(시드 1), 2.5·97.5 백분위. 진행 중·끝남 구분은 그대로 두고 물건만 다시 뽑는다",
+  "cumulativeSold": [
+    {
+      "round": 1,
+      "share": 0.8,
+      "ci95": [
+        0.776,
+        0.825
+      ]
+    },
+    {
+      "round": 2,
+      "share": 0.878,
+      "ci95": [
+        0.86,
+        0.896
+      ]
+    },
+    {
+      "round": 3,
+      "share": 0.918,
+      "ci95": [
+        0.903,
+        0.934
+      ]
+    },
+    {
+      "round": 4,
+      "share": 0.947,
+      "ci95": [
+        0.934,
+        0.961
+      ]
+    },
+    {
+      "round": 5,
+      "share": 0.968,
+      "ci95": [
+        0.957,
+        0.977
+      ]
+    },
+    {
+      "round": 6,
+      "share": 0.976,
+      "ci95": [
+        0.967,
+        0.985
+      ]
+    },
+    {
+      "round": 8,
+      "share": 0.986,
+      "ci95": [
+        0.979,
+        0.991
+      ]
+    },
+    {
+      "round": 10,
+      "share": 0.989,
+      "ci95": [
+        0.983,
+        0.994
+      ]
+    }
+  ],
+  "endedUnsold": {
+    "share": 0.007,
+    "ci95": [
+      0.003,
+      0.012
+    ],
+    "note": "수의계약 단계로 넘어가거나 더 공고되지 않고 끝난 비율"
+  }
+}30:["$","li","12",{"className":"$undefined","children":[["$","code",null,{"className":"tool","children":"sale_timing"}]," ",["$","code",null,{"children":"{\"property\":\"압류재산\"}"}],["$","p",null,{"children":["→ ","압류재산 1,176건: 1회차 80.0%(95% 77.6%~82.5%), 3회차까지 91.8%"]}],["$","details",null,{"children":[["$","summary",null,{"children":"결과 원문"}],["$","pre",null,{"children":"$41"}]]}]]}]
+31:["$","h2",null,{"children":"답"}]
+32:["$","div",null,{"className":"md","children":[["$","p","0",{"children":["조건에 맞는 46대 중에서는 세종 아반떼와 세종 모닝이 출퇴근용으로 가장 무난하고, 부산 그랜저는 값은 좋아 보이지만 위험이 큰 선택지입니다. 다만 최저입찰가가 500만 원 안쪽이어도 실제 낙찰가는 그보다 높게 끝나는 경우가 많습니다. 총예산이 500만 원이라면 현실적인 건 모닝입니다."]}],["$","p","1",{"children":["목록은 12월 19일 16:20(UTC)에 수집된 것이라, 입찰 전에 온비드에서 진행 여부를 다시 확인하세요."]}],["$","div","2",{"className":"table-wrap","children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th","0",{"children":["차량"]}],["$","th","1",{"children":["최저입찰가"]}],["$","th","2",{"children":["마감"]}],["$","th","3",{"children":["예상 낙찰가"]}],["$","th","4",{"children":["80% 범위"]}]]}]}],["$","tbody",null,{"children":[["$","tr","0",{"children":[["$","td","0",{"children":["아반떼 2016년식 1.6, 99,951km (세종, 불용품)"]}],["$","td","1",{"children":["300만 원"]}],["$","td","2",{"children":["12/22 18:00"]}],["$","td","3",{"children":["약 580만 원"]}],["$","td","4",{"children":["330만~1,030만 원"]}]]}],["$","tr","1",{"children":[["$","td","0",{"children":["모닝 2016년식, 112,670km (세종, 불용품)"]}],["$","td","1",{"children":["200만 원"]}],["$","td","2",{"children":["12/22 18:00"]}],["$","td","3",{"children":["약 310만 원"]}],["$","td","4",{"children":["210만~470만 원"]}]]}],["$","tr","2",{"children":[["$","td","0",{"children":["그랜저 2019년식, 188,611km (부산, 압류재산)"]}],["$","td","1",{"children":["350만 원"]}],["$","td","2",{"children":["12/23 17:00"]}],["$","td","3",{"children":["약 1,040만 원"]}],["$","td","4",{"children":["550만~1,970만 원"]}]]}]]}]]}]}],["$","p","3",{"children":["이 추정 방식은 지난 6개월 낙찰을 미리 맞혀 봤을 때 실제 낙찰가와 보통 20% 정도 차이가 났습니다. 불용품은 25%, 압류재산은 34%로 더 벌어집니다."]}],["$","h3","4",{"children":["1. 아반떼 (공고 2026-1200-070294)"]}],["$","ul","5",{"children":[["$","li","0",{"children":[["",["$","strong","1",{"children":"최근 낙찰 사례:"}]," 조건이 비슷한 10건이 324만~756만 원에 낙찰됐고, 그중 5건이 500만 원 아래였습니다."],["$","ul",null,{"children":[["$","li","0",{"children":["12/11, 2016년식 96,623km: 511만 원"]}],["$","li","1",{"children":["10/1, 2016년식 111,789km: 411만 원"]}],["$","li","2",{"children":["8/3, 2016년식 95,820km: 756만 원"]}]]}]]}],["$","li","1",{"children":[["",["$","strong","1",{"children":"입찰가 기준:"}]," 400만 원대 초반은 사례 중 낮은 쪽이라 낙찰 가능성이 낮습니다. 500만 원대 초반이 가장 최근 사례 수준입니다. 상한 기준점은 사례 최고가인 756만 원입니다."],false]}]]}],["$","h3","6",{"children":["2. 모닝 (공고 2026-1200-070334)"]}],["$","ul","7",{"children":[["$","li","0",{"children":[["",["$","strong","1",{"children":"최근 낙찰 사례:"}]," 비슷한 10건이 132만~402만 원에 낙찰됐습니다."],["$","ul",null,{"children":[["$","li","0",{"children":["12/18, 2016년식 110,535km(밴): 255만 원"]}],["$","li","1",{"children":["11/30, 2016년식 115,075km: 352만 원"]}],["$","li","2",{"children":["11/13, 2016년식 123,052km: 402만 원"]}]]}]]}],["$","li","1",{"children":[["",["$","strong","1",{"children":"입찰가 기준:"}]," 이 차는 승용형이라 밴 사례(146만~255만 원)보다는 높게 보는 편이 맞습니다. 270만~350만 원대가 최근 사례가 몰린 구간입니다. 상한 기준점은 400만 원 안팎(사례 최고가)에서 470만 원(범위 위쪽)입니다."],false]}]]}],["$","h3","8",{"children":["3. 그랜저 (공고 2026-18341-002)"]}],["$","ul","9",{"children":[["$","li","0",{"children":[["",["$","strong","1",{"children":"같은 차의 이력:"}]," 이 차는 11월 19일에 715만 원에 낙찰된 기록이 있는데 다시 공고됐습니다. 이유는 데이터에 없으니 공고문에서 재공매 사유를 꼭 확인하세요."],false]}],["$","li","1",{"children":[["",["$","strong","1",{"children":"다른 압류재산 사례:"}]," 2018년식 198,754km가 721만 원, 2018년식 171,759km가 701만 원과 1,002만 원에 낙찰됐습니다."],false]}],["$","li","2",{"children":[["",["$","strong","1",{"children":"입찰가 기준:"}]," 700만 원대 초반이 가장 믿을 만한 기준점입니다. 모델 추정 1,040만 원은 불용품 사례(830만~1,630만 원)에 끌려 올라간 값으로 보입니다."],false]}],["$","li","3",{"children":[["",["$","strong","1",{"children":"추정의 한계:"}]," 압류재산은 검증 건수가 87건뿐이고, 80% 범위가 실제로 맞은 비율도 69%여서 범위를 덜 믿어야 합니다."],false]}],["$","li","4",{"children":[["",["$","strong","1",{"children":"다음 회차:"}]," 1월 6일 마감 회차의 최저입찰가는 280만 원으로 내려가지만, 압류재산의 80%가 1회차에 팔립니다."],false]}]]}],["$","h3","10",{"children":["기다리면 싸지는지"]}],["$","p","11",{"children":["불용품은 84%가 첫 회차에 낙찰되므로, 아반떼와 모닝은 유찰을 기다리면 놓칠 가능성이 큽니다. 비슷한 차들은 보통 첫 최저입찰가의 1.5~1.6배에 낙찰됐습니다."]}],["$","h3","12",{"children":["그 밖에"]}],["$","ul","13",{"children":[["$","li","0",{"children":[["",["$","strong","1",{"children":"오늘 마감:"}]," 광주의 쏘나타 하이브리드 2016년식 여러 대가 오늘 16:00 마감입니다. 예를 들어 100,392km 차량은 최저 396만 원, 예상 약 710만 원입니다. 이미 마감됐을 수 있습니다."],false]}],["$","li","1",{"children":[["",["$","strong","1",{"children":"12/28 마감:"}]," 춘천 모닝 2015년식 120,337km가 최저 198만 원과 220만 원으로 두 건 올라와 있고, 예상 낙찰가는 약 270만 원입니다. 세종 모닝을 놓쳤을 때의 대안입니다."],false]}],["$","li","2",{"children":[["",["$","strong","1",{"children":"상태 확인:"}]," 차 상태, 사고 이력, 옵션은 추정에 반영되지 않습니다. 입찰 전에 공고 사진과 감정평가서를 보고 현장 확인을 하세요."],false]}],"$L42"]}]]}]
+33:["$","p",null,{"className":"summary","children":["실행 방법: ","claude -p(Claude Code 2.1.353), MCP 서버 onbid-car-auction(mcp/server.ts)만 연결, 내장 도구 없음, skills/onbid-auction/SKILL.md를 시스템 프롬프트에 붙임",". 도구 결과의 데이터는 그때 사이트 데이터 기준이라 지금 목록과 다를 수 있습니다."]}]
+42:["$","li","3",{"children":[["",["$","strong","1",{"children":"시세 비교:"}]," 위 숫자는 공매 낙찰가 기준이며 시중 중고차 시세와는 다릅니다."],false]}]
+16:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+1a:[["$","title","0",{"children":"에이전트 실행 기록 · 공공기관 중고차 공매 시세"}],["$","meta","1",{"name":"description","content":"공공기관이 온비드에 내놓은 차량 공매(불용 관용차·압류차 등)의 낙찰 결과로 보는 중고차 검색·비교·시세"}]]
+35:null

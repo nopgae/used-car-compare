@@ -1,6 +1,7 @@
 // 온비드 차량 입찰결과를 월 단위로 받아 MySQL bids 테이블에 upsert한다.
 // 사용: npm run ingest -- [시작 YYYY-MM, 기본 2018-01] [끝 YYYY-MM, 기본 이번 달]
 import mysql from "mysql2/promise";
+import { dbConfig } from "../lib/db-config.ts";
 import { toRow, type BidRow } from "../lib/onbid.ts";
 import { allPages, fetchPage } from "../lib/onbid-api.ts";
 import { logged } from "../lib/runs.ts";
@@ -10,8 +11,7 @@ const ALL_PROPERTY_TYPES = "0002,0003,0004,0005,0006,0007,0008,0010,0011,0013";
 const PAGE = 500;
 
 const key = process.env.DATA_GO_KR_KEY;
-const dbUrl = process.env.DATABASE_URL;
-if (!key || !dbUrl) throw new Error("DATA_GO_KR_KEY, DATABASE_URL을 .env에 넣어야 합니다");
+if (!key || !process.env.DATABASE_URL) throw new Error("DATA_GO_KR_KEY, DATABASE_URL을 .env에 넣어야 합니다");
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
 
@@ -33,7 +33,7 @@ const now = new Date();
 const yesterday = new Date(now.getTime() - 86400_000);
 const end = toArg ? new Date(`${toArg}-01T00:00:00Z`) : new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
 
-const db = await mysql.createConnection(dbUrl);
+const db = await mysql.createConnection(dbConfig());
 let calls = 0, saved = 0, skipped = 0;
 try {
   await logged(db, "bids", async () => {

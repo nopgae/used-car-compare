@@ -2,10 +2,11 @@
 // evaluate·cluster처럼 미리 계산해 data/timing-ci.json에 둔다(/timing이 읽음). 시드 고정이라 같은 DB면 같은 결과.
 import { mkdir, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
+import { dbConfig } from "../lib/db-config.ts";
 import { bootstrap, cumulativeIncidence, cumulativeSold, END_EVENTS, endPoints, ROUND_GRID, timingSet, type Chain, type End } from "../lib/timing.ts";
 
 const REPS = 500, SEED = 1;
-const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
+const db = await mysql.createConnection({ ...dbConfig(), dateStrings: true });
 const [rows] = await db.query<mysql.RowDataPacket[]>(
   "SELECT cltr_mng_no item, status_cd status, min_bid_won min_bid, opened_at at, property_type pt FROM bids ORDER BY cltr_mng_no, opened_at, pbct_cdtn_no",
 );

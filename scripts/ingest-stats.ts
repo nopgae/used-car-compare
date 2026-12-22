@@ -1,6 +1,7 @@
 // 한국교통안전공단 자동차 성능점검 건수(전국, 월별)를 monthly_stats에 upsert한다.
 // 사용: npm run ingest:stats -- [시작 YYYY-MM, 기본 2018-01]
 import mysql from "mysql2/promise";
+import { dbConfig } from "../lib/db-config.ts";
 import { withRetry } from "../lib/retry.ts";
 import { logged } from "../lib/runs.ts";
 
@@ -22,7 +23,7 @@ async function count(y: number, m: number): Promise<number> {
 
 const [from = "2018-01"] = process.argv.slice(2);
 const now = new Date();
-const db = await mysql.createConnection(process.env.DATABASE_URL!);
+const db = await mysql.createConnection(dbConfig());
 try {
   await logged(db, "stats", async () => {
     let calls = 0;

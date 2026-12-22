@@ -3,6 +3,7 @@
 // 결과는 data/metrics.json으로 저장한다.
 import { mkdir, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
+import { dbConfig } from "../lib/db-config.ts";
 import { baseline, fit, floorAt, predict, predictX, SALES_WHERE, withMinBid, type Sale } from "../lib/estimate.ts";
 import {
   auc, brier, calibration, chains, FIRST_ROUND_FEATURES, firstRoundX, logistic, predictProb, priceAtFirstRound, soldAtFirst, type ItemInfo,
@@ -10,7 +11,7 @@ import {
 
 const WINDOWS = 4, MONTHS = 6;
 
-const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
+const db = await mysql.createConnection({ ...dbConfig(), dateStrings: true });
 const [rows] = await db.query<mysql.RowDataPacket[]>(
   // first_mb·first_at: 그 물건이 처음 실제로 열린 회차(낙찰·유찰·수의계약가능, lib/timing.ts와 같은 정의)의 최저입찰가·개찰일
   `SELECT model_group g, property_type pt, price_won p, year y, mileage_km km, opened_at t, min_bid_won mb, f.first_mb fmb, f.first_at fat FROM bids

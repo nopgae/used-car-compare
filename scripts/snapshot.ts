@@ -1,6 +1,7 @@
 // 진행 중 차량 공매를 모두 받아 listings에 upsert하고, 처음 보는 물건에는 그 시점의 예상 낙찰가를 기록한다.
 // 사용: npm run snapshot
 import mysql from "mysql2/promise";
+import { dbConfig } from "../lib/db-config.ts";
 import { fit, floorAt, LOT_OR_SCRAP, predict, SALES_WHERE, type Fit } from "../lib/estimate.ts";
 import { toListing, type ListingRow } from "../lib/onbid.ts";
 import { allPages, fetchPage } from "../lib/onbid-api.ts";
@@ -26,7 +27,7 @@ const PRED = ["predicted_won", "predicted_low", "predicted_high", "predicted_n",
 const UPSERT = `INSERT INTO listings (${[...COLS, "first_seen_at", "last_seen_at", ...PRED].join(",")}) VALUES ?
   ON DUPLICATE KEY UPDATE ${[...COLS.slice(2), "last_seen_at"].map((c) => `${c}=VALUES(${c})`).join(",")}`;
 
-const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
+const db = await mysql.createConnection({ ...dbConfig(), dateStrings: true });
 try {
   await logged(db, "snapshot", async () => {
     const listings: ListingRow[] = [];

@@ -2,6 +2,7 @@
 // 군집마다 대표값과 1회차 낙찰률·낙찰가율을 data/clusters.json에 남긴다(/estimate가 읽음).
 import { mkdir, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
+import { dbConfig } from "../lib/db-config.ts";
 import { clusterNumeric, clusterX, fitScaler, kmeans, rng, silhouette } from "../lib/cluster.ts";
 import { median } from "../lib/compare.ts";
 import { SALES_WHERE, type Sale } from "../lib/estimate.ts";
@@ -10,7 +11,7 @@ import { chains, priceAtFirstRound, soldAtFirst, type ItemInfo } from "../lib/ti
 const CATEGORIES = ["승용차", "화물차", "승합차", "버스", "SUV"]; // 나머지(기타차량 등)는 모두 0
 const K_RANGE = [2, 3, 4, 5, 6, 7, 8], SEEDS = [1, 2, 3, 4, 5], SAMPLE = 2000;
 
-const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
+const db = await mysql.createConnection({ ...dbConfig(), dateStrings: true });
 const [rows] = await db.query<mysql.RowDataPacket[]>(
   `SELECT cltr_mng_no item, status_cd status, min_bid_won min_bid, opened_at at, property_type pt, model_group g, year y, mileage_km km,
           is_special sp, name, category, price_won price FROM bids ORDER BY cltr_mng_no, opened_at, pbct_cdtn_no`,

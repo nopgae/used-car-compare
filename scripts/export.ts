@@ -1,10 +1,11 @@
 // MySQL → 정적 사이트용 JSON(public/data). 빌드 직전에 돌린다.
 import { mkdir, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
+import { dbConfig } from "../lib/db-config.ts";
 import { BID_COLS, type BidsFile, type GroupModel, type LiveFile, type ModelsFile } from "../lib/data.ts";
 import { fit, MIN_TRAIN, SALES_WHERE, type Sale } from "../lib/estimate.ts";
 
-const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
+const db = await mysql.createConnection({ ...dbConfig(), dateStrings: true });
 const generatedAt = new Date().toISOString();
 const num = (v: unknown) => (v == null ? null : Number(v));
 

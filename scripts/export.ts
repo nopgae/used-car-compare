@@ -34,11 +34,14 @@ const groups: GroupModel[] = [...byGroup]
   .sort((a, b) => a.group.localeCompare(b.group, "ko"));
 const modelsFile: ModelsFile = { generatedAt, groups };
 
+// 가장 최근 수집의 목록에 있던 회차만: 뒤 회차까지 미리 공고된 차가 먼저 낙찰되거나 공고가 취소되면 온비드 목록에서 빠지는데,
+// 마감 시각만 보면 몇 주 뒤 마감인 그 회차들이 계속 '입찰 중'으로 남는다. 한 번 수집한 행은 last_seen_at이 모두 같다(snapshot.ts).
 const [live] = await db.query<mysql.RowDataPacket[]>(
   `SELECT CONCAT(cltr_mng_no, '~', pbct_cdtn_no) id, name, category, model_group, is_special, year, mileage_km, region, org,
           property_type, appraisal_won, min_bid_won, failed_rounds, LEFT(bid_end_at, 16) bid_end, img_url,
           predicted_won, predicted_low, predicted_high
-   FROM listings WHERE bid_end_at >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) ORDER BY bid_end_at`,
+   FROM listings WHERE bid_end_at >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) AND last_seen_at = (SELECT MAX(last_seen_at) FROM listings)
+   ORDER BY bid_end_at`,
 );
 // 예측을 남긴 회차가 낙찰되면 채점한다(같은 물건관리번호+공매조건번호). 예측 뒤 계열이 없어진 회차는 무효라 뺀다(lib/live.ts voidReason)
 const [scored] = await db.query<mysql.RowDataPacket[]>(

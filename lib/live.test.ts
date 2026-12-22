@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Listing } from "./data";
-import { byCar, isPersonalCar, kstNow, liveEstimate, openRounds, photoUrl, VOID_REASON, voidReason } from "./live";
+import { byCar, collectedAt, isPersonalCar, kstNow, laterNote, liveEstimate, openRounds, photoUrl, VOID_REASON, voidReason } from "./live";
 
 const l = (id: string, bidEnd: string | null, minBid: number, extra: Partial<Listing> = {}): Listing => ({
   id, name: "", category: "승용차", group: null, special: false, year: null, km: null, region: null, org: null, property: null,
@@ -36,4 +36,19 @@ test("voidReason voids a kept prediction whose model group was later corrected a
   expect(voidReason({ ...kept, group: "K5" })).toBeNull();
   expect(liveEstimate({ ...kept, group: "K5" })).toEqual({ price: 13_051_301, low80: 8_014_243, high80: 21_254_217 });
   expect(voidReason(l("B~1", null, 1))).toBeNull(); // 예측이 없으면 무효도 아님
+});
+
+test("laterNote says which way the later rounds' minimum bid goes", () => {
+  const at = (...mins: number[]) => laterNote(byCar(mins.map((m, i) => l(`A~${i}`, `2027-01-0${i + 1} 17:00`, m * 10_000)))[0]);
+  expect(at(80)).toBe("");
+  expect(at(80, 70, 60)).toBe("이후 2회차 공고됨, 2027-01-03까지 최저입찰가 60만원으로 내려감");
+  expect(at(80, 90)).toContain("90만원으로 더 높음");
+  expect(at(80, 80)).toContain("최저입찰가 같음");
+});
+
+test("collectedAt is the last successful snapshot, not the export time", () => {
+  const run = (job: string, at: string, error: string | null = null) => ({ job, at, calls: 1, rows: 1, error });
+  const generatedAt = "2026-12-22T06:00:00Z";
+  expect(collectedAt({ generatedAt, runs: [run("snapshot", "2026-12-22 14:00", "실패"), run("bids", "2026-12-22 13:59"), run("snapshot", "2026-12-21 09:48")] })).toBe("2026-12-21 09:48");
+  expect(collectedAt({ generatedAt, runs: [] })).toBe("2026-12-22 15:00");
 });

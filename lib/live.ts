@@ -1,4 +1,5 @@
-import type { Listing } from "./data";
+import type { Listing, LiveFile } from "./data";
+import { won } from "./format.ts";
 
 // 개인이 살 만한 차: 승용차·SUV이고 특수 개조(구급·순찰 등)가 아닌 것.
 // 원본 차종이 '승용차'인데 물건명은 '소형 화물 포터Ⅱ'인 공고가 있어(에이전트 평가 q07에서 발견) 물건명의 '화물'도 뺀다.
@@ -43,3 +44,15 @@ export const voidReason = (l: Pick<Listing, "predicted" | "group">) => (l.predic
 // MCP 도구(search_auctions·query_ontology)가 같은 모양으로 돌려주는 회차 추정값
 export const liveEstimate = (l: Listing) =>
   l.predicted === null || voidReason(l) ? null : { price: l.predicted, low80: l.low, high80: l.high };
+
+// 온비드 목록을 실제로 받아 온 시각(한국 시간). generatedAt은 JSON을 만든 시각이라, 수집 없이 다시 배포하면 더 새것으로 보인다.
+export const collectedAt = (d: Pick<LiveFile, "generatedAt" | "runs">) =>
+  d.runs.find((r) => r.job === "snapshot" && !r.error)?.at ?? kstNow(new Date(d.generatedAt));
+
+// 같은 물건의 뒤 회차: 최저입찰가가 얼마가 되도록 이미 공고됐나. 다시 공고하며 값을 올린 물건도 있어 방향을 보고 쓴다.
+export function laterNote(c: CarRow): string {
+  if (c.rounds < 2) return "";
+  const [last, now] = [c.lastMinBid, c.minBid];
+  const move = last === null || now === null ? "" : last < now ? `까지 최저입찰가 ${won(last)}으로 내려감` : last > now ? `에는 최저입찰가 ${won(last)}으로 더 높음` : "까지 최저입찰가 같음";
+  return `이후 ${c.rounds - 1}회차 공고됨${c.lastBidEnd && move ? `, ${c.lastBidEnd.slice(0, 10)}${move}` : ""}`;
+}

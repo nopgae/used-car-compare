@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import type { Listing } from "../../lib/data";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { byCar, isPersonalCar, kstNow, openRounds, photoUrl, thumbSn, voidReason, type CarRow } from "../../lib/live";
+import { byCar, collectedAt, isPersonalCar, kstNow, laterNote, openRounds, photoUrl, thumbSn, voidReason } from "../../lib/live";
 import { scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 
@@ -19,12 +19,6 @@ function note(l: Listing) {
   return "";
 }
 
-// 같은 물건의 뒤 회차: 최저입찰가가 얼마까지 내려가도록 이미 공고됐나
-function later(c: CarRow) {
-  if (c.rounds < 2) return "";
-  return `이후 ${c.rounds - 1}회차 공고됨, ${c.lastBidEnd?.slice(0, 10) ?? ""}까지 최저입찰가 ${won(c.lastMinBid)}로 내려감`;
-}
-
 export function LiveView() {
   const { data, error } = useLive();
   const [personal, setPersonal] = useState(true);
@@ -36,13 +30,16 @@ export function LiveView() {
   const open = openRounds(data.listings, kstNow());
   const closed = byCar(data.listings).length - byCar(open).length;
   const cars = byCar(open);
+  const at = collectedAt(data);
+  const days = Math.floor((Date.parse(kstNow()) - Date.parse(at)) / 86400_000);
   const shown = personal ? cars.filter(isPersonalCar) : cars;
 
   return (
     <>
       <p className="summary">
-        입찰 중인 차량 {cars.length.toLocaleString()}대({kstNow(new Date(data.generatedAt))} 수집{closed > 0 && `, 그 뒤 마감된 ${closed}대는 뺌`}). 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다.
+        입찰 중인 차량 {cars.length.toLocaleString()}대({at} 수집{closed > 0 && `, 그 뒤 마감된 ${closed}대는 뺌`}). 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다.
       </p>
+      {days >= 2 && <p className="note" role="status">수집이 {days}일째 멈춰 있습니다. 그사이 낙찰·취소된 차가 섞여 있을 수 있으니 온비드에서 확인하세요.</p>}
       <details className="summary">
         <summary>예상 낙찰가는 어떻게 정하나</summary>
         <p>
@@ -62,7 +59,7 @@ export function LiveView() {
       <div className="cards">
         {shown.map((l) => {
           const title = l.group ? `${l.group}${l.year ? ` · ${l.year}년식` : ""}` : l.name;
-          const notes = [note(l), later(l)].filter(Boolean);
+          const notes = [note(l), laterNote(l)].filter(Boolean);
           return (
             <article className="card" key={l.id}>
               {l.img ? (

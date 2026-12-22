@@ -49,16 +49,26 @@ export function chains(rows: RoundRow[]): Chain[] {
   return out;
 }
 
+// 사건이 하나라도 있는 시점마다(오름차순) 그때까지 남아 있던 수(atRisk)와 사건별 건수. 점을 한 번만 훑는다.
+function eventTimes<E extends string>(points: { t: number; event: E | null }[]) {
+  const at = new Map<number, { all: number; n: Map<E, number> }>();
+  for (const { t, event } of points) {
+    let c = at.get(t);
+    if (!c) at.set(t, (c = { all: 0, n: new Map() }));
+    c.all++;
+    if (event !== null) c.n.set(event, (c.n.get(event) ?? 0) + 1);
+  }
+  let left = points.length;
+  return [...at].sort((a, b) => a[0] - b[0]).map(([t, { all, n }]) => { const atRisk = left; left -= all; return { t, atRisk, n }; }).filter((x) => x.n.size);
+}
+
 // 카플란-마이어: 아직 안 팔린 물건(중도 절단)도 "그때까지는 안 팔렸다"는 정보로 쓴다.
 // grid의 각 t에 대해 "t 이하에서 낙찰됐을 누적 확률"을 돌려준다. 같은 t에서는 낙찰을 절단보다 먼저 센다.
 export function cumulativeSold(points: { t: number; sold: boolean }[], grid: number[]): number[] {
-  const times = [...new Set(points.filter((p) => p.sold).map((p) => p.t))].sort((a, b) => a - b);
   let surv = 1;
   const steps: [number, number][] = [];
-  for (const t of times) {
-    const atRisk = points.filter((p) => p.t >= t).length;
-    const events = points.filter((p) => p.sold && p.t === t).length;
-    surv *= 1 - events / atRisk;
+  for (const { t, atRisk, n } of eventTimes(points.map((p) => ({ t: p.t, event: p.sold ? "sold" : null })))) {
+    surv *= 1 - n.get("sold")! / atRisk;
     steps.push([t, 1 - surv]);
   }
   return grid.map((g) => steps.filter(([t]) => t <= g).at(-1)?.[1] ?? 0);
@@ -79,15 +89,12 @@ export function endOf(c: Chain, activeFrom: string): End {
 // 같이 줄여 가므로, 공매가 끝난 물건을 '아직 안 팔림'으로 남겨 두는 카플란-마이어처럼 낙찰 비율을 부풀리지 않는다.
 // event가 null이면 중도 절단. 같은 t에서는 사건을 절단보다 먼저 센다(cumulativeSold와 같은 규칙).
 export function cumulativeIncidence<E extends string>(points: { t: number; event: E | null }[], grid: number[], events: readonly E[]): Record<E, number[]> {
-  const times = [...new Set(points.filter((p) => p.event !== null).map((p) => p.t))].sort((a, b) => a - b);
   let surv = 1;
   const cif = Object.fromEntries(events.map((e) => [e, 0])) as Record<E, number>;
   const steps: [number, Record<E, number>][] = [];
-  for (const t of times) {
-    const atRisk = points.filter((p) => p.t >= t).length;
-    const here = points.filter((p) => p.t === t && p.event !== null);
-    for (const e of events) cif[e] += (surv * here.filter((p) => p.event === e).length) / atRisk;
-    surv *= 1 - here.length / atRisk;
+  for (const { t, atRisk, n } of eventTimes(points)) {
+    for (const e of events) cif[e] += (surv * (n.get(e) ?? 0)) / atRisk;
+    surv *= 1 - [...n.values()].reduce((a, b) => a + b, 0) / atRisk;
     steps.push([t, { ...cif }]);
   }
   return Object.fromEntries(events.map((e) => [e, grid.map((g) => steps.filter(([t]) => t <= g).at(-1)?.[1][e] ?? 0)])) as Record<E, number[]>;
@@ -116,8 +123,10 @@ export function timingSet(rows: (RoundRow & { pt: string | null })[]) {
 }
 
 // 낙찰과 '안 팔리고 공매가 끝남'(수의계약 단계·더 열리지 않음)을 경쟁 사건으로, 진행 중인 물건만 중도 절단으로 센다
+export const endPoints = (cs: Chain[], ends: Map<Chain, End>, by: "rounds" | "days") =>
+  cs.map((c) => { const e = ends.get(c)!; return { t: c[by], event: e === "open" ? null : e }; });
 export const incidence = (cs: Chain[], ends: Map<Chain, End>, grid: number[], by: "rounds" | "days") =>
-  cumulativeIncidence(cs.map((c) => { const e = ends.get(c)!; return { t: c[by], event: e === "open" ? null : e }; }), grid, END_EVENTS);
+  cumulativeIncidence(endPoints(cs, ends, by), grid, END_EVENTS);
 
 // 물건 단위 부트스트랩: 물건을 복원 추출로 같은 수만큼 다시 뽑아 stat을 reps번 계산하고, 값마다 2.5·97.5 백분위를 95% 구간으로 쓴다.
 // 한 물건의 회차들은 함께 뽑히므로 회차끼리의 상관을 깨지 않는다. 시드가 같으면 같은 구간이 나온다.

@@ -2,7 +2,7 @@
 // evaluate·cluster처럼 미리 계산해 data/timing-ci.json에 둔다(/timing이 읽음). 시드 고정이라 같은 DB면 같은 결과.
 import { mkdir, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
-import { bootstrap, cumulativeSold, incidence, ROUND_GRID, timingSet, type Chain, type End } from "../lib/timing.ts";
+import { bootstrap, cumulativeIncidence, cumulativeSold, END_EVENTS, endPoints, ROUND_GRID, timingSet, type Chain, type End } from "../lib/timing.ts";
 
 const REPS = 500, SEED = 1;
 const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
@@ -14,7 +14,7 @@ await db.end();
 const { cs, ends, types } = timingSet(rows.map((r) => ({ item: r.item, status: r.status, minBid: r.min_bid === null ? null : Number(r.min_bid), at: r.at, pt: r.pt })));
 const last = ROUND_GRID.length - 1;
 // 회차별 누적 낙찰 비율 + 마지막 회차까지 안 팔리고 끝났을 비율
-const stat = (s: Chain[]) => { const c = incidence(s, ends, ROUND_GRID, "rounds"); return [...c.sold, c.private[last] + c.stopped[last]]; };
+const stat = (s: ReturnType<typeof endPoints>) => { const c = cumulativeIncidence(s, ROUND_GRID, END_EVENTS); return [...c.sold, c.private[last] + c.stopped[last]]; };
 const r3 = (v: number) => +v.toFixed(3);
 
 const count = (e: End) => cs.filter((c) => ends.get(c) === e).length;
@@ -29,7 +29,7 @@ const out = {
   kaplanMeier: cumulativeSold(cs.map((c) => ({ t: c.rounds, sold: c.sold })), ROUND_GRID).map(r3),
   grid: ROUND_GRID,
   rows: ([["전체", cs], ...types] as [string, Chain[]][]).map(([label, g]) => {
-    const point = stat(g).map(r3), ci = bootstrap(g, stat, REPS, SEED).map(([a, b]) => [r3(a), r3(b)]);
+    const pts = endPoints(g, ends, "rounds"), point = stat(pts).map(r3), ci = bootstrap(pts, stat, REPS, SEED).map(([a, b]) => [r3(a), r3(b)]);
     return { label, n: g.length, sold: point.slice(0, -1), soldCI: ci.slice(0, -1), ended: point[last + 1], endedCI: ci[last + 1] };
   }),
 };

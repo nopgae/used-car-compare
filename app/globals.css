@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light dark; /* 어두운 화면에서 체크박스·선택 목록·스크롤바도 어둡게 */
   --bg: #fff;
   --fg: #1b1f24;
   --muted: #5d6670;
@@ -115,3 +116,4 @@ td .ci { display: block; color: var(--muted); font-size: 11px; }
 .hits details { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .hits pre { white-space: pre-wrap; font-size: 12px; max-height: 320px; overflow: auto; }
 .filters.docs-q { grid-template-columns: minmax(0, 640px); }
+p.note { padding: 8px 12px; border-radius: 6px; background: var(--row); }

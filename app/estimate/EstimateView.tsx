@@ -4,21 +4,21 @@ import clusterFile from "../../data/clusters.json";
 import { clusterOf } from "../../lib/cluster";
 import { features, predict, similarSales } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { useBids, useModels } from "../../lib/useData";
+import { formQuery, useBids, useModels } from "../../lib/useData";
 
 export function EstimateView() {
   const sp = useSearchParams();
   const { data: models, error } = useModels();
-  const { data: bids } = useBids();
+  const group = sp.get("group") ?? "", yearIn = sp.get("year") ?? "", kmIn = sp.get("km") ?? "";
+  const asked = group || yearIn || kmIn;
+  const { data: bids, error: bidsError } = useBids(!!asked); // 사례 표에만 쓴다: 추정을 부탁하기 전에는 받지 않는다
   if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
   if (!models) return <p className="summary">모델을 불러오는 중…</p>;
 
-  const group = sp.get("group") ?? "", yearIn = sp.get("year") ?? "", kmIn = sp.get("km") ?? "";
   const thisYear = new Date().getFullYear();
   const year = /^\d{4}$/.test(yearIn) && +yearIn >= 1980 && +yearIn <= thisYear + 1 ? +yearIn : null;
   const mileage = /^\d{1,7}$/.test(kmIn) ? +kmIn : null;
   const m = models.groups.find((g) => g.group === group);
-  const asked = group || yearIn || kmIn;
 
   let result: React.ReactNode = null;
   if (m && year !== null && mileage !== null) {
@@ -49,7 +49,7 @@ export function EstimateView() {
                 </tr>
               ))}
               {bids && similar.length === 0 && <tr><td colSpan={5}>조건에 맞는 사례가 없습니다.</td></tr>}
-              {!bids && <tr><td colSpan={5}>사례를 불러오는 중…</td></tr>}
+              {!bids && <tr><td colSpan={5}>{bidsError ? `사례를 불러오지 못했습니다: ${bidsError}` : "사례를 불러오는 중…"}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -59,7 +59,7 @@ export function EstimateView() {
 
   return (
     <>
-      <form className="filters" method="get">
+      <form className="filters" method="get" key={sp.toString()} onSubmit={(e) => window.history.pushState(null, "", `?${formQuery(e)}`)}>
         <label>모델 계열
           <select name="group" defaultValue={group} required>
             <option value="">선택</option>

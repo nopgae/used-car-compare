@@ -1,6 +1,6 @@
 import { DocsSearch } from "./DocsSearch";
 
-export const metadata = { title: "문서 검색 · 공공기관 중고차 공매 시세" };
+export const metadata = { title: "문서 검색" };
 
 export default function DocsSearchPage() {
   return (

@@ -4,7 +4,7 @@ import "./globals.css";
 import { Nav } from "./Nav";
 
 export const metadata: Metadata = {
-  title: "공공기관 중고차 공매 시세",
+  title: { default: "공공기관 중고차 공매 시세", template: "%s · 공공기관 중고차 공매 시세" },
   description: "공공기관이 온비드에 내놓은 차량 공매(불용 관용차·압류차 등)의 낙찰 결과로 보는 중고차 검색·비교·시세",
 };
 

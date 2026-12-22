@@ -4,7 +4,7 @@ import { grade, type EvalRecord } from "../../eval/grade";
 import { summarize, type AgentRun } from "../../lib/agentlog";
 import { Markdown } from "./Markdown";
 
-export const metadata = { title: "에이전트 실행 기록 · 공공기관 중고차 공매 시세" };
+export const metadata = { title: "에이전트 실행 기록" };
 
 // 빌드할 때 저장소의 기록을 읽어 그대로 보여 준다(공개 페이지에서 AI·API를 부르지 않음)
 const readDir = <T,>(d: string) => {

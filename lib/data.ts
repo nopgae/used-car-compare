@@ -15,7 +15,13 @@ export type Bid = {
 export type BidsFile = { generatedAt: string; cols: typeof BID_COLS; rows: unknown[][] };
 
 export function decodeBids(file: BidsFile): Bid[] {
-  return file.rows.map((r) => Object.fromEntries(file.cols.map((c, i) => [c, c === "special" ? r[i] === 1 : r[i]])) as Bid);
+  const { cols } = file;
+  return file.rows.map((r) => {
+    const b: Record<string, unknown> = {};
+    for (let i = 0; i < cols.length; i++) b[cols[i]] = r[i];
+    b.special = b.special === 1;
+    return b as Bid;
+  });
 }
 
 export type GroupModel = { group: string; n: number; coef: number[]; sd: number };

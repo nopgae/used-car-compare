@@ -18,7 +18,7 @@ const num = (v: string) => (/^\d+$/.test(v) ? Number(v) : null);
 
 export function readFilters(get: (k: string) => string | null): Filters {
   const f = Object.fromEntries(FILTER_KEYS.map((k) => [k, get(k)?.trim() ?? ""])) as Filters;
-  if (!(f.sort in SORTS)) f.sort = "recent";
+  if (!Object.hasOwn(SORTS, f.sort)) f.sort = "recent"; // in은 __proto__ 같은 상속 이름도 통과시킨다
   return f;
 }
 
@@ -49,3 +49,8 @@ export function counts(bids: Bid[], key: "maker" | "category"): [string, number]
   for (const b of bids) if (b[key]) m.set(b[key]!, (m.get(b[key]!) ?? 0) + 1);
   return [...m].sort((a, b) => b[1] - a[1]);
 }
+
+// 검색 첫 화면(조건 없음, 최신순 1쪽)과 선택지. 빌드 때 만들어 HTML에 넣어, 전체 낙찰 JSON을 받지 않고도 첫 화면이 나온다.
+export const isFirstView = (f: Filters) => FILTER_KEYS.every((k) => !f[k] || (k === "sort" && f.sort === "recent") || (k === "page" && f.page === "1"));
+export const firstView = (bids: Bid[]) => ({ result: search(bids, readFilters(() => null)), makers: counts(bids, "maker"), categories: counts(bids, "category") });
+export type FirstView = ReturnType<typeof firstView>;

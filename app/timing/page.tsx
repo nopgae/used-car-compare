@@ -30,6 +30,8 @@ const ciOf = (label: string) => timingCI.rows.find((r) => r.label === label);
 const fr = metrics.firstRoundSale;
 const ratioCoef = fr.latestCoef[1].coef;
 
+export const metadata = { title: "낙찰까지 걸리는 회차와 기간" };
+
 export default async function TimingPage() {
   const [[rows], [sales]] = await Promise.all([
     db.query<RowDataPacket[]>(

@@ -6,6 +6,8 @@ import { EstimateView } from "./EstimateView";
 
 const pctText = (v: number) => `${Math.round(v * 100)}%`;
 
+export const metadata = { title: "공매 낙찰가 추정" };
+
 export default function EstimatePage() {
   const m = metrics;
   return (

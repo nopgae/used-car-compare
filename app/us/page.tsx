@@ -1,3 +1,5 @@
+export const metadata = { title: "미국 공매 차량(개발 예정)" };
+
 export default function UsPage() {
   return (
     <>

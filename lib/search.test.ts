@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bid } from "./data.ts";
-import { counts, readFilters, search } from "./search.ts";
+import { counts, firstView, isFirstView, readFilters, search } from "./search.ts";
 
 const bid = (o: Partial<Bid>): Bid => ({
   id: "x~1", opened: "2026-10-01 10:00", name: "", category: "승용차", maker: "기아", model: "카니발", group: "카니발", special: false,
@@ -14,6 +14,12 @@ const bids = [
 const f = (q: Record<string, string>) => readFilters((k) => q[k] ?? null);
 
 describe("search", () => {
+  it("첫 화면(미리 만든 결과)은 조건이 없을 때만 쓰고, 상속 이름(__proto__)은 정렬로 받지 않는다", () => {
+    for (const q of ["", "sort=recent&page=1", "sort=__proto__", "sort=constructor"]) expect(isFirstView(readFilters((k) => new URLSearchParams(q).get(k))), q).toBe(true);
+    for (const q of ["page=2", "sort=price_asc", "model=k5"]) expect(isFirstView(readFilters((k) => new URLSearchParams(q).get(k))), q).toBe(false);
+    expect(firstView(bids).result).toEqual(search(bids, f({})));
+  });
+
   it("빈 검색은 전체, 최신순", () => {
     expect(search(bids, f({})).rows.map((b) => b.id)).toEqual(["a~1", "b~1", "c~1"]);
   });

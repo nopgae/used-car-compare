@@ -1,37 +1,44 @@
 "use client";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { km, pct, won } from "../lib/format";
-import { counts, readFilters, search } from "../lib/search";
-import { useBids } from "../lib/useData";
+import { isFirstView, readFilters, search, type Filters, type FirstView } from "../lib/search";
+import { formQuery, loadBids, useBids } from "../lib/useData";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const SORT_LABELS = { recent: "최신 개찰순", price_asc: "낙찰가 낮은순", price_desc: "낙찰가 높은순", year_desc: "연식 최신순", km_asc: "주행거리 적은순" };
 
-export function SearchView() {
+// 조건이 없는 첫 화면은 빌드 때 만든 50건을 그대로 쓰고, 조건·다음 쪽이 있을 때만 전체 낙찰을 받는다.
+export function SearchView({ first }: { first: FirstView }) {
   const sp = useSearchParams();
-  const { data: bids, error } = useBids();
-  if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
-  if (!bids) return <p className="summary">낙찰 데이터를 불러오는 중…</p>;
-
   const f = readFilters((k) => sp.get(k));
-  const r = search(bids, f);
+  const plain = isFirstView(f);
+  const { data: bids, error } = useBids(!plain);
+  // 뒤로 가기로 조건이 바뀌면 입력칸도 그 조건으로 다시 그린다
+  return <SearchBody key={sp.toString()} first={first} f={f} result={plain ? first.result : bids && search(bids, f)} error={error} />;
+}
+
+// Suspense fallback으로도 쓴다: 정적 HTML에 첫 화면이 들어가 스크립트가 돌기 전에 보인다.
+export function SearchBody({ first, f = readFilters(() => null), result: r, error }: {
+  first: FirstView; f?: Filters; result?: FirstView["result"]; error?: string;
+}) {
+  const router = useRouter();
   const pageHref = (p: number) => `?${new URLSearchParams({ ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)), page: String(p) })}`;
 
   return (
     <>
-      <form className="filters" method="get">
+      <form className="filters" method="get" onFocus={() => { loadBids().catch(() => {}); }} onSubmit={(e) => window.history.pushState(null, "", `?${formQuery(e)}`)}>
         <label>제조사
           <select name="maker" defaultValue={f.maker}>
             <option value="">전체</option>
-            {counts(bids, "maker").map(([v, n]) => <option key={v} value={v}>{v} ({n.toLocaleString()})</option>)}
+            {first.makers.map(([v, n]) => <option key={v} value={v}>{v} ({n.toLocaleString()})</option>)}
           </select>
         </label>
         <label>모델<input name="model" defaultValue={f.model} placeholder="예: 쏘나타" /></label>
         <label>차종
           <select name="category" defaultValue={f.category}>
             <option value="">전체</option>
-            {counts(bids, "category").map(([v, n]) => <option key={v} value={v}>{v} ({n.toLocaleString()})</option>)}
+            {first.categories.map(([v, n]) => <option key={v} value={v}>{v} ({n.toLocaleString()})</option>)}
           </select>
         </label>
         <label>연식 최소<input name="yearMin" inputMode="numeric" defaultValue={f.yearMin} placeholder="2015" /></label>
@@ -47,9 +54,11 @@ export function SearchView() {
         <button type="submit">검색</button>
       </form>
 
-      <form action={`${BASE}/compare/`} method="get">
+      {!r && <p className="summary" role="status">{error ? `데이터를 불러오지 못했습니다: ${error}` : "낙찰 데이터를 불러오는 중…"}</p>}
+      {r && <>
+      <form action={`${BASE}/compare/`} method="get" onSubmit={(e) => router.push(`/compare/?${formQuery(e)}`)}>
         <div className="result-bar">
-          <p className="summary">낙찰 {r.total.toLocaleString()}건 · {r.page}/{r.pages}쪽</p>
+          <p className="summary" role="status">낙찰 {r.total.toLocaleString()}건 · {r.page}/{r.pages}쪽</p>
           <button type="submit" className="secondary">선택한 차량 비교 (최대 3대)</button>
         </div>
         <div className="table-wrap">
@@ -88,6 +97,7 @@ export function SearchView() {
         {r.page > 1 && <Link href={pageHref(r.page - 1)}>← 이전</Link>}
         {r.page < r.pages && <Link href={pageHref(r.page + 1)}>다음 →</Link>}
       </nav>
+      </>}
     </>
   );
 }

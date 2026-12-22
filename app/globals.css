@@ -117,3 +117,10 @@ td .ci { display: block; color: var(--muted); font-size: 11px; }
 .hits pre { white-space: pre-wrap; font-size: 12px; max-height: 320px; overflow: auto; }
 .filters.docs-q { grid-template-columns: minmax(0, 640px); }
 p.note { padding: 8px 12px; border-radius: 6px; background: var(--row); }
+.notice { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; font-size: 13px; overflow-wrap: anywhere; }
+.notice p { margin: 0; }
+.notice .warn { padding: 6px 8px; border: 2px solid var(--fg); border-radius: 6px; }
+.notice .warn p, .notice .state { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.notice summary { cursor: pointer; color: var(--accent); }
+.notice details div { margin-top: 6px; }
+.notice .full { white-space: pre-line; color: var(--muted); }

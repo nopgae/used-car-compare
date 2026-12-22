@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import type { Listing } from "../../lib/data";
+import { stateLines, warnings, type CarDetail } from "../../lib/detail";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
 import { byCar, collectedAt, isPersonalCar, kstNow, laterNote, openRounds, photoUrl, thumbSn, voidReason } from "../../lib/live";
@@ -17,6 +18,28 @@ function note(l: Listing) {
   if (l.predicted === null) return l.group ? "연식·주행거리 없음 또는 학습 데이터 부족" : "모델 계열을 알 수 없음";
   if (l.minBid !== null && l.predicted < l.minBid) return "예상가가 최저입찰가보다 낮음: 유찰 가능성";
   return "";
+}
+
+// 공고 글은 원문 그대로만 보인다. 못 받은 것과 공고에 없는 것을 구분하고, 주의 줄이 없다고 '문제 없음'이라 하지 않는다.
+function Notice({ d }: { d: CarDetail | undefined }) {
+  if (!d) return <p className="meta">공고 글을 아직 받지 못함</p>;
+  const warn = warnings(d), state = stateLines(d);
+  const parts = ([["유의사항", d.cautions], ["기타사항", d.etc], ["부대조건", d.terms === d.cautions ? null : d.terms]] as const).filter(([, t]) => t);
+  return (
+    <div className="notice">
+      {warn.length > 0 && <div className="warn"><strong>⚠ 주의 조건</strong>{warn.map((w) => <p key={w}>{w}</p>)}</div>}
+      {state.map((l) => <p className="state" key={l}>{l}</p>)}
+      {parts.length === 0 ? <p className="meta">공고에 상태 정보 없음</p> : (
+        <details>
+          <summary>공고 글 전체</summary>
+          {parts.map(([k, t]) => <div key={k}><strong>{k}</strong><p className="full">{t}</p></div>)}
+        </details>
+      )}
+      {d.appraisals.map((a, i) => (
+        <a className="meta" key={a.url} href={a.url} target="_blank" rel="noopener noreferrer">감정평가서{d.appraisals.length > 1 && ` ${i + 1}`}{a.date && ` (${a.date})`} 온비드에서 받기 ↗</a>
+      ))}
+    </div>
+  );
 }
 
 export function LiveView() {
@@ -37,7 +60,7 @@ export function LiveView() {
   return (
     <>
       <p className="summary">
-        입찰 중인 차량 {cars.length.toLocaleString()}대({at} 수집{closed > 0 && `, 그 뒤 마감된 ${closed}대는 뺌`}). 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다.
+        입찰 중인 차량 {cars.length.toLocaleString()}대({at} 수집{closed > 0 && `, 그 뒤 마감된 ${closed}대는 뺌`}). 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다. 차 상태와 주의 조건은 처음 본 날의 공고 글을 그대로 옮긴 것입니다(사람 이름·연락처만 가림). 첨부 공고문에만 있는 조건은 여기 나오지 않으니 입찰 전에 온비드에서 공고문을 확인하세요.
       </p>
       {days >= 2 && <p className="note" role="status">수집이 {days}일째 멈춰 있습니다. 그사이 낙찰·취소된 차가 섞여 있을 수 있으니 온비드에서 확인하세요.</p>}
       <details className="summary">
@@ -78,6 +101,7 @@ export function LiveView() {
                 </dl>
                 {l.low !== null && l.high !== null && <p className="meta">{voidReason(l) ? <s>80% 범위 {won(l.low)}~{won(l.high)}</s> : <>80% 범위 {won(l.low)}~{won(l.high)}</>}</p>}
                 <p className="meta">입찰 마감 <strong>{l.bidEnd ?? "-"}</strong></p>
+                <Notice d={data.details?.[l.id.split("~")[0]]} />
                 {/* 상용 매물 사이트 가격은 가져오지 않는다(약관): 검색 링크만 건다 */}
                 {l.group && (
                   <a className="meta" href={`https://search.naver.com/search.naver?query=${encodeURIComponent(`${l.group} ${l.year ? `${l.year}년식 ` : ""}중고차 시세`)}`} target="_blank" rel="noopener noreferrer">

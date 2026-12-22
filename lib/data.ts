@@ -1,4 +1,5 @@
 // 정적 사이트가 읽는 JSON의 모양. scripts/export.ts가 만들고 브라우저 쪽 화면이 읽는다.
+import type { CarDetail } from "./detail.ts";
 
 // 낙찰 한 건. JSON 용량을 줄이려고 배열로 내보내고(BID_COLS 순서) 읽을 때 객체로 바꾼다.
 export const BID_COLS = [
@@ -39,6 +40,7 @@ export type Scored = {
   id: string; name: string; group: string; opened: string; predicted: number; low: number; high: number; actual: number; predictedAt: string;
 };
 
-export type LiveFile = { generatedAt: string; listings: Listing[]; scored: Scored[]; runs: { job: string; at: string; calls: number; rows: number; error: string | null }[] };
+// details: 물건관리번호 → 공고 글. 아직 못 받은 차는 없다
+export type LiveFile = { generatedAt: string; listings: Listing[]; details?: Record<string, CarDetail>; scored: Scored[]; runs: { job: string; at: string; calls: number; rows: number; error: string | null }[] };
 
 export const DATA_BASE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/data`;

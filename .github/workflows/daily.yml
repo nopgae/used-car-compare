@@ -70,6 +70,7 @@ jobs:
           npm run ingest -- "$(date -d '-2 month' +%Y-%m)"
           npm run ingest:stats -- "$(date -d '-3 month' +%Y-%m)"
           npm run snapshot
+          npm run details || echo "::warning::상세(공고 글) 수집 실패: 나머지는 그대로 저장·배포하고 다음 실행이 이어서 받음"
       - name: 수집 실패 알림
         if: steps.collect.outcome == 'failure'
         run: |

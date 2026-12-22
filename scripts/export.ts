@@ -52,6 +52,10 @@ const [scored] = await db.query<mysql.RowDataPacket[]>(
    WHERE l.predicted_won IS NOT NULL AND l.model_group IS NOT NULL AND b.status_cd = '0010' AND b.price_won IS NOT NULL AND l.predicted_at < b.opened_at
    ORDER BY b.opened_at DESC`,
 );
+// 되살린 덤프에 car_details가 아직 없으면(첫 수집 전) 빈 채로 내보낸다
+const [details] = await db.query<mysql.RowDataPacket[]>("SELECT cltr_mng_no id, etc_note etc, terms_note terms, caution_note cautions, appraisals FROM car_details")
+  .catch((e) => { if (e.code === "ER_NO_SUCH_TABLE") return [[]] as [mysql.RowDataPacket[]]; throw e; });
+const liveIds = new Set(live.map((l) => l.id.split("~")[0]));
 const [runs] = await db.query<mysql.RowDataPacket[]>(
   "SELECT job, LEFT(started_at, 16) at, api_calls, row_count, error FROM ingest_runs ORDER BY id DESC LIMIT 30",
 );
@@ -63,6 +67,7 @@ const liveFile: LiveFile = {
     failedRounds: l.failed_rounds, bidEnd: l.bid_end, predicted: num(l.predicted_won), low: num(l.predicted_low), high: num(l.predicted_high),
     img: l.img_url,
   })),
+  details: Object.fromEntries(details.filter((d) => liveIds.has(d.id)).map((d) => [d.id, { etc: d.etc, terms: d.terms, cautions: d.cautions, appraisals: d.appraisals }])),
   scored: scored.map((s) => ({
     id: s.id, name: s.name, group: s.model_group, opened: s.opened, predicted: Number(s.predicted_won), low: Number(s.predicted_low),
     high: Number(s.predicted_high), actual: Number(s.price_won), predictedAt: s.predicted_at,

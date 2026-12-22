@@ -11,6 +11,7 @@
     "evaluate": "node --env-file=.env scripts/evaluate.ts",
     "ingest:stats": "node --env-file=.env scripts/ingest-stats.ts",
     "snapshot": "node --env-file=.env scripts/snapshot.ts",
+    "details": "node --env-file=.env scripts/details.ts",
     "export": "node --env-file=.env scripts/export.ts",
     "cluster": "node --env-file=.env scripts/cluster.ts",
     "timing-ci": "node --env-file=.env scripts/timing-ci.ts",

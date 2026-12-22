@@ -73,6 +73,18 @@ CREATE TABLE IF NOT EXISTS listings (
   KEY idx_end (bid_end_at)
 );
 
+-- 진행 중 공매 차량의 공고 글(차량 물건상세 getCarDtlInf2). 물건마다 처음 본 때 한 번 받고 고치지 않는다.
+-- 사람 이름·연락처는 저장 전에 가린 글이다(lib/detail.ts). API가 지난 물건은 주지 않아 쌓아 둔다: bids와 cltr_mng_no로 잇는다.
+CREATE TABLE IF NOT EXISTS car_details (
+  cltr_mng_no  VARCHAR(80) NOT NULL PRIMARY KEY,
+  pbct_cdtn_no BIGINT      NOT NULL,                 -- 부를 때 쓴 공매조건번호
+  etc_note     TEXT        NULL,                     -- 기타사항(cltrEtcCont)
+  terms_note   TEXT        NULL,                     -- 부대조건(icdlCdtnCont)
+  caution_note TEXT        NULL,                     -- 압류재산 유의사항(pytnMtrsCont)
+  appraisals   JSON        NOT NULL,                 -- 감정평가서 [{org, date, url}]
+  fetched_at   DATETIME    NOT NULL
+);
+
 -- 수집 작업 이력
 CREATE TABLE IF NOT EXISTS ingest_runs (
   id          BIGINT AUTO_INCREMENT PRIMARY KEY,

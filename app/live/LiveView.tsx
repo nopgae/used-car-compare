@@ -7,7 +7,7 @@ import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
 import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, laterNote, openRounds, roundState, voidReason } from "../../lib/live";
 import { biasNote } from "../../lib/mlops";
-import { scorecard } from "../../lib/score";
+import { scorecard, SHADOW_TARGET, shadowScore } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 import { CarPhoto, useLightbox } from "../Lightbox";
 
@@ -53,7 +53,7 @@ export function LiveView() {
   const [openPhoto, dialog] = useLightbox();
   if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
   if (!data) return <p className="summary">불러오는 중…</p>;
-  const s = scorecard(data.scored);
+  const s = scorecard(data.scored), duel = shadowScore(data.scored);
   const bias = biasNote(data.scored);
   const open = openRounds(data.listings, now), closedIds = closedItems(data.listings, now);
   const closed = byCar(data.listings).length - byCar(open).length;
@@ -136,6 +136,12 @@ export function LiveView() {
               {" · "}<Link href="/results">사진과 함께 보기</Link>
             </p>
             {!!data.scrapSold && <p>마감 전에 폐차 조건을 알아 예상가를 내지 않은 {data.scrapSold.toLocaleString()}건은 여기에 넣지 않았습니다.</p>}
+            <p className="note">
+              도전자 모델과 비교: {duel === null
+                ? "아직 둘 다 예측한 낙찰이 없습니다."
+                : <>같은 {duel.n.toLocaleString()}건에서 오차 중앙값 지금 모델 <strong>{pctText(duel.now)}</strong>, 도전자 <strong>{pctText(duel.shadow)}</strong>.</>}
+              {" "}{SHADOW_TARGET}건이 쌓이기 전에는 모델을 바꾸지 않습니다. <a href="https://github.com/nopgae/used-car-compare/blob/main/docs/CHALLENGER.md">도전자는 어떤 모델인가</a>
+            </p>
             <div className="table-wrap">
               <table>
                 <thead><tr><th>개찰일</th><th>물건명</th><th className="num">예측</th><th className="num">실제 낙찰가</th><th className="num">오차</th></tr></thead>

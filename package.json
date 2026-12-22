@@ -12,11 +12,13 @@
     "ingest:stats": "node --env-file=.env scripts/ingest-stats.ts",
     "snapshot": "node --env-file=.env scripts/snapshot.ts",
     "details": "node --env-file=.env scripts/details.ts",
+    "shadow": "node --env-file=.env scripts/shadow.ts",
     "export": "node --env-file=.env scripts/export.ts",
     "cluster": "node --env-file=.env scripts/cluster.ts",
     "timing-ci": "node --env-file=.env scripts/timing-ci.ts",
     "model": "node scripts/model.ts",
     "bias-check": "node scripts/bias-check.ts",
+    "challenger": "node scripts/challenger.ts",
     "ontology": "node scripts/ontology.ts",
     "photos": "node scripts/photos.ts",
     "mcp": "node mcp/server.ts"

@@ -54,6 +54,7 @@
 
 **해 보고 안 쓴 것**
 - 최저입찰가를 설명변수로 넣은 식: 앞의 세 기간은 18.4 / 16.6 / 19.4%로 더 좋았지만 최근 기간에 24.2%, 범위 적중 72.1%로 흔들려 쓰지 않았습니다. 최근 낙찰가÷최저입찰가 비율이 내려간 게 원인으로 보이지만 확인하지 않았습니다.
+- 모든 계열을 함께 맞추는 도전자 모델: 합산은 나았지만 최근 기간이 나빠 바꾸지 않고, 마감 전 예측을 나란히 남겨 겨루는 중입니다([CHALLENGER.md](CHALLENGER.md)).
 - 최근 데이터에 가중치를 더 주는 방법, 연식 ±n년 지역 회귀: 차이가 작거나 더 나빴습니다.
 
 **한계**
@@ -168,5 +169,5 @@ npm run evaluate           # → data/metrics.json
 npm run cluster            # → data/clusters.json
 npm run timing-ci          # → data/timing-ci.json(/timing 95% 구간·문서의 누적 비율)
 npx next build             # /timing 표는 빌드할 때 계산
-npm test                   # 테스트 146개. 위 세 계산으로 숫자가 바뀌면 문서 숫자 검사가 실패함(문서를 맞추거나 git checkout data/)
+npm test                   # 테스트 151개. 위 세 계산으로 숫자가 바뀌면 문서 숫자 검사가 실패함(문서를 맞추거나 git checkout data/)
 ```

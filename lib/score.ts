@@ -25,3 +25,12 @@ export function scorecard(rows: Scored[]) {
     inBand: rows.filter(inBand).length / rows.length,
   };
 }
+
+// 도전자 모델(lib/pooled.ts)과 지금 모델: 둘 다 마감 전에 같은 때 예측한 회차만 짝지어 비교. 이 건수를 채우기 전에는 바꿀지 정하지 않는다.
+export const SHADOW_TARGET = 300;
+export function shadowScore(rows: Scored[]) {
+  const both = rows.filter((r) => r.shadow !== undefined);
+  if (!both.length) return null;
+  const mid = (f: (r: Scored) => number) => both.map((r) => Math.abs(f(r) - r.actual) / r.actual).sort((a, b) => a - b)[both.length >> 1];
+  return { n: both.length, now: mid((r) => r.predicted), shadow: mid((r) => r.shadow!) };
+}

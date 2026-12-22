@@ -87,6 +87,15 @@ CREATE TABLE IF NOT EXISTS car_details (
   fetched_at   DATETIME    NOT NULL
 );
 
+-- 도전자 모델의 그림자 예측(scripts/shadow.ts): 처음 본 회차마다 listings.predicted_won과 같은 시점에 한 번 넣고 고치지 않는다.
+CREATE TABLE IF NOT EXISTS shadow_predictions (
+  cltr_mng_no   VARCHAR(80) NOT NULL,
+  pbct_cdtn_no  BIGINT      NOT NULL,
+  predicted_won BIGINT      NOT NULL,                -- 그 회차 최저입찰가 하한 적용
+  predicted_at  DATETIME    NOT NULL,
+  PRIMARY KEY (cltr_mng_no, pbct_cdtn_no)
+);
+
 -- 수집 작업 이력
 CREATE TABLE IF NOT EXISTS ingest_runs (
   id          BIGINT AUTO_INCREMENT PRIMARY KEY,

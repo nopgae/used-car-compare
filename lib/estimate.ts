@@ -33,16 +33,22 @@ export function solve(X: number[][], y: number[], lambda = 1e-6): number[] {
       j < k ? X.reduce((s, r) => s + r[i] * r[j], 0) + (i === j ? lambda : 0) : X.reduce((s, r, n) => s + r[i] * y[n], 0),
     ),
   );
+  return gauss(A).map((r) => r[0]);
+}
+
+// 첨가행렬 [A | B] → A⁻¹B (B의 열 수만큼). 부분 피벗 가우스 소거.
+export function gauss(A: number[][]): number[][] {
+  const k = A.length, m = A[0].length;
   for (let c = 0; c < k; c++) {
     const p = A.reduce((best, r, i) => (i >= c && Math.abs(r[c]) > Math.abs(A[best][c]) ? i : best), c);
     [A[c], A[p]] = [A[p], A[c]];
     for (let r = 0; r < k; r++) {
       if (r === c) continue;
       const f = A[r][c] / A[c][c];
-      for (let j = c; j <= k; j++) A[r][j] -= f * A[c][j];
+      for (let j = c; j < m; j++) A[r][j] -= f * A[c][j];
     }
   }
-  return A.map((r, i) => r[k] / r[i]);
+  return A.map((r, i) => r.slice(k).map((v) => v / r[i]));
 }
 
 const basic = (s: Sale) => features(s.year, s.km, s.soldAt);

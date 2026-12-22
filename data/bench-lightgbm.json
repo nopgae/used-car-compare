@@ -1,0 +1,41 @@
+{
+  "testTo": "2026-12-16",
+  "inputs": [
+    "group",
+    "property",
+    "maker",
+    "fuel",
+    "category",
+    "age",
+    "lkm",
+    "t",
+    "cc"
+  ],
+  "windows": [
+    {
+      "from": "2024-12-16",
+      "n": 1029,
+      "medianApe": 0.246
+    },
+    {
+      "from": "2025-06-16",
+      "n": 1171,
+      "medianApe": 0.195
+    },
+    {
+      "from": "2025-12-16",
+      "n": 953,
+      "medianApe": 0.219
+    },
+    {
+      "from": "2026-06-16",
+      "n": 1721,
+      "medianApe": 0.242
+    }
+  ],
+  "pooled4": {
+    "n": 4874,
+    "medianApe": 0.224,
+    "within20": 0.453
+  }
+}

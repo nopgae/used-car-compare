@@ -42,6 +42,7 @@ export type Scored = {
   id: string; name: string; group: string; opened: string; predicted: number; low: number; high: number; actual: number; predictedAt: string;
   category: string | null; special: boolean; year: number | null; km: number | null; region: string | null; property: string | null; minBid: number | null;
   img: string | null; photo?: string; // Listing과 같음(photos.ts가 최근 낙찰만 photo를 붙임)
+  shadow?: number; // 도전자 모델이 같은 때 남긴 예측(lib/pooled.ts)
 };
 
 // scrapSold: 마감 전에 폐차 조건을 알아 예상가를 내지 않았고 그 뒤 낙찰된 회차 수(scored에 없음)

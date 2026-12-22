@@ -39,7 +39,7 @@ MySQL 8.4 (덤프는 data 브랜치)
 | 무엇 | 값 | 출처 |
 |---|---|---|
 | 수집한 공매 결과 | 79,277건(그중 낙찰가가 있는 낙찰 47,047건), 2018-01-02 ~ 2026-12-16 개찰 | 2026-12-17 수집 기준 DB |
-| 테스트 | Vitest 146개 | `npm test` |
+| 테스트 | Vitest 151개 | `npm test` |
 | 낙찰가 추정 오차 중앙값: 2026-06-16~12-16 낙찰 1,724건을 그 전 데이터로만 학습해 맞힘 | 24.3% (기존 연식 ±2년 평균 방식 48.2%), 80% 범위 적중 80.8% | `data/metrics.json` |
 | 같은 기간 최저입찰가가 있는 1,476건, 그 회차 최저입찰가를 하한으로 | 20.4% | `data/metrics.json` |
 | 1회차에 낙찰되는 비율(물건 44,239개) | 83.6% (95% 구간 83.3~84.0%) | `data/timing-ci.json` |
@@ -132,7 +132,7 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 예약. GitHub 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
 - 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 7개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
-- 테스트: Vitest 146개 (`npm test`, main에 올릴 때마다 `.github/workflows/test.yml`이 돌림)
+- 테스트: Vitest 151개 (`npm test`, main에 올릴 때마다 `.github/workflows/test.yml`이 돌림)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증
@@ -162,6 +162,7 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 예약. GitHub 
 - `/live`는 회차마다 따로 예측하고 같은 회차 낙찰가로 채점한다. 회차별 최저입찰가는 공고 때 미리 정해져 있으므로 채택한 '그 회차 하한'과 정보 시점이 같다.
 - 첫 공고 시점에 최종 낙찰가를 맞히려면 첫 회차 최저입찰가밖에 모른다. 유찰 뒤 최저입찰가가 내려가 낙찰가가 첫 회차 최저입찰가보다 낮은 경우가 23,759건 중 1,678건(7.1%) 있어서, 오차가 1~2.5%p 늘고 범위 적중이 69~76%로 떨어진다. 시점 변수도 낙찰일 대신 첫 회차 개찰일로 두었는데, 낙찰일을 썼을 때와 오차 중앙값 차이는 0.1%p 이하였다.
 - 설명변수로 넣은 식은 기간에 따라 크게 흔들려 쓰지 않는다.
+- 새 모델은 바로 바꾸지 않고 마감 전 예측을 나란히 남겨 겨룬다: [docs/CHALLENGER.md](docs/CHALLENGER.md)
 
 차 상태·옵션·사고 이력은 추정에 반영하지 못합니다(지난 낙찰에는 그 글이 없음. `/live`에는 공고 글을 그대로 보여 주고, 나중에 효과를 시험할 수 있게 쌓고 있음). 실전 성적은 `/live`의 예측 성적표에 매일 쌓입니다.
 

@@ -53,6 +53,7 @@ echo "되살림: bids $(git show origin/data:bids_count.txt)행"
 npm run -s ingest -- "$(date -v-2m +%Y-%m)"
 npm run -s ingest:stats -- "$(date -v-3m +%Y-%m)"
 npm run -s snapshot
+npm run -s shadow || echo "그림자 예측 실패: 이번에 처음 본 회차는 도전자 비교에서 빠지고 나머지는 그대로 진행"
 npm run -s details || echo "상세(공고 글) 수집 실패: 나머지는 그대로 저장·배포하고 다음 실행이 이어서 받음"
 scripts/save-db.sh  # bids 행이 줄었으면 여기서 멈춘다
 

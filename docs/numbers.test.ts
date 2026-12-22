@@ -215,3 +215,15 @@ it("MLOPS.md 숫자 = models/v1/card.json·data/drift.json·bias-check.json", ()
   ]);
   expect(d.afterTraining.score).toBeNull();
 });
+
+// CHALLENGER.md의 표도 저장된 결과와 같아야 한다
+it("CHALLENGER.md 표 = data/challenger.json·bench-lightgbm.json", () => {
+  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const doc = read("docs/CHALLENGER.md"), c = JSON.parse(read("data/challenger.json")), b = JSON.parse(read("data/bench-lightgbm.json"));
+  expect(b.testTo).toBe(c.testTo);
+  for (const k of ["once", "monthly"]) for (const w of [...c[k].windows, c[k].pooled4])
+    expect(doc).toContain([w.plain.now, w.plain.pooled].map(p1).join(" | "));
+  for (const k of ["once", "monthly"]) for (const w of [...c[k].windows, c[k].pooled4])
+    expect(doc).toContain([w.floor.now, w.floor.pooled].map(p1).join(" | "));
+  expect(doc).toContain(`| LightGBM | ${[...b.windows, b.pooled4].map((w: { medianApe: number }) => p1(w.medianApe)).join(" | ")} |`);
+});

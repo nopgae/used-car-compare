@@ -47,7 +47,12 @@ type Entry = { r: Round; row: Bid | Listing };
 type Item = { id: string; latest: Bid | Listing; rounds: Round[] };
 type Index = { items: Map<string, Item>; byGroup: Map<string, string[]>; byProperty: Map<string, string[]> };
 
-const push = (m: Map<string, string[]>, k: string | null, v: string) => { if (k) m.set(k, [...(m.get(k) ?? []), v]); };
+// 배열을 새로 만들지 않고 덧붙인다: 불용품 하나에 물건이 3만 개 넘어, 매번 복사하면 색인에 몇 초가 걸린다
+function push<V>(m: Map<string, V[]>, k: string | null, v: V) {
+  if (!k) return;
+  const a = m.get(k);
+  if (a) a.push(v); else m.set(k, [v]);
+}
 
 // 회차(물건관리번호~공매조건번호)를 물건(물건관리번호)마다 모은다. 진행 중이던 회차가 낙찰돼 bids에도 있으면 낙찰 줄이 덮는다.
 export function buildIndex(d: OntologyData, nowKst: string): Index {
@@ -60,7 +65,7 @@ export function buildIndex(d: OntologyData, nowKst: string): Index {
     id: b.id, status: "낙찰", date: b.opened, minBid: b.minBid, price: b.price, appraisal: b.appraisal, bidders: b.bidders, estimate: null,
   } });
   const groups = new Map<string, Entry[]>();
-  for (const e of rounds.values()) { const k = e.r.id.split("~")[0]; groups.set(k, [...(groups.get(k) ?? []), e]); }
+  for (const e of rounds.values()) push(groups, e.r.id.split("~")[0], e);
   const items = new Map<string, Item>(), byGroup = new Map<string, string[]>(), byProperty = new Map<string, string[]>();
   for (const [id, es] of groups) {
     es.sort((a, b) => (a.r.date ?? "9999").localeCompare(b.r.date ?? "9999"));

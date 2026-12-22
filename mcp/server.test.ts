@@ -5,7 +5,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Bid, Listing } from "../lib/data.ts";
-import { createServer, type Data } from "./server.ts";
+import { cachedFor, createServer, type Data } from "./server.ts";
 
 const json = (p: string) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 const NOW = new Date("2026-12-20T03:00:00Z"); // 한국 시간 12:00
@@ -127,5 +127,24 @@ describe("MCP 서버", () => {
     const r = await call("estimate_price", { group: "쏘나타", year: "작년", km: 120000 });
     expect(r.isError).toBe(true);
     expect(r.text).toContain("year");
+  });
+
+  it("search_auctions·estimate_price·sale_timing은 낙찰 전체(bids)를 읽지 않는다", async () => {
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await createServer(() => Promise.reject(new Error("bids를 읽음")), () => NOW, async () => data).connect(a);
+    const c = new Client({ name: "light", version: "0" });
+    await c.connect(b);
+    for (const [name, args] of [["search_auctions", {}], ["estimate_price", { group: "쏘나타", year: 2016, km: 120000 }], ["sale_timing", {}]] as const) {
+      expect((await c.callTool({ name, arguments: args })).isError ?? false, name).toBe(false);
+    }
+  });
+
+  it("cachedFor: 정한 시간 동안 한 번만 읽고, 지나면 다시 읽고, 실패는 기억하지 않는다", async () => {
+    let t = 0, n = 0;
+    const get = cachedFor(100, async () => { if (++n === 1) throw new Error("끊김"); return n; }, () => t);
+    await expect(get()).rejects.toThrow("끊김");
+    expect([await get(), await get()]).toEqual([2, 2]);
+    t = 100;
+    expect(await get()).toBe(3);
   });
 });

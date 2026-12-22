@@ -11,13 +11,15 @@ import { decodeBids, type Bid, type BidsFile, type LiveFile, type ModelsFile } f
 import { docIndex } from "../lib/docs.ts";
 import { search, verifyQuote, type DocIndex } from "../lib/docsearch.ts";
 import { features, floorAt, predict, similarSales } from "../lib/estimate.ts";
-import { byCar, isPersonalCar, kstNow, liveEstimate, openRounds, voidReason } from "../lib/live.ts";
+import { byCar, collectedAt, isPersonalCar, kstNow, liveEstimate, openRounds, voidReason } from "../lib/live.ts";
 import { buildIndex, follow, getObject, linksOf, listIds, OBJECT_TYPES, SCHEMA, type ObjectType } from "../lib/ontology.ts";
 
 type Metrics = typeof import("../data/metrics.json");
 type Clusters = typeof import("../data/clusters.json");
 type TimingCI = typeof import("../data/timing-ci.json");
-export type Data = { bids: Bid[]; bidsAt: string; live: LiveFile; models: ModelsFile; metrics: Metrics; clusters: Clusters; timing: TimingCI };
+export type Data = LightData & { bids: Bid[]; bidsAt: string };
+// 낙찰 전체(bids.json, 압축해도 약 2MB)가 필요 없는 도구가 쓰는 것
+export type LightData = { live: LiveFile; models: ModelsFile; metrics: Metrics; clusters: Clusters; timing: TimingCI };
 
 const ROOT = new URL("..", import.meta.url);
 const SITE_DATA = "https://nopgae.github.io/used-car-compare/data";
@@ -26,16 +28,31 @@ const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, ROOT), 
 // 사이트 JSON: 로컬에 export해 둔 것이 있으면 그것, 없으면(새 clone) 배포된 사이트의 같은 파일
 async function siteJson(name: string) {
   if (existsSync(new URL(`public/data/${name}`, ROOT))) return readJson(`public/data/${name}`);
-  const res = await fetch(`${SITE_DATA}/${name}`);
+  const res = await fetch(`${SITE_DATA}/${name}`, { signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`${SITE_DATA}/${name}을 받지 못했습니다(HTTP ${res.status})`);
   return res.json();
 }
 
-export async function loadData(): Promise<Data> {
-  const [bidsFile, live, models] = await Promise.all([siteJson("bids.json"), siteJson("live.json"), siteJson("models.json")]);
-  return {
-    bids: decodeBids(bidsFile as BidsFile), bidsAt: (bidsFile as BidsFile).generatedAt, live, models,
-    metrics: readJson("data/metrics.json"), clusters: readJson("data/clusters.json"), timing: readJson("data/timing-ci.json"),
+export async function loadLight(): Promise<LightData> {
+  const [live, models] = await Promise.all([siteJson("live.json"), siteJson("models.json")]);
+  return { live, models, metrics: readJson("data/metrics.json"), clusters: readJson("data/clusters.json"), timing: readJson("data/timing-ci.json") };
+}
+
+export async function loadData(light: Promise<LightData> = loadLight()): Promise<Data> {
+  const [bidsFile, rest] = await Promise.all([siteJson("bids.json") as Promise<BidsFile>, light]);
+  return { ...rest, bids: decodeBids(bidsFile), bidsAt: bidsFile.generatedAt };
+}
+
+// 한 번 읽은 데이터를 ms 동안 다시 쓴다. 며칠씩 켜 두는 클라이언트에서도 새 공고가 보이게 하고, 실패는 기억하지 않는다.
+export function cachedFor<T>(ms: number, load: () => Promise<T>, clock = Date.now): () => Promise<T> {
+  let hit: { at: number; value: Promise<T> } | undefined;
+  return () => {
+    if (!hit || clock() - hit.at >= ms) {
+      const mine = { at: clock(), value: load() };
+      hit = mine;
+      mine.value.catch(() => { if (hit === mine) hit = undefined; });
+    }
+    return hit.value;
   };
 }
 
@@ -45,7 +62,7 @@ const r0 = (v: number) => Math.round(v);
 const range80 = (p: { price: number; low: number; high: number }) => ({ price: r0(p.price), low80: r0(p.low), high80: r0(p.high) });
 
 // 모르는 모델 계열이면 비슷한 이름을 알려 준다(에이전트가 다시 고를 수 있게)
-function unknownGroup(d: Data, group: string) {
+function unknownGroup(d: LightData, group: string) {
   const names = d.models.groups.map((g) => g.group);
   const q = group.replace(/\s/g, "");
   const close = names.filter((n) => n.includes(q) || (q.length >= 2 && q.includes(n)));
@@ -60,7 +77,7 @@ const carInput = {
   km: z.number().int().min(0, "주행거리는 0 이상").max(3_000_000, "주행거리가 너무 큽니다").describe("주행거리 km(예: 120000)"),
 };
 
-export function createServer(getData: () => Promise<Data>, now = () => new Date()) {
+export function createServer(getData: () => Promise<Data>, now = () => new Date(), getLight: () => Promise<LightData> = getData) {
   const server = new McpServer({ name: "onbid-car-auction", version: "1.0.0" });
 
   server.registerTool("search_auctions", {
@@ -79,7 +96,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
       offset: z.number().int().min(0).optional().describe("앞에서 건너뛸 차량 수(다음 쪽 보기). 결과의 nextOffset을 그대로 넣으면 됨"),
     },
   }, async ({ query, yearMin, yearMax, maxMinBid, personalOnly, limit = 10, offset = 0 }) => {
-    const d = await getData();
+    const d = await getLight();
     const q = query?.replace(/\s/g, "").toLowerCase();
     const cars = byCar(openRounds(d.live.listings, kstNow(now()))).filter((c) =>
       (!q || `${c.group ?? ""}${c.name}`.replace(/\s/g, "").toLowerCase().includes(q))
@@ -90,7 +107,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
     if (!cars.length) return fail("조건에 맞는 입찰 중인 차량이 없습니다. 검색어를 줄이거나 연식·가격 조건을 넓혀 보세요.");
     return ok({
       // matched = 조건에 맞는 전체 대수(쪽과 상관없음). nextOffset이 null이면 마지막 쪽
-      dataAsOf: d.live.generatedAt, matched: cars.length, offset,
+      dataAsOf: `${collectedAt(d.live)} KST`, matched: cars.length, offset,
       nextOffset: offset + limit < cars.length ? offset + limit : null,
       cars: cars.slice(offset, offset + limit).map((c) => ({
         id: c.id.split("~")[0], name: c.name, group: c.group, category: c.category, year: c.year, km: c.km,
@@ -112,7 +129,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
       property: z.string().optional().describe("재산 유형(불용품, 압류재산, 파산자산, 기타일반재산, 공유재산). 주면 그 유형의 과거 오차·치우침도 준다"),
     },
   }, async ({ group, year, km, minBid, property }) => {
-    const d = await getData();
+    const d = await getLight();
     const m = d.models.groups.find((g) => g.group === group);
     if (!m) return unknownGroup(d, group);
     const p = floorAt(predict(m, year, km, now()), minBid);
@@ -140,7 +157,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
       property: z.string().optional().describe("재산 유형. 비우면 전체. 예: 불용품, 압류재산, 파산자산, 기타일반재산, 공유재산, 국유재산"),
     },
   }, async ({ property }) => {
-    const d = await getData();
+    const d = await getLight();
     const t = d.timing;
     const row = t.rows.find((r) => r.label === (property || "전체"));
     if (!row) return fail(`'${property}' 유형은 따로 계산하지 않았습니다(물건 100개 이상인 유형만). 있는 유형: ${t.rows.map((r) => r.label).join(", ")}.`);
@@ -200,7 +217,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
     }
     const obj = getObject(d, ix, { type, id }, t);
     if (!obj) return fail(`${type} '${id}'를 찾지 못했습니다.` + (type === "ModelGroup" || type === "PropertyType" ? ` type만 주고 불러 id 목록을 보세요.` : ""));
-    if (!link) return ok({ dataAsOf: { bids: d.bidsAt, live: d.live.generatedAt }, ...obj });
+    if (!link) return ok({ dataAsOf: { bids: d.bidsAt, live: `${collectedAt(d.live)} KST` }, ...obj });
     const refs = follow(d, ix, { type, id }, link, t);
     if (!refs) return fail(`${type}에는 '${link}' 관계가 없습니다. 있는 관계: ${linksOf(type).join(", ") || "없음"}.`);
     return ok({
@@ -244,9 +261,9 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
   return server;
 }
 
-// 직접 실행할 때만 stdio로 연다(테스트는 createServer를 메모리 전송으로 부름). 데이터는 첫 도구 호출 때 한 번 읽는다.
+// 직접 실행할 때만 stdio로 연다(테스트는 createServer를 메모리 전송으로 부름). 데이터는 필요한 도구를 처음 부를 때 읽고 1시간 동안 다시 쓴다.
 if (import.meta.main) {
-  let cached: Promise<Data> | undefined;
-  const getData = () => (cached ??= loadData().catch((e) => { cached = undefined; throw e; }));
-  await createServer(getData).connect(new StdioServerTransport());
+  const HOUR = 3600_000;
+  const getLight = cachedFor(HOUR, loadLight), getData = cachedFor(HOUR, () => loadData(getLight()));
+  await createServer(getData, undefined, getLight).connect(new StdioServerTransport());
 }

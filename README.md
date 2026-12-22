@@ -33,7 +33,7 @@ MySQL 8.4 (덤프는 data 브랜치)
 | 무엇 | 값 | 출처 |
 |---|---|---|
 | 수집한 공매 결과 | 79,277건(그중 낙찰가가 있는 낙찰 47,047건), 2018-01-02 ~ 2026-12-16 개찰 | 2026-12-17 수집 기준 DB |
-| 테스트 | Vitest 90개 | `npm test` |
+| 테스트 | Vitest 92개 | `npm test` |
 | 낙찰가 추정 오차 중앙값: 2026-06-16~12-16 낙찰 1,724건을 그 전 데이터로만 학습해 맞힘 | 24.3% (기존 연식 ±2년 평균 방식 48.2%), 80% 범위 적중 80.8% | `data/metrics.json` |
 | 같은 기간 최저입찰가가 있는 1,476건, 그 회차 최저입찰가를 하한으로 | 20.4% | `data/metrics.json` |
 | 1회차에 낙찰되는 비율(물건 44,239개) | 83.6% (95% 구간 83.3~84.0%) | `data/timing-ci.json` |
@@ -124,7 +124,7 @@ GitHub Actions (.github/workflows/daily.yml, 맥이 실행시킴. 예약 실행 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
 - 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 7개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
-- 테스트: Vitest 90개 (`npm test`)
+- 테스트: Vitest 92개 (`npm test`)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증

@@ -12,7 +12,7 @@ if (!key || !process.env.DATABASE_URL) throw new Error("DATA_GO_KR_KEY, DATABASE
 async function count(y: number, m: number): Promise<number> {
   const qs = new URLSearchParams({ serviceKey: key!, registYy: String(y), registMt: String(m).padStart(2, "0") });
   return withRetry(`${y}-${m}`, async () => {
-    const xml = await (await fetch(`${API}?${qs}`)).text();
+    const xml = await (await fetch(`${API}?${qs}`, { signal: AbortSignal.timeout(60_000) })).text();
     const code = /<resultCode>(\d+)<\/resultCode>/.exec(xml)?.[1];
     const n = /<dtaCo>(\d+)<\/dtaCo>/.exec(xml)?.[1];
     if (code !== "00" || n === undefined) throw new Error(xml.slice(0, 200));

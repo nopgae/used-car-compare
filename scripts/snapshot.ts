@@ -2,8 +2,8 @@
 // 사용: npm run snapshot
 import mysql from "mysql2/promise";
 import { fit, floorAt, LOT_OR_SCRAP, predict, SALES_WHERE, type Fit } from "../lib/estimate.ts";
-import { toListing, type ListingRow, type OnbidItem } from "../lib/onbid.ts";
-import { withRetry } from "../lib/retry.ts";
+import { toListing, type ListingRow } from "../lib/onbid.ts";
+import { allPages, fetchPage } from "../lib/onbid-api.ts";
 import { logged } from "../lib/runs.ts";
 
 const API = "https://apis.data.go.kr/B010003/OnbidCarListSrvc2/getCarCltrList2";
@@ -12,17 +12,9 @@ const PAGE = 500;
 const key = process.env.DATA_GO_KR_KEY;
 if (!key || !process.env.DATABASE_URL) throw new Error("DATA_GO_KR_KEY, DATABASE_URL을 .env에 넣어야 합니다");
 
-async function fetchPage(page: number): Promise<{ total: number; items: OnbidItem[] }> {
-  const qs = new URLSearchParams({
-    serviceKey: key!, pageNo: String(page), numOfRows: String(PAGE), resultType: "json", prptDivCd: ALL_PROPERTY_TYPES, pvctTrgtYn: "N",
-  });
-  return withRetry(`목록 p${page}`, async () => {
-    const body = await (await fetch(`${API}?${qs}`)).json();
-    if (body?.header?.resultCode !== "00") throw new Error(JSON.stringify(body?.result ?? body?.header));
-    const item = body.body.items?.item ?? [];
-    return { total: body.body.totalCount, items: Array.isArray(item) ? item : [item] };
-  });
-}
+const getPage = (page: number) => fetchPage(`목록 p${page}`, API, {
+  serviceKey: key!, pageNo: String(page), numOfRows: String(PAGE), resultType: "json", prptDivCd: ALL_PROPERTY_TYPES, pvctTrgtYn: "N",
+});
 
 const COLS: (keyof ListingRow)[] = [
   "cltr_mng_no", "pbct_cdtn_no", "name", "category", "car_type", "maker", "model", "model_group", "is_special", "year",
@@ -37,16 +29,8 @@ const UPSERT = `INSERT INTO listings (${[...COLS, "first_seen_at", "last_seen_at
 const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, dateStrings: true });
 try {
   await logged(db, "snapshot", async () => {
-    let calls = 0, page = 1, seen = 0, total = 0;
     const listings: ListingRow[] = [];
-    do {
-      const r = await fetchPage(page++);
-      calls++;
-      total = r.total;
-      seen += r.items.length;
-      listings.push(...r.items.map((it) => toListing(it)).filter((x): x is ListingRow => x !== null));
-      if (r.items.length === 0) break;
-    } while (seen < total);
+    const { calls, total } = await allPages(getPage, (items) => { listings.push(...items.map((it) => toListing(it)).filter((x): x is ListingRow => x !== null)); });
 
     // 일반 차량만, 계열별로 지금까지의 낙찰로 학습
     const [sales] = await db.query<mysql.RowDataPacket[]>(

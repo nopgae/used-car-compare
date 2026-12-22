@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { OUTPUT, READ_ONLY } from "./schemas.ts";
 import { clusterOf } from "../lib/cluster.ts";
 import { decodeBids, type Bid, type BidsFile, type LiveFile, type ModelsFile } from "../lib/data.ts";
 import { docIndex } from "../lib/docs.ts";
@@ -56,7 +57,8 @@ export function cachedFor<T>(ms: number, load: () => Promise<T>, clock = Date.no
   };
 }
 
-const ok = (o: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(o, null, 2) }] });
+// 구조화된 결과와, 그것을 읽지 못하는 클라이언트를 위한 같은 내용의 글을 함께 준다
+const ok = (o: Record<string, unknown>) => ({ content: [{ type: "text" as const, text: JSON.stringify(o, null, 2) }], structuredContent: o });
 const fail = (text: string) => ({ content: [{ type: "text" as const, text }], isError: true });
 const r0 = (v: number) => Math.round(v);
 const range80 = (p: { price: number; low: number; high: number }) => ({ price: r0(p.price), low80: r0(p.low), high80: r0(p.high) });
@@ -81,6 +83,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
   const server = new McpServer({ name: "onbid-car-auction", version: "1.0.0" });
 
   server.registerTool("search_auctions", {
+    annotations: READ_ONLY, outputSchema: OUTPUT.search_auctions,
     title: "지금 입찰 중인 공매 차량 찾기",
     description: "온비드(공공기관 공매)에서 지금 입찰을 받는 차량을 찾는다. 마감이 가까운 순. 사이트는 하루 두 번 갱신되고, 마감이 지난 회차는 뺀다. "
       + "같은 차가 최저입찰가를 낮춘 여러 회차로 한꺼번에 공고되면 한 줄로 묶고 마지막 예정 회차 최저입찰가(lastMinBid)를 같이 준다. "
@@ -119,6 +122,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
   });
 
   server.registerTool("estimate_price", {
+    annotations: READ_ONLY, outputSchema: OUTPUT.estimate_price,
     title: "공매 낙찰가 추정",
     description: "모델 계열·연식·주행거리로 공공기관 공매 낙찰가를 추정한다(계열별 log 가격 회귀, 사이트 /estimate와 같은 식). "
       + "점추정과 80% 범위, 그리고 지난 낙찰로 미리 맞혀 본 검증 숫자(오차 중앙값 등)를 같이 돌려준다. 최저입찰가를 주면 예측을 그 아래로 내리지 않는다. "
@@ -150,6 +154,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
   });
 
   server.registerTool("sale_timing", {
+    annotations: READ_ONLY, outputSchema: OUTPUT.sale_timing,
     title: "몇 번째 회차에 팔리나(회차별 누적 낙찰 비율)",
     description: "공매 물건이 몇 번째 회차(유찰되면 최저입찰가를 낮춰 다시 공고)까지 낙찰됐는지의 누적 비율과 95% 구간(부트스트랩). "
       + "안 팔리고 끝난 물건을 경쟁 사건으로 따로 센다(Aalen-Johansen). 재산 유형별로 볼 수 있다. '기다리면 더 싸게 살 수 있나'를 판단할 때 쓴다.",
@@ -169,6 +174,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
   });
 
   server.registerTool("similar_cars", {
+    annotations: READ_ONLY, outputSchema: OUTPUT.similar_cars,
     title: "비슷한 차 묶음과 실제 낙찰 사례",
     description: "입력한 차가 속하는 비슷한 차 묶음(차령·주행거리·추정 시세·차종으로 k-평균, 사이트 /estimate와 같은 결과)과 그 묶음의 첫 회차 낙찰률·낙찰가 배율, "
       + "그리고 같은 모델 계열·연식 ±1년·주행거리 ±30%의 최근 실제 낙찰 최대 10건을 돌려준다. 추정값의 근거를 보여 줄 때 쓴다.",
@@ -194,6 +200,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
   // 온톨로지: 위 도구들이 쓰는 같은 데이터를 객체·관계로 본다(lib/ontology.ts, docs/ONTOLOGY.md). 색인은 데이터마다 한 번 만든다.
   const indexes = new WeakMap<Data, ReturnType<typeof buildIndex>>();
   server.registerTool("query_ontology", {
+    annotations: READ_ONLY, outputSchema: OUTPUT.query_ontology,
     title: "공매 데이터 온톨로지 조회(객체 가져오기·관계 따라가기)",
     description: "공매 데이터를 객체 타입 5개(AuctionItem 공매 물건, Round 회차, ModelGroup 모델 계열, PropertyType 재산 유형, SimilarCluster 비슷한 차 묶음)와 관계로 본다. "
       + "type을 비우면 스키마(객체·관계·행동 타입), type만 주면 작은 타입의 id 목록, type+id면 객체 하나(속성·관계·부를 수 있는 도구와 인자), "
@@ -232,6 +239,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
   const DOC_FILES_TEXT = "README.md, docs/METHODS.md, docs/MCP.md, docs/EVAL.md, skills/onbid-auction/SKILL.md";
 
   server.registerTool("search_docs", {
+    annotations: READ_ONLY, outputSchema: OUTPUT.search_docs,
     title: "프로젝트 문서에서 근거 찾기",
     description: `이 프로젝트의 방법·검증·한계·설계 이유를 문서(${DOC_FILES_TEXT})에서 절 단위로 찾는다(BM25 낱말 검색, 모델 없음). `
       + "상위 절마다 파일·제목과 원문 그대로의 인용 문장을 준다. '어떻게 검증했어?', '왜 이 방법을 썼어?', '한계는?' 같은 질문에 쓰고, 답에는 인용을 그대로 옮긴다. "
@@ -247,6 +255,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
   });
 
   server.registerTool("verify_quote", {
+    annotations: READ_ONLY, outputSchema: OUTPUT.verify_quote,
     title: "인용이 문서 원문에 있는지 확인",
     description: "답에 쓰려는 인용이 그 파일 원문의 부분 문자열인지 확인한다(공백·줄바꿈 차이만 허용, 한 절 안에서). search_docs의 quote를 다듬거나 줄였다면 답에 쓰기 전에 이것으로 확인한다.",
     inputSchema: {

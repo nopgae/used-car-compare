@@ -68,6 +68,29 @@ describe("MCP 서버", () => {
     expect(o.actions.map((a: { tool: string }) => a.tool)).toEqual(["similar_cars", "sale_timing"]);
   });
 
+  // 도구 이름·설명·입력·출력 모양은 에이전트와의 약속이다. 바꾸려면 npx vitest run mcp -u 로 스냅샷을 고쳐 차이를 커밋에 남긴다.
+  it("도구의 약속이 스냅샷과 같고, 모두 읽기 전용이다", async () => {
+    const { tools } = await client.listTools();
+    for (const t of tools) {
+      expect(t.annotations, t.name).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+      expect(t.outputSchema?.type, t.name).toBe("object");
+    }
+    await expect(JSON.stringify(tools.sort((a, b) => a.name.localeCompare(b.name)), (k, v) => (k === "maximum" && v > 2000 && v < 2100 ? "올해+1" : v), 2)).toMatchFileSnapshot("./tools.snap.json");
+  });
+
+  it("구조화된 결과가 글과 같은 내용이고, 오류에는 붙지 않는다", async () => {
+    await client.listTools(); // 클라이언트 SDK가 이때 받은 출력 스키마로 결과를 검사한다
+    const calls: [string, Record<string, unknown>][] = [
+      ["search_auctions", {}], ["estimate_price", { group: "쏘나타", year: 2016, km: 120000, minBid: 3_000_000, property: "압류재산" }], ["sale_timing", {}],
+      ["similar_cars", { group: "쏘나타", year: 2016, km: 120000 }], ["query_ontology", {}], ["query_ontology", { type: "ModelGroup", id: "쏘나타", link: "items" }], ["search_docs", { query: "검증 방법" }],
+    ];
+    for (const [name, args] of calls) {
+      const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; structuredContent?: unknown };
+      expect(r.structuredContent, name).toEqual(JSON.parse(r.content[0].text));
+    }
+    expect((await client.callTool({ name: "estimate_price", arguments: { group: "벤츠", year: 2016, km: 1 } })).structuredContent).toBeUndefined();
+  });
+
   it("search_auctions: 마감 지난 회차는 빼고 같은 차 회차는 한 줄로 묶는다", async () => {
     const r = await call("search_auctions", { query: "쏘나타", personalOnly: true });
     expect(r.isError).toBe(false);

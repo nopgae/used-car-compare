@@ -1,0 +1,900 @@
+[
+  {
+    "name": "estimate_price",
+    "title": "공매 낙찰가 추정",
+    "description": "모델 계열·연식·주행거리로 공공기관 공매 낙찰가를 추정한다(계열별 log 가격 회귀, 사이트 /estimate와 같은 식). 점추정과 80% 범위, 그리고 지난 낙찰로 미리 맞혀 본 검증 숫자(오차 중앙값 등)를 같이 돌려준다. 최저입찰가를 주면 예측을 그 아래로 내리지 않는다. 시중 중고차 시세가 아니라 공매 낙찰가다.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "description": "모델 계열 이름. 예: 쏘나타, 그랜저, 아반떼, 포터, 그랜드스타렉스, 카니발. search_auctions 결과의 group 값을 그대로 쓰면 됨"
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 1980,
+          "maximum": "올해+1",
+          "description": "연식(예: 2016)"
+        },
+        "km": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3000000,
+          "description": "주행거리 km(예: 120000)"
+        },
+        "minBid": {
+          "description": "공고된 최저입찰가(원). 낙찰가는 이보다 낮을 수 없어 예측을 받친다",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "property": {
+          "description": "재산 유형(불용품, 압류재산, 파산자산, 기타일반재산, 공유재산). 주면 그 유형의 과거 오차·치우침도 준다",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "year",
+        "km"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "year": {
+          "type": "number"
+        },
+        "km": {
+          "type": "number"
+        },
+        "trainedOn": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "학습한 낙찰 건수"
+        },
+        "estimate": {
+          "type": "object",
+          "properties": {
+            "price": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "원"
+            },
+            "low80": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "원"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "high80": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "원"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "price",
+            "low80",
+            "high80"
+          ],
+          "additionalProperties": false
+        },
+        "floorAppliedAt": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "원"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "validation": {
+          "type": "object",
+          "properties": {
+            "medianAbsPctError": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "0~1 비율"
+            },
+            "within20pct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "0~1 비율"
+            },
+            "interval80Coverage": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "0~1 비율"
+            }
+          },
+          "required": [
+            "medianAbsPctError",
+            "within20pct",
+            "interval80Coverage"
+          ],
+          "additionalProperties": {},
+          "description": "지난 낙찰로 미리 맞혀 본 결과"
+        },
+        "caution": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "year",
+        "km",
+        "trainedOn",
+        "estimate",
+        "floorAppliedAt",
+        "validation",
+        "caution"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "query_ontology",
+    "title": "공매 데이터 온톨로지 조회(객체 가져오기·관계 따라가기)",
+    "description": "공매 데이터를 객체 타입 5개(AuctionItem 공매 물건, Round 회차, ModelGroup 모델 계열, PropertyType 재산 유형, SimilarCluster 비슷한 차 묶음)와 관계로 본다. type을 비우면 스키마(객체·관계·행동 타입), type만 주면 작은 타입의 id 목록, type+id면 객체 하나(속성·관계·부를 수 있는 도구와 인자), type+id+link면 그 관계로 연결된 객체들을 준다(예: AuctionItem의 rounds, ModelGroup의 items). 새 계산은 없고 다른 도구와 같은 값이다. actions의 도구(estimate_price·similar_cars·sale_timing)는 실행되지 않으니 필요하면 그 인자로 직접 부른다.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "객체 타입. 비우면 스키마",
+          "type": "string",
+          "enum": [
+            "AuctionItem",
+            "Round",
+            "ModelGroup",
+            "PropertyType",
+            "SimilarCluster"
+          ]
+        },
+        "id": {
+          "description": "객체 id. AuctionItem은 물건관리번호(search_auctions의 id), Round는 물건관리번호~공매조건번호, ModelGroup은 계열 이름, PropertyType은 유형 이름, SimilarCluster는 1~k",
+          "type": "string"
+        },
+        "link": {
+          "description": "따라갈 관계 이름. AuctionItem: rounds·modelGroup·propertyType·cluster, Round: item, ModelGroup·PropertyType: items",
+          "type": "string"
+        },
+        "limit": {
+          "description": "link로 돌려줄 객체 수, 기본 10",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "offset": {
+          "description": "link 결과에서 건너뛸 수. 결과의 nextOffset을 그대로 넣으면 됨",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": {},
+      "description": "인자에 따라 스키마, id 목록, 객체 하나, 연결된 객체 목록 중 하나"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "sale_timing",
+    "title": "몇 번째 회차에 팔리나(회차별 누적 낙찰 비율)",
+    "description": "공매 물건이 몇 번째 회차(유찰되면 최저입찰가를 낮춰 다시 공고)까지 낙찰됐는지의 누적 비율과 95% 구간(부트스트랩). 안 팔리고 끝난 물건을 경쟁 사건으로 따로 센다(Aalen-Johansen). 재산 유형별로 볼 수 있다. '기다리면 더 싸게 살 수 있나'를 판단할 때 쓴다.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "property": {
+          "description": "재산 유형. 비우면 전체. 예: 불용품, 압류재산, 파산자산, 기타일반재산, 공유재산, 국유재산",
+          "type": "string"
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "property": {
+          "type": "string"
+        },
+        "items": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "dataEnd": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "cumulativeSold": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "round": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "share": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0~1 비율"
+              },
+              "ci95": {
+                "minItems": 2,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "0~1 비율"
+                }
+              }
+            },
+            "required": [
+              "round",
+              "share",
+              "ci95"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "endedUnsold": {
+          "type": "object",
+          "properties": {
+            "share": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "0~1 비율"
+            },
+            "ci95": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "0~1 비율"
+              }
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "share",
+            "ci95",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "property",
+        "items",
+        "dataEnd",
+        "method",
+        "cumulativeSold",
+        "endedUnsold"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "search_auctions",
+    "title": "지금 입찰 중인 공매 차량 찾기",
+    "description": "온비드(공공기관 공매)에서 지금 입찰을 받는 차량을 찾는다. 마감이 가까운 순. 사이트는 하루 두 번 갱신되고, 마감이 지난 회차는 뺀다. 같은 차가 최저입찰가를 낮춘 여러 회차로 한꺼번에 공고되면 한 줄로 묶고 마지막 예정 회차 최저입찰가(lastMinBid)를 같이 준다. estimate는 그 회차를 처음 본 때의 추정 낙찰가와 80% 범위(확정 가격 아님, 수입차 등은 null). estimateVoid가 있으면 그 이유로 값이 없는 것이니 estimate_price로 대신 구하지 않는다(폐차 조건 매각은 폐차 값으로 팔린다). matched는 조건에 맞는 전체 대수라 '몇 대야?'는 이것만 보면 되고, 목록을 더 보려면 nextOffset을 offset으로 넣어 다시 부른다.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "description": "모델 계열이나 물건명에 들어간 글자. 예: 쏘나타, 그랜저, 포터, 모닝",
+          "type": "string"
+        },
+        "yearMin": {
+          "description": "이 연식 이상",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "yearMax": {
+          "description": "이 연식 이하",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "maxMinBid": {
+          "description": "최저입찰가 상한(원). 예: 5000000",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "personalOnly": {
+          "description": "true면 개인이 탈 만한 승용차·SUV만(구급·순찰 등 특수 개조, 화물·승합 제외)",
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "돌려줄 차량 수, 기본 10",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "offset": {
+          "description": "앞에서 건너뛸 차량 수(다음 쪽 보기). 결과의 nextOffset을 그대로 넣으면 됨",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dataAsOf": {
+          "type": "string",
+          "description": "온비드 목록을 받아 온 시각(한국 시간)"
+        },
+        "matched": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "조건에 맞는 전체 대수(이 쪽에 담긴 수가 아님)"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "nextOffset": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "다음 쪽의 offset. null이면 마지막 쪽"
+        },
+        "cars": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "물건관리번호"
+              },
+              "name": {
+                "type": "string"
+              },
+              "group": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "year": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "km": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "property": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "region": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "minBid": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "원"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "최저입찰가(원). null이면 비공개"
+              },
+              "bidEnd": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rounds": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "lastMinBid": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "원"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lastBidEnd": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "estimate": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "price": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "원"
+                      },
+                      "low80": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "원"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "high80": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "원"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "price",
+                      "low80",
+                      "high80"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "처음 본 때의 추정 낙찰가. null이면 추정 모델이 없는 차"
+              },
+              "estimateVoid": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "group",
+              "category",
+              "year",
+              "km",
+              "property",
+              "region",
+              "minBid",
+              "bidEnd",
+              "rounds",
+              "lastMinBid",
+              "lastBidEnd",
+              "estimate"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "dataAsOf",
+        "matched",
+        "offset",
+        "nextOffset",
+        "cars"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "search_docs",
+    "title": "프로젝트 문서에서 근거 찾기",
+    "description": "이 프로젝트의 방법·검증·한계·설계 이유를 문서(README.md, docs/METHODS.md, docs/MCP.md, docs/EVAL.md, skills/onbid-auction/SKILL.md)에서 절 단위로 찾는다(BM25 낱말 검색, 모델 없음). 상위 절마다 파일·제목과 원문 그대로의 인용 문장을 준다. '어떻게 검증했어?', '왜 이 방법을 썼어?', '한계는?' 같은 질문에 쓰고, 답에는 인용을 그대로 옮긴다. 가격·회차 비율 같은 숫자 자체는 estimate_price·sale_timing이 더 정확하다.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 2,
+          "description": "찾을 내용. 예: 데이터 누수는 어떻게 막았나, 군집이 약한 이유"
+        },
+        "k": {
+          "description": "돌려줄 절 수, 기본 3",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "hits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "quote": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "file",
+              "quote"
+            ],
+            "additionalProperties": {}
+          }
+        }
+      },
+      "required": [
+        "query",
+        "method",
+        "hits"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "similar_cars",
+    "title": "비슷한 차 묶음과 실제 낙찰 사례",
+    "description": "입력한 차가 속하는 비슷한 차 묶음(차령·주행거리·추정 시세·차종으로 k-평균, 사이트 /estimate와 같은 결과)과 그 묶음의 첫 회차 낙찰률·낙찰가 배율, 그리고 같은 모델 계열·연식 ±1년·주행거리 ±30%의 최근 실제 낙찰 최대 10건을 돌려준다. 추정값의 근거를 보여 줄 때 쓴다.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "minLength": 1,
+          "description": "모델 계열 이름. 예: 쏘나타, 그랜저, 아반떼, 포터, 그랜드스타렉스, 카니발. search_auctions 결과의 group 값을 그대로 쓰면 됨"
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 1980,
+          "maximum": "올해+1",
+          "description": "연식(예: 2016)"
+        },
+        "km": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3000000,
+          "description": "주행거리 km(예: 120000)"
+        }
+      },
+      "required": [
+        "group",
+        "year",
+        "km"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "cluster": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "cars": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "soldAtFirstRoundRate": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "0~1 비율"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "cars",
+            "soldAtFirstRoundRate",
+            "note"
+          ],
+          "additionalProperties": {}
+        },
+        "recentSales": {
+          "type": "object",
+          "properties": {
+            "asOf": {
+              "type": "string"
+            },
+            "rule": {
+              "type": "string"
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "opened": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "year": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "km": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "원"
+                  },
+                  "property": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "opened",
+                  "name",
+                  "year",
+                  "km",
+                  "price",
+                  "property"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "asOf",
+            "rule",
+            "rows"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "cluster",
+        "recentSales"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "verify_quote",
+    "title": "인용이 문서 원문에 있는지 확인",
+    "description": "답에 쓰려는 인용이 그 파일 원문의 부분 문자열인지 확인한다(공백·줄바꿈 차이만 허용, 한 절 안에서). search_docs의 quote를 다듬거나 줄였다면 답에 쓰기 전에 이것으로 확인한다.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "문서 경로. README.md, docs/METHODS.md, docs/MCP.md, docs/EVAL.md, skills/onbid-auction/SKILL.md 중 하나"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 5,
+          "description": "확인할 인용 문장(원문 그대로)"
+        }
+      },
+      "required": [
+        "file",
+        "quote"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "file",
+        "quote",
+        "verified"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  }
+]

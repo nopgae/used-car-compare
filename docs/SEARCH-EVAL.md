@@ -16,7 +16,7 @@ MCP 도구 `search_docs`와 사이트의 `/docs-search`가 쓰는 문서 검색(
 | # | 질문 | 정답 절(첫 번째) | 띄어쓰기 | 조사 떼기 | 조사 떼기 1위 절 |
 |---|---|---|---|---|---|
 | 1 | 낙찰가 추정이 맞는지 어떻게 확인했어? | docs/METHODS.md#2. 회수 가격: 낙찰가 추정 › 어떻게 검증했나 외 1 | 1 | 3 | docs/MCP.md#1. 도구 4개 = 입찰하려는 사람이 묻는 질문 4개 |
-| 2 | 최저입찰가보다 낮은 값에 낙찰된 경우가 있었어? | docs/METHODS.md#2. 회수 가격: 낙찰가 추정 › 왜 그렇게 했나 외 2 | 1 | 1 | README.md#낙찰가 추정과 검증 |
+| 2 | 최저입찰가보다 낮은 값에 낙찰된 경우가 있었어? | docs/METHODS.md#2. 회수 가격: 낙찰가 추정 › 왜 그렇게 했나 외 2 | 1 | 1 | docs/METHODS.md#2. 회수 가격: 낙찰가 추정 › 정보 시점을 맞춘 것 |
 | 3 | 미래 데이터가 학습에 섞이지 않게 한 방법은? | docs/METHODS.md#6. 예상 질문과 답 › Q3. 외 2 | ✗ | ✗ | docs/METHODS.md#3. 회수 시점: 몇 회차·며칠 만에 팔리나 › 결과 |
 | 4 | 끝까지 안 팔린 물건은 분석에서 어떻게 다뤘어? | docs/METHODS.md#3. 회수 시점: 몇 회차·며칠 만에 팔리나 › 왜 이렇게 셌나 외 1 | 1 | 1 | docs/METHODS.md#6. 예상 질문과 답 › Q4. 안 팔린 물건은 어떻게 처리했나요? |
 | 5 | 카플란-마이어를 쓰면 무슨 문제가 생겨? | docs/METHODS.md#3. 회수 시점: 몇 회차·며칠 만에 팔리나 › 왜 이렇게 셌나 외 2 | 1 | 1 | docs/METHODS.md#6. 예상 질문과 답 › Q4. 안 팔린 물건은 어떻게 처리했나요? |
@@ -32,11 +32,11 @@ MCP 도구 `search_docs`와 사이트의 `/docs-search`가 쓰는 문서 검색(
 | 15 | MCP 서버를 돌리려면 데이터베이스가 필요해? | docs/MCP.md#5. 안전하고 바로 돌게 외 1 | ✗ | ✗ | docs/MCP.md#MCP 서버와 Skill: 왜 이렇게 나눴나 |
 | 16 | 에이전트 평가에서 발견한 문제는 뭐였어? | docs/EVAL.md#틀린 것과 눈여겨본 것 | ✗ | ✗ | docs/EVAL.md#에이전트 평가 (작은 것) |
 | 17 | 에이전트 평가 결과를 얼마나 믿을 수 있어? | docs/EVAL.md#이 평가의 한계 | ✗ | 2 | docs/MCP.md#4. 오류는 에이전트가 고칠 수 있는 문장으로 |
-| 18 | 매일 수집하다 API가 죽으면 어떻게 돼? | README.md#매일 실행 구조 | ✗ | 2 | docs/MCP.md#5. 안전하고 바로 돌게 |
+| 18 | 매일 수집하다 API가 죽으면 어떻게 돼? | README.md#매일 실행 구조 | ✗ | 1 | README.md#매일 실행 구조 |
 | 19 | 원본 데이터에 있던 오기는 어떻게 처리했어? | README.md#데이터 출처와 처리 외 1 | 1 | 1 | docs/METHODS.md#1. 데이터 |
 | 20 | 입찰가를 딱 하나로 추천해 줄 수 있어? | skills/onbid-auction/SKILL.md#숫자를 말하는 규칙 | 2 | 3 | docs/MCP.md#6. MCP 서버와 Skill의 역할 |
 | 21 | 유찰되면 최저입찰가가 얼마나 내려가? | docs/METHODS.md#3. 회수 시점: 몇 회차·며칠 만에 팔리나 › 결과 외 1 | ✗ | ✗ | docs/METHODS.md#2. 회수 가격: 낙찰가 추정 › 정보 시점을 맞춘 것 |
-| 22 | Claude Desktop에 이 서버를 붙이는 방법은? | README.md#Claude Code / Claude Desktop에 연결 | 2 | 2 | docs/MCP.md#MCP 서버와 Skill: 왜 이렇게 나눴나 |
+| 22 | Claude Desktop에 이 서버를 붙이는 방법은? | README.md#Claude Code / Claude Desktop에 연결 | 3 | 2 | docs/MCP.md#MCP 서버와 Skill: 왜 이렇게 나눴나 |
 <!-- docs-eval:end -->
 
 **놓친 질문(조사 떼기 기준 상위 3개 밖)**

@@ -1,6 +1,12 @@
 # 공공기관 중고차 공매 시세
 
-공공 API로 모은 차량 공매 낙찰 데이터로 **낙찰가를 추정·검증**하고, 같은 데이터와 로직을 **웹 화면**과 **에이전트 도구(MCP 서버·Skill)**로 내놓은 프로젝트입니다.
+**관공서가 온비드 공매로 내놓은 중고차, 얼마를 써내면 낙찰될까?** 지난 낙찰 약 4만 7천 건으로 예상 낙찰가와 범위를 계산해 주는 웹앱입니다. 같은 데이터와 계산을 Claude 같은 AI가 직접 부를 수 있게 **MCP 서버와 Skill**로도 내놓았습니다.
+
+![시세 추정 화면: 2016년식 쏘나타 12만 km의 예상 공매 낙찰가와 80% 범위, 비슷한 낙찰 사례](docs/img/estimate.jpg)
+
+- **왜 필요한가**: 공매 낙찰가는 시중 중고차 값과 달라서 일반 시세로는 입찰가를 정하기 어렵습니다. 그래서 공매 낙찰 기록만으로 추정합니다.
+- **얼마나 맞나**: 과거 데이터로만 학습해 최근 6개월 낙찰을 맞혀 보니 오차 중앙값 24.3%, 최저입찰가를 알면 20.4%였습니다. 틀리는 정도와 한계도 화면에 같이 적습니다.
+- **바로 보기**: [지금 입찰 중인 차와 예상 낙찰가](https://nopgae.github.io/used-car-compare/live/) · [내 조건으로 추정](https://nopgae.github.io/used-car-compare/estimate/?group=%EC%8F%98%EB%82%98%ED%83%80&year=2016&km=120000) · [AI가 도구를 쓴 기록](https://nopgae.github.io/used-car-compare/agent/)
 
 코드와 문서는 Claude Code와 함께 작성했습니다(커밋의 `Co-Authored-By`).
 
@@ -111,7 +117,7 @@ npx next build && scripts/deploy.sh   # 정적 빌드 후 GitHub Pages(gh-pages 
     └─ gh workflow run  아래 Actions 실행. 원래 꺼져 있었으면 Docker를 끔
 GitHub Actions (.github/workflows/daily.yml, 맥이 실행시킴. 예약 실행 없음)
   data 브랜치의 DB 덤프 → 임시 MySQL 8.4로 되살림
-    ├─ export.ts        MySQL → public/data/*.json
+    ├─ export.ts        MySQL → public/data/*.json (진행 중 공매는 가장 최근 수집의 목록에 있던 회차만)
     ├─ photos.ts        진행 중 차량 사진 원본을 받아 640px로 줄임(Actions 캐시, 실행당 최대 150장)
     ├─ next build       정적 사이트(output: export)
     └─ deploy.sh        gh-pages 브랜치로 push → GitHub Pages (원격 main이 이 실행의 커밋보다 앞서 있으면 건너뜀)
@@ -124,7 +130,7 @@ GitHub Actions (.github/workflows/daily.yml, 맥이 실행시킴. 예약 실행 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
 - 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 7개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
-- 테스트: Vitest 97개 (`npm test`)
+- 테스트: Vitest 97개 (`npm test`, main에 올릴 때마다 `.github/workflows/test.yml`이 돌림)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증
@@ -190,7 +196,7 @@ GitHub Actions (.github/workflows/daily.yml, 맥이 실행시킴. 예약 실행 
 
 ## Claude Code / Claude Desktop에 연결 (MCP 서버·Skill)
 
-`mcp/server.ts`는 사이트와 같은 데이터·로직을 에이전트 도구로 내놓는 MCP 서버입니다(데이터 도구 4개 + 문서 검색 도구 2개)(읽기 전용, DB·인증키 없음). 검증 숫자는 저장소의 `data/*.json`, 매물·낙찰·모델은 로컬 `public/data/`가 있으면 그것, 없으면 배포된 사이트의 같은 JSON을 첫 호출 때 받습니다. 그래서 clone 후 `npm install`만 하면 됩니다(Node 24 이상). 도구를 왜 이렇게 나눴는지는 [docs/MCP.md](docs/MCP.md).
+`mcp/server.ts`는 사이트와 같은 데이터·로직을 에이전트 도구로 내놓는 MCP 서버입니다(데이터 도구 4개 + 문서 검색 2개 + 온톨로지 조회 1개, 읽기 전용, DB·인증키 없음). 검증 숫자는 저장소의 `data/*.json`, 매물·낙찰·모델은 로컬 `public/data/`가 있으면 그것, 없으면 배포된 사이트의 같은 JSON을 첫 호출 때 받아 1시간 동안 씁니다. 그래서 clone 후 `npm install`만 하면 됩니다(Node 24 이상). 도구를 왜 이렇게 나눴는지는 [docs/MCP.md](docs/MCP.md).
 
 | 도구 | 하는 일 | 쓰는 데이터·로직 |
 |---|---|---|

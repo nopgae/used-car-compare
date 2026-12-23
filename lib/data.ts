@@ -40,6 +40,8 @@ export type Listing = {
 // 예측했던 물건이 마감·낙찰된 뒤의 채점 한 줄
 export type Scored = {
   id: string; name: string; group: string; opened: string; predicted: number; low: number; high: number; actual: number; predictedAt: string;
+  category: string | null; special: boolean; year: number | null; km: number | null; region: string | null; property: string | null; minBid: number | null;
+  img: string | null; photo?: string; // Listing과 같음(photos.ts가 최근 낙찰만 photo를 붙임)
 };
 
 // scrapSold: 마감 전에 폐차 조건을 알아 예상가를 내지 않았고 그 뒤 낙찰된 회차 수(scored에 없음)

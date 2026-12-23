@@ -3,12 +3,20 @@ import type { Scored } from "./data.ts";
 // 실제 낙찰가 대비 오차. +면 실제보다 높게 예측
 export const errorOf = (r: Scored) => (r.predicted - r.actual) / r.actual;
 export const inBand = (r: Scored) => r.actual >= r.low && r.actual <= r.high;
+const miss = (r: Scored) => Math.abs(errorOf(r));
+export const RESULT_SORTS = {
+  recent: { label: "최근 낙찰", by: (a: Scored, b: Scored) => b.opened.localeCompare(a.opened) },
+  best: { label: "잘 맞힌 순", by: (a: Scored, b: Scored) => miss(a) - miss(b) },
+  worst: { label: "많이 틀린 순", by: (a: Scored, b: Scored) => miss(b) - miss(a) },
+  price: { label: "낙찰가 높은 순", by: (a: Scored, b: Scored) => b.actual - a.actual },
+};
+export type ResultSort = keyof typeof RESULT_SORTS;
 
 // 마감 전에 남긴 예측과 실제 낙찰가 비교
 export function scorecard(rows: Scored[]) {
   if (rows.length === 0) return null;
   const mid = (xs: number[]) => xs.sort((a, b) => a - b)[xs.length >> 1], opened = rows.map((r) => r.opened.slice(0, 10)).sort();
-  const ape = rows.map((r) => Math.abs(errorOf(r))).sort((a, b) => a - b);
+  const ape = rows.map(miss).sort((a, b) => a - b);
   return {
     n: rows.length, from: opened[0], to: opened[opened.length - 1],
     bias: mid(rows.map(errorOf)), // +면 실제보다 비싸게 예측

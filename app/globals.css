@@ -126,3 +126,10 @@ p.note { padding: 8px 12px; border-radius: 6px; background: var(--row); }
 .notice summary { cursor: pointer; color: var(--accent); }
 .notice details div { margin-top: 6px; }
 .notice .full { white-space: pre-line; color: var(--muted); }
+.range { position: relative; height: 14px; margin: 2px 7px; }
+.range::before { content: ""; position: absolute; inset: 6px 0; background: var(--line); }
+.range .band { position: absolute; top: 4px; height: 6px; border-radius: 3px; background: var(--muted); opacity: .45; }
+.range .dot { position: absolute; top: 1px; width: 12px; height: 12px; margin-left: -6px; box-sizing: border-box; }
+.key { display: inline-block; width: 10px; height: 10px; margin-right: 5px; box-sizing: border-box; }
+.range .guess, .key.guess { border: 2px solid var(--fg); border-radius: 50%; background: var(--bg); }
+.range .real, .key.real { border-radius: 50%; background: var(--accent); }

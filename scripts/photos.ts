@@ -1,4 +1,4 @@
-// 진행 중 공매 카드용 사진: 온비드는 178×134 썸네일과 수 MB짜리 원본만 주므로, 차마다 원본 첫 장을 받아 가로 640px로 줄여 둔다.
+// 진행 중 공매와 낙찰 결과(/results) 카드용 사진: 온비드는 178×134 썸네일과 수 MB짜리 원본만 주므로, 차마다 원본 첫 장을 받아 가로 640px로 줄여 둔다.
 // photos-cache/(Actions 캐시로 실행 사이에 보존)에 없을 때만 받고, 한 번에 최대 MAX_NEW장만 받는다(온비드 부담·실행 시간).
 // 결과를 public/photos/로 복사하고 public/data/live.json의 각 회차에 photo 경로를 적는다. export 다음, next build 전에 실행.
 import { execFileSync } from "node:child_process";
@@ -7,6 +7,7 @@ import type { LiveFile } from "../lib/data.ts";
 import { byCar, isPersonalCar, photoUrl } from "../lib/live.ts";
 
 const CACHE = "photos-cache", OUT = "public/photos", MAX_NEW = Number(process.env.PHOTOS_MAX ?? 150), WIDTH = 640, PARALLEL = 2;
+const KEEP_SOLD = 300; // shortcut: 최근 낙찰 300대까지만 줄인 사진을 배포한다(사이트 용량). 더 오래된 것은 온비드 썸네일로 보인다
 const live: LiveFile = JSON.parse(await readFile("public/data/live.json", "utf8"));
 const keyOf = (id: string) => id.split("~")[0].replace(/[^\w-]/g, "_");
 await mkdir(CACHE, { recursive: true });
@@ -14,7 +15,9 @@ const cached = new Set(await readdir(CACHE));
 
 // 승용차·SUV부터, 그다음 마감 빠른 순
 const cars = byCar(live.listings).filter((c) => c.img).sort((a, b) => Number(isPersonalCar(b)) - Number(isPersonalCar(a)));
-const todo = cars.filter((c) => !cached.has(`${keyOf(c.id)}.jpg`)).slice(0, MAX_NEW);
+const sold = live.scored.filter((r) => r.img).slice(0, KEEP_SOLD); // export가 최근 낙찰 순으로 준다
+const wanted = [...cars, ...sold];
+const todo = wanted.filter((c) => !cached.has(`${keyOf(c.id)}.jpg`)).slice(0, MAX_NEW);
 
 // 맥은 sips, Actions(ubuntu)는 ImageMagick
 const resize = (src: string, dst: string) =>
@@ -49,13 +52,13 @@ async function fetchOne(c: (typeof todo)[number]) {
 }
 for (let i = 0; i < todo.length; i += PARALLEL) await Promise.all(todo.slice(i, i + PARALLEL).map(fetchOne));
 
-// 지금 떠 있는 차의 사진만 남긴다(캐시도 정리)
-const liveKeys = new Set(cars.map((c) => `${keyOf(c.id)}.jpg`));
+// 지금 떠 있는 차와 최근 낙찰된 차의 사진만 남긴다(캐시도 정리)
+const liveKeys = new Set(wanted.map((c) => `${keyOf(c.id)}.jpg`));
 for (const f of await readdir(CACHE)) if (!liveKeys.has(f)) await rm(`${CACHE}/${f}`);
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 const have = new Set(await readdir(CACHE));
 for (const f of have) await copyFile(`${CACHE}/${f}`, `${OUT}/${f}`);
-for (const l of live.listings) if (have.has(`${keyOf(l.id)}.jpg`)) l.photo = `photos/${keyOf(l.id)}.jpg`;
+for (const l of [...live.listings, ...sold]) if (have.has(`${keyOf(l.id)}.jpg`)) l.photo = `photos/${keyOf(l.id)}.jpg`;
 await writeFile("public/data/live.json", JSON.stringify(live));
-console.log(`사진: 새로 받음 ${ok}장, 실패 ${failed}장, 사진 있는 차 ${have.size}/${cars.length}대`);
+console.log(`사진: 새로 받음 ${ok}장, 실패 ${failed}장, 사진 있는 차 ${have.size}/${liveKeys.size}대`);

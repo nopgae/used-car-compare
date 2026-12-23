@@ -44,7 +44,7 @@ const [live] = await db.query<mysql.RowDataPacket[]>(
 const scrapKnown = hasScrap.length ? "(l.scrap_at IS NOT NULL AND l.scrap_at < b.opened_at)" : "FALSE";
 // 예측을 남긴 회차가 낙찰되면 채점한다(같은 물건관리번호+공매조건번호). 예측 뒤 계열이 없어진 회차는 무효라 뺀다(lib/live.ts voidReason)
 const [scored] = await db.query<mysql.RowDataPacket[]>(
-  `SELECT CONCAT(l.cltr_mng_no, '~', l.pbct_cdtn_no) id, l.name, l.model_group, LEFT(b.opened_at, 16) opened,
+  `SELECT CONCAT(l.cltr_mng_no, '~', l.pbct_cdtn_no) id, l.name, l.category, l.is_special, l.year, l.mileage_km, l.region, l.property_type, l.min_bid_won, l.img_url, l.model_group, LEFT(b.opened_at, 16) opened,
           l.predicted_won, l.predicted_low, l.predicted_high, b.price_won, LEFT(l.predicted_at, 16) predicted_at, ${scrapKnown} scrap
    FROM listings l JOIN bids b ON b.cltr_mng_no = l.cltr_mng_no AND b.pbct_cdtn_no = l.pbct_cdtn_no
    WHERE l.predicted_won IS NOT NULL AND l.model_group IS NOT NULL AND b.status_cd = '0010' AND b.price_won IS NOT NULL AND l.predicted_at < b.opened_at
@@ -73,6 +73,7 @@ const liveFile: LiveFile = {
   scored: scored.filter((s) => !s.scrap).map((s) => ({
     id: s.id, name: s.name, group: s.model_group, opened: s.opened, predicted: Number(s.predicted_won), low: Number(s.predicted_low),
     high: Number(s.predicted_high), actual: Number(s.price_won), predictedAt: s.predicted_at,
+    category: s.category, special: !!s.is_special, year: s.year, km: s.mileage_km, region: s.region, property: s.property_type, minBid: num(s.min_bid_won), img: s.img_url,
   })),
   scrapSold: scored.filter((s) => s.scrap).length,
   runs: runs.map((r) => ({ job: r.job, at: r.at, calls: r.api_calls, rows: r.row_count, error: r.error })),

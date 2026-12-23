@@ -1,13 +1,15 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { Listing } from "../../lib/data";
 import { stateLines, warnings, type CarDetail } from "../../lib/detail";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, laterNote, openRounds, photoUrl, roundState, thumbSn, voidReason } from "../../lib/live";
+import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, laterNote, openRounds, roundState, voidReason } from "../../lib/live";
 import { biasNote } from "../../lib/mlops";
 import { scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
+import { CarPhoto, useLightbox } from "../Lightbox";
 
 const pctText = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -46,10 +48,9 @@ function Notice({ d }: { d: CarDetail | undefined }) {
 export function LiveView() {
   const { data, error } = useLive();
   const [personal, setPersonal] = useState(true);
-  const [photos, setPhotos] = useState<{ title: string; thumb: string } | null>(null);
   const [now, setNow] = useState(() => kstNow());
   useEffect(() => { const t = setInterval(() => setNow(kstNow()), 60_000); return () => clearInterval(t); }, []); // 열어 둔 사이 마감된 차도 빠지게
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [openPhoto, dialog] = useLightbox();
   if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
   if (!data) return <p className="summary">불러오는 중…</p>;
   const s = scorecard(data.scored);
@@ -93,12 +94,7 @@ export function LiveView() {
           const notes = [note(l), laterNote(l)].filter(Boolean);
           return (
             <article className="card" key={l.id}>
-              {l.img ? (
-                <button className="photo" aria-label={`${title} 원본 사진 크게 보기`} onClick={() => { setPhotos({ title, thumb: l.img! }); dialog.current?.showModal(); }}>
-                  <img src={l.photo ? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/${l.photo}` : l.img} alt={`${title} 사진`} loading="lazy" />
-                  <span>크게 보기</span>
-                </button>
-              ) : <div className="noimg">사진 없음</div>}
+              <CarPhoto title={title} img={l.img} photo={l.photo} onOpen={openPhoto} />
               <div className="card-body">
                 <h3>{title}</h3>
                 <p className="sub">{l.name}</p>
@@ -127,22 +123,7 @@ export function LiveView() {
         })}
       </div>
 
-      <dialog ref={dialog} className="lightbox" onClose={() => setPhotos(null)} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
-        {photos && (
-          <>
-            <div className="lightbox-bar">
-              <strong>{photos.title}</strong>
-              <span>온비드 원본 사진(장당 수 MB라 조금 걸립니다)</span>
-              <button className="secondary" onClick={() => dialog.current?.close()}>닫기</button>
-            </div>
-            {/* 사진 장수를 API가 알려 주지 않아 썸네일 첨부부터 1~6번을 불러 보고 없거나 사진이 아닌 것(서류 PDF 등)은 숨긴다 */}
-            {[...new Set([thumbSn(photos.thumb), 1, 2, 3, 4, 5, 6])].map((n) => (
-              <img key={n} src={photoUrl(photos.thumb, n)} alt={`${photos.title} 사진 ${n}`} loading="lazy"
-                onError={(e) => { e.currentTarget.style.display = "none"; }} />
-            ))}
-          </>
-        )}
-      </dialog>
+      {dialog}
 
       <section className="method">
         <h2>예측 성적표 (마감 전 예측 vs 실제 낙찰가)</h2>
@@ -152,6 +133,7 @@ export function LiveView() {
           <>
             <p>
               채점 {s.n.toLocaleString()}건({s.from}~{s.to} 개찰) · 치우침 {s.bias > 0 ? "+" : ""}{pctText(s.bias)} · 오차 중앙값 <strong>{pctText(s.medianApe)}</strong> · ±20% 안 {pctText(s.within20)} · 80% 범위 적중 {pctText(s.inBand)}
+              {" · "}<Link href="/results">사진과 함께 보기</Link>
             </p>
             {!!data.scrapSold && <p>마감 전에 폐차 조건을 알아 예상가를 내지 않은 {data.scrapSold.toLocaleString()}건은 여기에 넣지 않았습니다.</p>}
             <div className="table-wrap">

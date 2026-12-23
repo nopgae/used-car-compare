@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { scorecard } from "./score.ts";
+import { RESULT_SORTS, scorecard } from "./score.ts";
 
-const row = (predicted: number, actual: number) => ({ id: "", name: "", group: "", opened: "", predictedAt: "", predicted, actual, low: predicted * 0.7, high: predicted * 1.3 });
+const row = (predicted: number, actual: number) => ({ id: "", name: "", group: "", opened: "", predictedAt: "", predicted, actual, low: predicted * 0.7, high: predicted * 1.3,
+  category: null, special: false, year: null, km: null, region: null, property: null, minBid: null, img: null });
 
 describe("scorecard", () => {
   it("오차 중앙값·±20% 비율·80% 범위 적중률", () => {
@@ -14,4 +15,11 @@ describe("scorecard", () => {
   it("채점할 게 없으면 null", () => {
     expect(scorecard([])).toBeNull();
   });
+});
+
+it("results sort by size of the miss, whichever direction", () => {
+  const rows = [row(150, 100), row(98, 100), row(80, 100)];
+  const order = (k: "best" | "worst") => [...rows].sort(RESULT_SORTS[k].by).map((r) => r.predicted);
+  expect(order("best")).toEqual([98, 80, 150]);
+  expect(order("worst")).toEqual([150, 80, 98]);
 });

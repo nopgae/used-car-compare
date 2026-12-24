@@ -1,5 +1,9 @@
 import type { Scored } from "./data.ts";
 
+// 실제 낙찰가 대비 오차. +면 실제보다 높게 예측
+export const errorOf = (r: Scored) => (r.predicted - r.actual) / r.actual;
+export const inBand = (r: Scored) => r.actual >= r.low && r.actual <= r.high;
+
 // 마감 전에 남긴 예측과 실제 낙찰가 비교
 export function scorecard(rows: Scored[]) {
   if (rows.length === 0) return null;

@@ -2,9 +2,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
 import { dbConfig } from "../lib/db-config.ts";
-import { BID_COLS, type BidsFile, type GroupModel, type LiveFile, type ModelsFile } from "../lib/data.ts";
+import { BID_COLS, type BidsFile, type LiveFile, type ModelsFile } from "../lib/data.ts";
 import { isScrap, type CarDetail } from "../lib/detail.ts";
-import { fit, MIN_TRAIN, SALES_WHERE, type Sale } from "../lib/estimate.ts";
+import { loadCurrent, MODELS_DIR } from "../lib/registry.ts";
 
 const db = await mysql.createConnection({ ...dbConfig(), dateStrings: true });
 const generatedAt = new Date().toISOString();
@@ -24,16 +24,8 @@ const bidsFile: BidsFile = {
   ]),
 };
 
-const [sales] = await db.query<mysql.RowDataPacket[]>(
-  `SELECT model_group g, price_won p, year y, mileage_km km, opened_at t FROM bids WHERE ${SALES_WHERE}`,
-);
-const byGroup = new Map<string, Sale[]>();
-for (const s of sales) byGroup.set(s.g, [...(byGroup.get(s.g) ?? []), { price: Number(s.p), year: s.y, km: s.km, soldAt: new Date(`${s.t}Z`) }]);
-const groups: GroupModel[] = [...byGroup]
-  .filter(([, s]) => s.length >= MIN_TRAIN)
-  .map(([group, s]) => ({ group, ...fit(s)! }))
-  .map(({ group, n, coef, sd }) => ({ group, n, coef: coef.map((c) => +c.toFixed(6)), sd: +sd.toFixed(4) }))
-  .sort((a, b) => a.group.localeCompare(b.group, "ko"));
+// 계수는 승격된 버전 그대로 내보낸다: 여기서 다시 학습하지 않는다(docs/MLOPS.md)
+const { card, model: { groups } } = loadCurrent(MODELS_DIR);
 const modelsFile: ModelsFile = { generatedAt, groups };
 
 // 가장 최근 수집의 목록에 있던 회차만: 뒤 회차까지 미리 공고된 차가 먼저 낙찰되거나 공고가 취소되면 온비드 목록에서 빠지는데,
@@ -94,4 +86,4 @@ for (const [name, data] of [["bids", bidsFile], ["models", modelsFile], ["live",
   await writeFile(`public/data/${name}.json`, json);
   console.log(`${name}.json ${(json.length / 1024 / 1024).toFixed(1)}MB`);
 }
-console.log(`낙찰 ${bids.length}건, 모델 계열 ${groups.length}개, 진행 중 ${live.length}건, 채점 ${liveFile.scored.length}건, 폐차 조건 진행 중 ${liveFile.listings.filter((l) => l.scrap).length}건·낙찰 ${liveFile.scrapSold}건`);
+console.log(`낙찰 ${bids.length}건, 모델 ${card.version}(계열 ${groups.length}개, ${card.data.through.slice(0, 10)}까지 학습), 진행 중 ${live.length}건, 채점 ${liveFile.scored.length}건, 폐차 조건 진행 중 ${liveFile.listings.filter((l) => l.scrap).length}건·낙찰 ${liveFile.scrapSold}건`);

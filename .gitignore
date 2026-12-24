@@ -11,3 +11,4 @@ out/
 logs/
 CLAUDE.md
 .collect-worktree
+models/mlflow/

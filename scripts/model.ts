@@ -33,10 +33,13 @@ const commands: Record<string, () => void> = {
     for (const c of card.checks) console.log(`통과  ${c.name}: ${c.value} (기준 ${c.limit})`);
     console.table([...card.windows.map((w) => ({ "학습 마감": w.trainBefore.slice(0, 10), ...w })), { "학습 마감": "합산", ...card.pooled }], ["학습 마감", "n", "medianApe", "bias", "coverage"]);
     const g = card.gate;
-    console.log(`${card.version} ${created ? "만듦" : "그대로(같은 모델이라 새 버전 없음)"} · 학습 ${card.data.sales}건(${card.data.through.slice(0, 10)}까지) · MLflow ${card.mlflowRunId}`);
-    if (!created && card.version === current(dir)?.version) return console.log("지금 쓰는 버전과 같음");
+    console.log(`${card.version} ${created ? "만듦" : "그대로(지금 쓰는 버전과 같은 계수라 새 버전 없음)"} · 학습 ${card.data.sales}건(${card.data.through.slice(0, 10)}까지) · MLflow ${card.mlflowRunId}`);
     if (!g) return console.log(`첫 버전이라 비교 없음. 쓰려면: npm run model -- promote ${card.version}`);
-    for (const [i, w] of [...g.windows, g.pooled!].entries()) console.log(`  ${i < g.windows.length ? `창 ${i + 1}` : "합산"}: 지금(${g.against}) ${pct(w.now.medianApe)} → 새 모델 ${pct(w.next.medianApe)} (${w.now.n}건)`);
+    const live = load(dir, g.against).card, line = (name: string, was: number, now?: number) => console.log(`  ${name}: ${g.against}에 적힌 ${pct(was)} → 다시 재면 ${now === undefined ? "없음" : pct(now)}`);
+    live.windows.forEach((w, i) => line(`창 ${i + 1}`, w.medianApe, g.windows[i]?.medianApe));
+    line("합산", live.pooled.medianApe, g.pooled?.medianApe);
+    console.log(`  ${g.against} 학습 뒤 새 낙찰 ${g.fresh?.n ?? 0}건${g.fresh ? `: ${pct(g.fresh.medianApe)}` : ""}`);
+    if (!created) return;
     if (g.ok) return console.log(`승격 검사 통과. 쓰려면: npm run model -- promote ${card.version}`);
     console.log(`승격 거절: ${g.reasons.join(", ")}`);
     process.exitCode = 1;
@@ -45,13 +48,14 @@ const commands: Record<string, () => void> = {
   rollback() { rollback(dir, version, new Date()); console.log(`지금 쓰는 버전: ${version}(되돌림)`); },
   list() {
     for (const v of versions(dir)) {
-      const { card: c } = load(dir, v);
+      let c: Card;
+      try { c = load(dir, v).card; } catch (e) { console.log(`! ${v} · 읽을 수 없음: ${(e as Error).message}`); continue; }
       console.log(`${v === current(dir)?.version ? "*" : " "} ${v} · ${c.data.through.slice(0, 10)}까지 ${c.data.sales}건 · 오차 중앙값 ${pct(c.pooled.medianApe)} · ${!c.gate ? "첫 버전" : c.gate.ok ? "통과" : "거절"}`);
     }
   },
   drift() {
     const { card, model } = loadCurrent(dir), bids = json("bids.json") as BidsFile;
-    const report = drift(decodeBids(bids), (json("live.json") as LiveFile).scored, { version: card.version, groups: model.groups, trainedThrough: card.data.through, medianApe: card.pooled.medianApe });
+    const report = drift(decodeBids(bids), (json("live.json") as LiveFile).scored, { version: card.version, groups: model.groups, trainedThrough: card.data.through, medianApe: card.pooled.medianApe, windowBias: card.windows.map((w) => w.bias) });
     console.log(JSON.stringify(report, null, 1));
     if (dir === MODELS_DIR) writeFileSync("data/drift.json", JSON.stringify(report, null, 2) + "\n");
     console.log(report.alerts.length ? `경고 ${report.alerts.length}건: ${report.alerts.join(" / ")}` : "기준을 넘은 것 없음");

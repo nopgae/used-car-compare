@@ -2,9 +2,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
 import { dbConfig } from "../lib/db-config.ts";
-import { BID_COLS, type BidsFile, type LiveFile, type ModelsFile } from "../lib/data.ts";
+import { BID_COLS, type BidsFile, type LiveFile } from "../lib/data.ts";
 import { isScrap, type CarDetail } from "../lib/detail.ts";
-import { loadCurrent, MODELS_DIR } from "../lib/registry.ts";
+import { MODELS_DIR, siteModels } from "../lib/registry.ts";
 
 const db = await mysql.createConnection({ ...dbConfig(), dateStrings: true });
 const generatedAt = new Date().toISOString();
@@ -25,8 +25,7 @@ const bidsFile: BidsFile = {
 };
 
 // 계수는 승격된 버전 그대로 내보낸다: 여기서 다시 학습하지 않는다(docs/MLOPS.md)
-const { card, model: { groups } } = loadCurrent(MODELS_DIR);
-const modelsFile: ModelsFile = { generatedAt, groups };
+const { card, file: modelsFile } = siteModels(MODELS_DIR, generatedAt);
 
 // 가장 최근 수집의 목록에 있던 회차만: 뒤 회차까지 미리 공고된 차가 먼저 낙찰되거나 공고가 취소되면 온비드 목록에서 빠지는데,
 // 마감 시각만 보면 몇 주 뒤 마감인 그 회차들이 계속 '입찰 중'으로 남는다. 한 번 수집한 행은 last_seen_at이 모두 같다(snapshot.ts).
@@ -86,4 +85,4 @@ for (const [name, data] of [["bids", bidsFile], ["models", modelsFile], ["live",
   await writeFile(`public/data/${name}.json`, json);
   console.log(`${name}.json ${(json.length / 1024 / 1024).toFixed(1)}MB`);
 }
-console.log(`낙찰 ${bids.length}건, 모델 ${card.version}(계열 ${groups.length}개, ${card.data.through.slice(0, 10)}까지 학습), 진행 중 ${live.length}건, 채점 ${liveFile.scored.length}건, 폐차 조건 진행 중 ${liveFile.listings.filter((l) => l.scrap).length}건·낙찰 ${liveFile.scrapSold}건`);
+console.log(`낙찰 ${bids.length}건, 모델 ${card.version}(계열 ${modelsFile.groups.length}개, ${card.data.through.slice(0, 10)}까지 학습), 진행 중 ${live.length}건, 채점 ${liveFile.scored.length}건, 폐차 조건 진행 중 ${liveFile.listings.filter((l) => l.scrap).length}건·낙찰 ${liveFile.scrapSold}건`);

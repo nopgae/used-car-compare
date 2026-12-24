@@ -195,17 +195,22 @@ describe("README·METHODS 테스트 수 = 저장소의 테스트 수", () => {
 });
 
 // MLOPS.md의 숫자는 v1 카드(고치지 않는 파일)와 저장된 드리프트 보고서에서 온다. 드리프트를 다시 돌려 커밋하면 문서도 고칠 것
-it("MLOPS.md 숫자 = models/v1/card.json·data/drift.json", () => {
+it("MLOPS.md 숫자 = models/v1/card.json·data/drift.json·bias-check.json", () => {
   const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-  const doc = read("docs/MLOPS.md"), card = JSON.parse(read("models/v1/card.json")), d = JSON.parse(read("data/drift.json"));
+  const doc = read("docs/MLOPS.md"), card = JSON.parse(read("models/v1/card.json")), d = JSON.parse(read("data/drift.json")), b = JSON.parse(read("data/bias-check.json"));
   const sign = (v: number) => `${v > 0 ? "+" : ""}${p1(v)}`;
   const row = (label: string, s: { n: number; medianApe: number; bias: number; coverage: number }) => `| ${label} | ${n(s.n)} | ${p1(s.medianApe)} | ${sign(s.bias)} | ${p1(s.coverage)} |`;
   const { inputs: i, logged: { score: l } } = d, psis = d.history.flatMap((h: { psi: Record<string, number> }) => Object.values(h.psi)) as number[];
   expectIn(doc, "MLOPS", [
     ...card.windows.map((w: { trainBefore: string } & Parameters<typeof row>[1]) => row(w.trainBefore.slice(0, 10), w)), row("합산", card.pooled),
-    `낙찰 ${n(card.data.rows)}행 중 ${n(card.data.sales)}건(${card.data.through.slice(0, 10)} 개찰까지)`, `점검 ${card.checks.length}개를`, `계수 ${card.groups}개 계열`,
+    `낙찰 ${n(card.data.rows)}행 중 ${n(card.data.sales)}건(${card.data.through.slice(0, 10)} 개찰까지)`, `그때 있던 점검 ${card.checks.length}개를`, `계수 ${card.groups}개 계열`,
     `낙찰 ${n(i.n)}건을 그 앞 1년 ${n(i.nRef)}건과`, `차령 ${i.age.psi.toFixed(3)}, 주행거리 ${i.km.psi.toFixed(3)}, 재산 유형 ${i.property.psi.toFixed(3)}`,
-    `예측 ${l.n}건:** 오차 중앙값 ${p1(l.medianApe)}, 80% 범위 적중 ${p1(l.coverage)}`, `치우침이 ${sign(l.bias)}`,
+    `예측 ${l.n}건:** 오차 중앙값 ${p1(l.medianApe)}, 80% 범위 적중 ${p1(l.coverage)}`, `치우침은 ${sign(l.bias)}로`, `지난 8개 분기의 최댓값 ${Math.max(...d.history.map((h: { psi: { age: number } }) => h.psi.age)).toFixed(3)}`,
+    `예측 ${b.logged.n}건의 치우침 ${sign(b.logged.bias)}(95% 구간 ${b.logged.ci95.map(sign).join("~")}), 최근 검증 창 ${n(b.windows[3].n)}건 ${sign(b.windows[3].bias)}(${b.windows[3].ci95.map(sign).join("~")})`,
+    `3분기 ${sign(b.priceLevel.all["2026Q3"])}, 4분기 ${sign(b.priceLevel.all["2026Q4"])}`, `불용품만 봐도 4분기 ${sign(b.priceLevel.disposedOnly["2026Q4"])}`, `연 단위로 세면 ${sign(b.priceLevel.wholeYearAge["2026Q4"])}`,
+    `2024년 4분기도 ${sign(b.priceLevel.all["2024Q4"])}였다가 다음 분기에 ${sign(b.priceLevel.all["2025Q1"])}`, `${b.risingTrend.groups}개 계열 중 ${b.risingTrend.rising}개`,
+    `1분기 ${b.medianBidders["2026Q1"]}명에서 4분기 ${b.medianBidders["2026Q4"]}명`,
+    ...[...b.experiment.windows, { from: "합산", ...b.experiment.pooled }].map((w) => `| ${w.from} | ${["now", "held", "level"].map((k) => `${p1(w[k].medianApe)} · ${sign(w[k].bias)}`).join(" | ")} |`),
     `${psis.length}개 값 중 이를 넘은 것은 ${psis.filter((v) => v > 0.2).length}개(재산 유형 ${Math.max(...psis).toFixed(3)})`,
   ]);
   expect(d.afterTraining.score).toBeNull();

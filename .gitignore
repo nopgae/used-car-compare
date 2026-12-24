@@ -12,3 +12,5 @@ logs/
 CLAUDE.md
 .collect-worktree
 models/mlflow/
+models/.tmp-*
+models/*.tmp

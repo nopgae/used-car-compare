@@ -12,8 +12,8 @@ export const LIMITS = {
     price: [50_000, 1_000_000_000], year: 1980, km: 2_000_000, // 벗어난 행이 하나라도 있으면 중단
     maxTwins: 0.001, // 번호만 다르고 물건명·연식·주행거리·가격·날짜가 같은 행의 비율
   },
-  gate: { recentApe: 0.008, pooledApe: 0.004, coverage: 0.01, reach: 0.01 },
-  drift: { psi: 0.2, minScored: 100, ape: 0.06, coverage: 0.72 },
+  gate: { recentApe: 0.008, pooledApe: 0.004, coverage: 0.01, reach: 0.01, knownBias: 0.2, freshApe: 0.06 },
+  drift: { psi: 0.2, minScored: 100, ape: 0.06, coverage: 0.72, bias: 0.12 },
 };
 export const SETTINGS = { formula: "계열별 log(낙찰가) ~ 차령 + log(주행거리) + 거래시점, 최소제곱", minTrain: MIN_TRAIN, windows: 4, windowMonths: 6 };
 
@@ -34,8 +34,8 @@ export const usable = (bids: Bid[]): Usable[] =>
 
 export type Check = { name: string; ok: boolean; value: number; limit: string };
 
-// prev: 지금 쓰는 버전이 학습할 때의 건수. bids는 upsert만 해서 줄어들 수 없다(ADR 0001)
-export function checkData(bids: Bid[], prev?: { rows: number; sales: number }): Check[] {
+// exportedAt: bids.json을 만든 시각(UTC). prev: 지금 쓰는 버전이 학습할 때의 건수. bids는 upsert만 해서 줄어들 수 없다(ADR 0001)
+export function checkData(bids: Bid[], exportedAt: string, prev?: { rows: number; sales: number }): Check[] {
   const L = LIMITS.data, sales = usable(bids);
   const end = bids.reduce((m, b) => (b.opened > m ? b.opened : m), "");
   const recentFrom = at(end).getTime() - RECENT_DAYS * DAY;
@@ -44,7 +44,9 @@ export function checkData(bids: Bid[], prev?: { rows: number; sales: number }): 
   const dup = (keys: string[]) => keys.length - new Set(keys).size;
   const max = (name: string, value: number, limit: number): Check => ({ name, ok: value <= limit, value: round(value), limit: `≤ ${limit}` });
   const min = (name: string, value: number, limit: number): Check => ({ name, ok: value >= limit, value, limit: `≥ ${limit}` });
+  const exportedKst = new Date(exportedAt).getTime() + 9 * 3600_000; // 개찰 시각은 한국 시각을 UTC처럼 읽는다
   return [
+    max("개찰 시각이 내보낸 시각보다 늦거나 날짜가 아님", bids.filter((b) => !(at(b.opened).getTime() <= exportedKst)).length, 0),
     min("낙찰 행 수", bids.length, prev?.rows ?? 1),
     min("학습에 쓸 낙찰 수", sales.length, Math.ceil((prev?.sales ?? 1) * (1 - L.maxUsableDrop))),
     min("최근 90일 학습용 낙찰 수", sales.filter((s) => s.soldAt.getTime() >= recentFrom).length, L.minRecentSales),
@@ -55,7 +57,7 @@ export function checkData(bids: Bid[], prev?: { rows: number; sales: number }): 
     max("연식 범위 밖", outside((s) => !(s.year >= L.year && s.year <= s.soldAt.getUTCFullYear() + 1)), 0),
     max("주행거리 범위 밖", outside((s) => !(s.km >= 0 && s.km <= L.km)), 0),
     max("같은 번호 중복", dup(bids.map((b) => b.id)), 0),
-    max("내용이 같은 행 비율", dup(sales.map((s) => [s.name, s.year, s.km, s.price, day(s.soldAt)].join("|"))) / (sales.length || 1), L.maxTwins),
+    max("내용이 같은 행 비율", dup(sales.map((s) => [s.name, s.year, s.km, s.price, Math.floor(s.soldAt.getTime() / DAY)].join("|"))) / (sales.length || 1), L.maxTwins),
   ];
 }
 
@@ -93,34 +95,28 @@ export const score = (gs: Guess[]): Score | null => gs.length === 0 ? null : {
   n: gs.length, medianApe: round(median(gs.map((g) => g.ape))), bias: round(median(gs.map((g) => g.bias))), coverage: round(gs.filter((g) => g.inBand).length / gs.length),
 };
 
-export type Pair = { now: Score; next: Score };
-export type Gate = { ok: boolean; reasons: string[]; windows: Pair[]; pooled: Pair | null };
+export type Gate = { ok: boolean; reasons: string[]; windows: (Score | null)[]; pooled: Score | null; fresh: Score | null };
 
-// 승격 검사: 지금 버전의 창별 모델과, 같은 학습 마감일로 새로 학습한 창별 모델을 같은 낙찰 건으로 비교한다.
-// 마감일이 같아야 '새 데이터를 더 봤다'가 아니라 '식·코드·데이터가 나빠졌다'만 잰다.
-// recorded: 지금 버전의 card.json에 적힌 창별 성적. 끝난 창의 성적이 달라졌으면 채점에 쓸 지난 낙찰 기록이 바뀐 것이라 비교를 믿지 않는다.
-export function gate(now: Guess[][], next: Guess[][], recorded: Score[]): Gate {
-  const L = LIMITS.gate, reasons: string[] = [], both: [Guess[], Guess[]][] = now.map((a, i) => {
-    const mine = new Map(next[i].map((g) => [g.id, g]));
-    const common = a.filter((g) => mine.has(g.id));
-    return [common, common.map((g) => mine.get(g.id)!)];
+// 승격 검사: 지금 버전이 카드에 적어 둔 시험(같은 학습 마감일, 같은 채점 기간)을 새 코드와 데이터로 다시 봐서 적힌 점수와 비교한다.
+// 새 모델은 최근 낙찰까지 학습했으므로 그대로 채점하면 답을 보고 푼 셈이라 이렇게 한다.
+export function gate(live: { groups: GroupModel[]; through: string; windows: ({ trainBefore: string } & Score)[]; pooled: Score }, sales: Usable[]): Gate {
+  const L = LIMITS.gate, reasons: string[] = [];
+  const known = sales.filter((s) => s.soldAt <= new Date(live.through)), added = sales.filter((s) => s.soldAt > new Date(live.through));
+  const cuts = live.windows.map((w) => w.trainBefore), exam = guessFolds(trainFolds(known, cuts), known);
+  const windows = exam.map(score), pooled = score(exam.flat()), fresh = score(guess(trainGroups(known), added));
+  // !(이하): NaN이나 빈 창도 거절되게
+  const worse = (label: string, by: number, limit: number) => { if (!(by <= limit)) reasons.push(`${label} ${(by * 100).toFixed(2)}%p 나빠짐(허용 ${(limit * 100).toFixed(2)}%p)`); };
+  const gap = (s?: Score | null) => (s ? Math.abs(s.coverage - 0.8) : NaN);
+  worse("최근 창 오차 중앙값이", (windows.at(-1)?.medianApe ?? NaN) - live.windows.at(-1)!.medianApe, L.recentApe);
+  worse("전체 창 오차 중앙값이", (pooled?.medianApe ?? NaN) - live.pooled.medianApe, L.pooledApe);
+  worse("80% 범위 적중률이 목표에서", gap(pooled) - gap(live.pooled), L.coverage);
+  worse("예측할 수 있는 차가", 1 - (pooled?.n ?? NaN) / live.pooled.n, L.reach);
+  // 모든 가격이 같은 배율로 틀어지면 새 모델도 같이 배워 점수가 그대로다. 지금 모델이 이미 학습한 낙찰에서 크게 치우치면 기록이 바뀐 것이다.
+  guessFolds(cuts.map((trainBefore) => ({ trainBefore, groups: live.groups })), known).map(score).forEach((s, i) => {
+    if (!(Math.abs(s?.bias ?? NaN) <= L.knownBias)) reasons.push(`이미 학습한 낙찰의 기록이 바뀐 듯함: 지금 버전의 창 ${i + 1} 치우침 ${s?.bias}(허용 ±${L.knownBias})`);
   });
-  const pair = ([a, b]: [Guess[], Guess[]]): Pair | null => (a.length ? { now: score(a)!, next: score(b)! } : null);
-  const windows = both.map(pair), pooled = pair([both.flatMap((b) => b[0]), both.flatMap((b) => b[1])]);
-  const recent = windows.at(-1);
-  if (!recent || !pooled) return { ok: false, reasons: ["비교할 낙찰이 없음"], windows: windows.filter((w) => w !== null), pooled };
-  const pp = (v: number) => `${(v * 100).toFixed(2)}%p`;
-  const worse = (label: string, by: number, limit: number) => { if (!(by <= limit)) reasons.push(`${label} ${pp(by)} 나빠짐(허용 ${pp(limit)})`); };
-  worse("최근 창 오차 중앙값이", recent.next.medianApe - recent.now.medianApe, L.recentApe);
-  worse("전체 창 오차 중앙값이", pooled.next.medianApe - pooled.now.medianApe, L.pooledApe);
-  worse("80% 범위 적중률이 목표에서", Math.abs(pooled.next.coverage - 0.8) - Math.abs(pooled.now.coverage - 0.8), L.coverage);
-  const total = now.flat().length;
-  worse("예측할 수 있는 차가", (total - pooled.now.n) / total, L.reach);
-  now.slice(0, -1).forEach((g, i) => {
-    const before = recorded[i].medianApe, after = score(g)?.medianApe ?? NaN;
-    if (!(Math.abs(after - before) <= L.recentApe)) reasons.push(`지난 낙찰 기록이 바뀐 듯함: 지금 버전의 창 ${i + 1} 오차가 ${before} → ${after}`);
-  });
-  return { ok: reasons.length === 0, reasons, windows: windows.filter((w) => w !== null), pooled };
+  if (added.length >= LIMITS.drift.minScored) worse("새로 들어온 낙찰의 오차가 적힌 최근 창보다", (fresh?.medianApe ?? NaN) - live.windows.at(-1)!.medianApe, L.freshApe);
+  return { ok: reasons.length === 0, reasons, windows, pooled, fresh };
 }
 
 // ── 드리프트 ────────────────────────────────────────────────
@@ -130,7 +126,7 @@ export function psi(ref: number[], cur: number[]): number {
   const a = share(ref), b = share(cur);
   return round(b.reduce((s, v, i) => s + (v - a[i]) * Math.log(v / a[i]), 0));
 }
-const ageOf = (s: Usable) => s.soldAt.getUTCFullYear() + s.soldAt.getUTCMonth() / 12 - s.year;
+const ageOf = (s: Usable) => s.soldAt.getUTCFullYear() - s.year; // 연식이 연 단위라 차령도 연 단위로 센다
 const QUANTILES = [0.2, 0.4, 0.6, 0.8];
 function numeric(ref: Usable[], cur: Usable[], f: (s: Usable) => number) {
   const sorted = ref.map(f).sort((a, b) => a - b), edges = QUANTILES.map((q) => sorted[Math.floor(q * sorted.length)]);
@@ -152,7 +148,7 @@ function inputsAt(sales: Usable[], end: number) {
 }
 
 // live: 마감 전에 남긴 예측 중 낙찰된 것(live.json scored). promoted: 지금 버전과 그 학습 마지막 낙찰 시각
-export function drift(bids: Bid[], live: Scored[], promoted: { version: string; groups: GroupModel[]; trainedThrough: string; medianApe: number }) {
+export function drift(bids: Bid[], live: Scored[], promoted: { version: string; groups: GroupModel[]; trainedThrough: string; medianApe: number; windowBias: number[] }) {
   const L = LIMITS.drift, sales = usable(bids), end = lastSale(sales).getTime(), alerts: string[] = [];
   const inputs = inputsAt(sales, end);
   if (inputs) for (const [k, label] of [["age", "차령"], ["km", "주행거리"], ["property", "재산 유형"]] as const)
@@ -167,6 +163,7 @@ export function drift(bids: Bid[], live: Scored[], promoted: { version: string; 
     if (!s || s.n < L.minScored) return `${s?.n ?? 0}건뿐이라 판단 보류(${L.minScored}건부터)`;
     const bad = [
       ...(s.medianApe > promoted.medianApe + L.ape ? [`${label} 오차 중앙값 ${s.medianApe} > 검증 ${promoted.medianApe} + ${L.ape}`] : []),
+      ...(Math.abs(s.bias) > L.bias ? [`${label} 치우침 ${s.bias} (기준 ±${L.bias}, +면 비싸게 예측)`] : []),
       ...(s.coverage < L.coverage ? [`${label} 80% 범위 적중 ${s.coverage} < ${L.coverage}`] : []),
     ];
     alerts.push(...bad);
@@ -174,7 +171,10 @@ export function drift(bids: Bid[], live: Scored[], promoted: { version: string; 
   };
   const logged = score(live.map((r) => ({ id: r.id, ape: Math.abs(errorOf(r)), bias: errorOf(r), inBand: inBand(r) })));
   const after = score(guess(promoted.groups, sales.filter((s) => s.soldAt > new Date(promoted.trainedThrough))));
+  const recentBias = promoted.windowBias.at(-1)!;
+  if (Math.abs(recentBias) > L.bias) alerts.push(`${promoted.version} 최근 검증 창 치우침 ${recentBias} (기준 ±${L.bias}, +면 비싸게 예측)`);
   return {
+    windowBias: promoted.windowBias,
     dataEnd: day(new Date(end)), version: promoted.version, trainedThrough: promoted.trainedThrough, inputs, history,
     logged: { score: logged, judged: judge("마감 전 예측", logged) },
     afterTraining: { score: after, judged: judge(`${promoted.version} 학습 뒤 낙찰`, after) },

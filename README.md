@@ -39,7 +39,7 @@ MySQL 8.4 (덤프는 data 브랜치)
 | 무엇 | 값 | 출처 |
 |---|---|---|
 | 수집한 공매 결과 | 79,277건(그중 낙찰가가 있는 낙찰 47,047건), 2018-01-02 ~ 2026-12-16 개찰 | 2026-12-17 수집 기준 DB |
-| 테스트 | Vitest 129개 | `npm test` |
+| 테스트 | Vitest 130개 | `npm test` |
 | 낙찰가 추정 오차 중앙값: 2026-06-16~12-16 낙찰 1,724건을 그 전 데이터로만 학습해 맞힘 | 24.3% (기존 연식 ±2년 평균 방식 48.2%), 80% 범위 적중 80.8% | `data/metrics.json` |
 | 같은 기간 최저입찰가가 있는 1,476건, 그 회차 최저입찰가를 하한으로 | 20.4% | `data/metrics.json` |
 | 1회차에 낙찰되는 비율(물건 44,239개) | 83.6% (95% 구간 83.3~84.0%) | `data/timing-ci.json` |
@@ -47,6 +47,8 @@ MySQL 8.4 (덤프는 data 브랜치)
 | 에이전트 평가(질문 10개, 한 번씩) | 통과 10/10 (맞는 도구 10/10, 핵심 숫자 12/12). 도구를 고친 뒤 다시 돌림: 통과 10/10, 도구 호출 20번 → 14번(q07 7번 → 1번) | [docs/EVAL.md](docs/EVAL.md), `data/agent-eval/`, `data/agent-eval-v2/` |
 
 방법과 한계를 쉬운 말로 정리한 문서: [docs/METHODS.md](docs/METHODS.md) · MCP 도구를 이렇게 나눈 이유: [docs/MCP.md](docs/MCP.md) · 데이터를 객체·관계로 본 온톨로지: [docs/ONTOLOGY.md](docs/ONTOLOGY.md)
+
+가격 모델의 버전·승격 검사·드리프트: [docs/MLOPS.md](docs/MLOPS.md)
 
 무엇을 왜 그렇게 정했는지(설계 결정 기록, ADR): [docs/adr/](docs/adr/README.md)
 
@@ -84,7 +86,7 @@ npm run details                 # 처음 보는 차의 공고 글(실행당 최�
 npm run evaluate                # walk-forward 검증 → data/metrics.json
 npm run cluster                 # 비슷한 차 묶기 → data/clusters.json
 npm run timing-ci               # /timing 95% 구간 → data/timing-ci.json
-npm run export
+npm run export                  # 가격 모델은 승격된 버전(models/)을 내보냄. 다시 학습은 npm run model -- train(docs/MLOPS.md)
 npx next dev                    # http://localhost:3000/used-car-compare/
 npx next build && scripts/deploy.sh   # 정적 빌드 후 GitHub Pages(gh-pages 브랜치) 배포
 ```
@@ -117,7 +119,7 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 예약. GitHub 
     ├─ snapshot.ts      진행 중 차량 공매 → listings, 처음 본 물건에 예상 낙찰가 기록(이후 덮어쓰지 않음)
     ├─ details.ts       처음 보는 차의 공고 글(차량 물건상세 API) → car_details. 이름·연락처는 저장 전에 가림. 실패해도 나머지는 계속
     ├─ save-db.sh       DB 덤프를 data 브랜치에 저장(bids 행이 줄면 멈춤)
-    ├─ export.ts        MySQL → public/data/*.json (진행 중 공매는 가장 최근 수집의 목록에 있던 회차만)
+    ├─ export.ts        MySQL → public/data/*.json (진행 중 공매는 가장 최근 수집의 목록에 있던 회차만, 가격 모델은 승격된 버전 models/)
     ├─ photos.ts        진행 중 차량 사진 원본을 받아 640px로 줄임(Actions 캐시, 실행당 최대 150장)
     ├─ next build       정적 사이트(output: export)
     └─ deploy.sh        gh-pages 브랜치로 push → GitHub Pages (원격 main이 이 실행의 커밋보다 앞서 있으면 건너뜀)
@@ -129,7 +131,7 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 예약. GitHub 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
 - 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 7개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
-- 테스트: Vitest 129개 (`npm test`, main에 올릴 때마다 `.github/workflows/test.yml`이 돌림)
+- 테스트: Vitest 130개 (`npm test`, main에 올릴 때마다 `.github/workflows/test.yml`이 돌림)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증

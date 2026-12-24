@@ -1,0 +1,130 @@
+{
+  "version": "v1",
+  "createdAt": "2026-12-24T17:24:12.233Z",
+  "code": {
+    "commit": "54ea8727f54fa78331e5f98307f503fc5ae61d8e",
+    "dirty": true
+  },
+  "data": {
+    "exportedAt": "2026-12-23T03:25:13.036Z",
+    "from": "2018-01-02T09:00:00.000Z",
+    "through": "2026-12-21T14:00:00.000Z",
+    "rows": 47131,
+    "sales": 28059,
+    "sha256": "d23465c887b814aeed4a8181032bde4c6d89cb4b326e5929a9ccb28e11516d21"
+  },
+  "settings": {
+    "formula": "계열별 log(낙찰가) ~ 차령 + log(주행거리) + 거래시점, 최소제곱",
+    "minTrain": 30,
+    "windows": 4,
+    "windowMonths": 6
+  },
+  "groups": 70,
+  "modelSha256": "746c7d7503a07e9377455b19cb5d9d2becceecebbe14ef54de9d40d38625ef46",
+  "checks": [
+    {
+      "name": "낙찰 행 수",
+      "ok": true,
+      "value": 47131,
+      "limit": "≥ 1"
+    },
+    {
+      "name": "학습에 쓸 낙찰 수",
+      "ok": true,
+      "value": 28059,
+      "limit": "≥ 1"
+    },
+    {
+      "name": "최근 90일 학습용 낙찰 수",
+      "ok": true,
+      "value": 952,
+      "limit": "≥ 300"
+    },
+    {
+      "name": "최근 90일 빈 값: 모델 계열",
+      "ok": true,
+      "value": 0.1495,
+      "limit": "≤ 0.3"
+    },
+    {
+      "name": "최근 90일 빈 값: 연식",
+      "ok": true,
+      "value": 0.0083,
+      "limit": "≤ 0.02"
+    },
+    {
+      "name": "최근 90일 빈 값: 주행거리",
+      "ok": true,
+      "value": 0.0109,
+      "limit": "≤ 0.08"
+    },
+    {
+      "name": "낙찰가 범위 밖",
+      "ok": true,
+      "value": 0,
+      "limit": "≤ 0"
+    },
+    {
+      "name": "연식 범위 밖",
+      "ok": true,
+      "value": 0,
+      "limit": "≤ 0"
+    },
+    {
+      "name": "주행거리 범위 밖",
+      "ok": true,
+      "value": 0,
+      "limit": "≤ 0"
+    },
+    {
+      "name": "같은 번호 중복",
+      "ok": true,
+      "value": 0,
+      "limit": "≤ 0"
+    },
+    {
+      "name": "내용이 같은 행 비율",
+      "ok": true,
+      "value": 0,
+      "limit": "≤ 0.001"
+    }
+  ],
+  "windows": [
+    {
+      "trainBefore": "2024-12-21T14:00:00.000Z",
+      "n": 1033,
+      "medianApe": 0.2629,
+      "bias": -0.1142,
+      "coverage": 0.7803
+    },
+    {
+      "trainBefore": "2025-06-21T14:00:00.000Z",
+      "n": 1145,
+      "medianApe": 0.2529,
+      "bias": -0.0741,
+      "coverage": 0.7948
+    },
+    {
+      "trainBefore": "2025-12-21T14:00:00.000Z",
+      "n": 959,
+      "medianApe": 0.2622,
+      "bias": -0.0511,
+      "coverage": 0.7602
+    },
+    {
+      "trainBefore": "2026-06-21T14:00:00.000Z",
+      "n": 1722,
+      "medianApe": 0.2464,
+      "bias": 0.137,
+      "coverage": 0.8031
+    }
+  ],
+  "pooled": {
+    "n": 4859,
+    "medianApe": 0.2563,
+    "bias": 0.0014,
+    "coverage": 0.7878
+  },
+  "gate": null,
+  "mlflowRunId": "03d82403849c4b3ea9fd09727c1006c8"
+}

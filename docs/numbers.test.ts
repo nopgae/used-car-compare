@@ -193,3 +193,20 @@ describe("README·METHODS 테스트 수 = 저장소의 테스트 수", () => {
     expect(said, "README·METHODS의 테스트 수를 실제 수로 고칠 것").toEqual(said.map(() => count));
   });
 });
+
+// MLOPS.md의 숫자는 v1 카드(고치지 않는 파일)와 저장된 드리프트 보고서에서 온다. 드리프트를 다시 돌려 커밋하면 문서도 고칠 것
+it("MLOPS.md 숫자 = models/v1/card.json·data/drift.json", () => {
+  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const doc = read("docs/MLOPS.md"), card = JSON.parse(read("models/v1/card.json")), d = JSON.parse(read("data/drift.json"));
+  const sign = (v: number) => `${v > 0 ? "+" : ""}${p1(v)}`;
+  const row = (label: string, s: { n: number; medianApe: number; bias: number; coverage: number }) => `| ${label} | ${n(s.n)} | ${p1(s.medianApe)} | ${sign(s.bias)} | ${p1(s.coverage)} |`;
+  const { inputs: i, logged: { score: l } } = d, psis = d.history.flatMap((h: { psi: Record<string, number> }) => Object.values(h.psi)) as number[];
+  expectIn(doc, "MLOPS", [
+    ...card.windows.map((w: { trainBefore: string } & Parameters<typeof row>[1]) => row(w.trainBefore.slice(0, 10), w)), row("합산", card.pooled),
+    `낙찰 ${n(card.data.rows)}행 중 ${n(card.data.sales)}건(${card.data.through.slice(0, 10)} 개찰까지)`, `점검 ${card.checks.length}개를`, `계수 ${card.groups}개 계열`,
+    `낙찰 ${n(i.n)}건을 그 앞 1년 ${n(i.nRef)}건과`, `차령 ${i.age.psi.toFixed(3)}, 주행거리 ${i.km.psi.toFixed(3)}, 재산 유형 ${i.property.psi.toFixed(3)}`,
+    `예측 ${l.n}건:** 오차 중앙값 ${p1(l.medianApe)}, 80% 범위 적중 ${p1(l.coverage)}`, `치우침이 ${sign(l.bias)}`,
+    `${psis.length}개 값 중 이를 넘은 것은 ${psis.filter((v) => v > 0.2).length}개(재산 유형 ${Math.max(...psis).toFixed(3)})`,
+  ]);
+  expect(d.afterTraining.score).toBeNull();
+});

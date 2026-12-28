@@ -37,13 +37,14 @@ const modelsFile: ModelsFile = { generatedAt, groups };
 
 // 가장 최근 수집의 목록에 있던 회차만: 뒤 회차까지 미리 공고된 차가 먼저 낙찰되거나 공고가 취소되면 온비드 목록에서 빠지는데,
 // 마감 시각만 보면 몇 주 뒤 마감인 그 회차들이 계속 '입찰 중'으로 남는다. 한 번 수집한 행은 last_seen_at이 모두 같다(snapshot.ts).
+// 마감 지난 회차도 내보낸다: 빼는 것은 화면·MCP가 볼 때의 시각으로 하고(lib/live.ts openRounds), 앞 회차가 끝난 차인지도 이것으로 안다.
 // 되살린 덤프에 onbid_url 칸이 아직 없으면(다음 수집 전) 링크 없이 내보낸다
 const [hasUrl] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'onbid_url'");
 const [live] = await db.query<mysql.RowDataPacket[]>(
   `SELECT CONCAT(cltr_mng_no, '~', pbct_cdtn_no) id, name, category, model_group, is_special, year, mileage_km, region, org,
           property_type, appraisal_won, min_bid_won, failed_rounds, LEFT(bid_start_at, 16) bid_start, LEFT(bid_end_at, 16) bid_end, img_url, ${hasUrl.length ? "onbid_url" : "NULL onbid_url"},
           predicted_won, predicted_low, predicted_high
-   FROM listings WHERE bid_end_at >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) AND last_seen_at = (SELECT MAX(last_seen_at) FROM listings)
+   FROM listings WHERE last_seen_at = (SELECT MAX(last_seen_at) FROM listings)
    ORDER BY bid_end_at`,
 );
 // 예측을 남긴 회차가 낙찰되면 채점한다(같은 물건관리번호+공매조건번호). 예측 뒤 계열이 없어진 회차는 무효라 뺀다(lib/live.ts voidReason)

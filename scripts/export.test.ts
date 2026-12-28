@@ -15,6 +15,6 @@ it("models.json = 승격된 버전의 계수 전부", async () => {
   const card = JSON.parse(readFileSync(`${MODELS_DIR}/${version}/card.json`, "utf8")), model = JSON.parse(readFileSync(`${MODELS_DIR}/${version}/model.json`, "utf8"));
   const site = JSON.parse(written.get("public/data/models.json")!);
   expect(site.groups).toHaveLength(card.groups);
-  expect(site.groups).toEqual(model.groups);
+  expect(site.groups).toEqual(model.groups.map((g: object) => ({ ...g, years: [] }))); // 가짜 DB에는 낙찰이 없다
   expect([...written.keys()].sort()).toEqual(["bids", "live", "models", "similar"].map((n) => `public/data/${n}.json`));
 });

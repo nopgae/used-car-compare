@@ -32,6 +32,12 @@ export const usable = (bids: Bid[]): Usable[] =>
   bids.filter((b) => !b.special && b.group !== null && b.year !== null && b.km !== null && !LOT_OR_SCRAP.test(b.name))
     .map((b) => ({ id: b.id, name: b.name, group: b.group!, price: b.price, year: b.year!, km: b.km!, soldAt: at(b.opened), property: b.property }));
 
+// 학습에 쓴 낙찰(through까지)에 있는 연식을 계열마다 붙인다. 버전 폴더의 계수는 그대로 둔다
+export const withYears = (groups: GroupModel[], sales: Usable[], through: string): GroupModel[] => {
+  const by = Map.groupBy(sales.filter((s) => s.soldAt <= new Date(through)), (s) => s.group);
+  return groups.map((g) => ({ ...g, years: [...new Set((by.get(g.group) ?? []).map((s) => s.year))].sort((a, b) => a - b) }));
+};
+
 export type Check = { name: string; ok: boolean; value: number; limit: string };
 
 // exportedAt: bids.json을 만든 시각(UTC). prev: 지금 쓰는 버전이 학습할 때의 건수. bids는 upsert만 해서 줄어들 수 없다(ADR 0001)

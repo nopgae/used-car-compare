@@ -26,7 +26,7 @@ export function predictionNote(l: Listing) {
   if (v) return v;
   if (l.special) return "특수 개조·용도 차량이라 예측 안 함";
   if (LOT_OR_SCRAP.test(l.name)) return "여러 대 묶음·폐차 조건이라 예측 안 함";
-  if (l.predicted === null) return l.group ? "연식·주행거리 없음 또는 학습 데이터 부족" : "모델 계열을 알 수 없음";
+  if (l.predicted === null) return l.group ? "연식·주행거리가 없거나 낙찰 기록이 부족함" : "모델 계열을 알 수 없음";
   if (l.minBid !== null && l.predicted < l.minBid) return "예상가가 최저입찰가보다 낮음: 유찰 가능성";
   return "";
 }

@@ -69,6 +69,15 @@ export function fit(sales: Sale[], feat: (s: Sale) => number[] = basic): Fit | n
 
 const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * b[i], 0);
 
+// 학습한 낙찰에 없는 연식(scripts/year-range.ts, docs/adr/0019): 두 해 이상 새 차나 더 오래된 차는 값을 내지 않고, 한 해 새 차나 사이가 빈 연식은 값에 알림을 붙인다.
+// years가 없으면(이 규칙 전에 만든 models.json) 확인하지 못한 것이라 그대로 둔다.
+export function yearCheck(m: { group: string; years?: number[] }, year: number): { ok: boolean; note: string | null } {
+  if (!m.years?.length || m.years.includes(year)) return { ok: true, note: null };
+  const lo = m.years[0], hi = m.years[m.years.length - 1], range = lo === hi ? `${lo}` : `${lo}~${hi}`;
+  if (year < lo || year > hi + 1) return { ok: false, note: `${m.group} ${year}년식은 낙찰 기록이 없어 예상 낙찰가를 내지 않습니다. 계산에 쓴 기록은 ${range}년식입니다.` };
+  return { ok: true, note: `${m.group} ${year}년식은 낙찰 기록이 없어 ${range}년식 기록으로 어림한 값입니다. 보통보다 더 많이 틀릴 수 있습니다.` };
+}
+
 // 점추정과 80% 구간(잔차가 로그정규라고 가정)
 export const predict = (f: Fit, year: number, km: number, soldAt: Date) => predictX(f, features(year, km, soldAt));
 

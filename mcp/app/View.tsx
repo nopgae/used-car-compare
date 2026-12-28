@@ -2,7 +2,7 @@
 // 글은 전부 JSX로 넣는다(React가 이스케이프한다). dangerouslySetInnerHTML과 데이터로 만든 href는 쓰지 않는다.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { z } from "zod";
-import { carTitle, StaleNote } from "../../app/live/parts";
+import { carTitle as siteTitle, StaleNote } from "../../app/live/parts";
 import { km, won } from "../../lib/format";
 import { kstNow, SCRAP_REASON, STATE_LABEL } from "../../lib/live";
 import type { OUTPUT } from "../schemas";
@@ -30,6 +30,50 @@ export function useCall<T>(host: Host, name: string, args: Record<string, unknow
   return s;
 }
 
+// 공고 물건명에서 번호와 차 이름을 앞으로 뺀다. 압류차 등은 보관소 주소로 시작하고 차 이름은 끝의 괄호 안에 있다. 못 알아보면 원래 글 그대로
+export function nameParts(name: string): { plate: string | null; car: string; cut: boolean } {
+  const plate = /(?:[가-힣]{2} ?)?\d{2,3}[가-힣] ?\d{4}(?!\d)/.exec(name)?.[0].trim() ?? null, inner = /보관/.test(name) ? /[([]([^()[\]]*(?:\([^()]*\)[^()[\]]*)*)[)\]]\s*$/.exec(name)?.[1] : undefined;
+  const car = inner?.replace(plate ?? "", "").replace(/,?\s*(?:최초등록일|차대번호).*$/, "").replace(/^[\s,/]+|[\s,/]+$/g, "");
+  return car && /[가-힣A-Za-z]/.test(car) ? { plate, car, cut: true } : { plate, car: plate ? name.replace(new RegExp(`[\\s,]*[([]?${plate}[)\\]]?`), "").trim() : name, cut: false };
+}
+const carTitle = (c: Parameters<typeof siteTitle>[0]) => (c.group ? siteTitle(c) : nameParts(c.name).car);
+
+function Name({ name }: { name: string }) {
+  const p = nameParts(name);
+  return <>{p.plate && <><strong className="plate">{p.plate}</strong> </>}{p.car}{p.cut && <details className="full"><summary>공고 물건명</summary>{name}</details>}</>;
+}
+
+// 추정 칸의 값이 최저입찰가와 같으면 계산값이 그보다 낮아 끌어올린 것이다(floorAt)
+const lifted = (price: number, floor: number | null) => floor !== null && price === floor;
+const LIFTED = "계산값이 최저입찰가보다 낮아 최저가로 표시";
+
+// 예상가가 없는 까닭. 도구 결과로 갈리는 데까지만 말한다
+export const whyNone = (c: Car) => c.estimateVoid
+  ?? (c.year === null || c.km === null ? "연식이나 주행거리가 비어 있어 예상가 없음" : c.group === null ? "같은 모델의 판매 기록이 부족해 예상가 없음" : "판매 기록이 부족하거나 특수하게 개조한 차라 예상가 없음");
+
+const span = (v: number[]) => { const a = Math.min(...v), b = Math.max(...v); return won(a) === won(b) ? won(a) : `${won(a)}~${won(b)}`; };
+// 사례의 절반 이상이 최저입찰가보다 싸게 팔렸으면 말한다. 까닭은 도구 결과에 없다(사례의 최저입찰가와 공고 조건이 안 온다)
+export function lowCases(prices: number[], minBid: number | null): string | null {
+  const low = minBid === null ? [] : prices.filter((p) => p < minBid);
+  return low.length && low.length * 2 >= prices.length ? `비슷한 차 ${prices.length}건 중 ${low.length}건은 이 차의 최저입찰가 ${won(minBid)}보다 싸게 팔렸습니다(${span(low)}). 왜 쌌는지는 이 자료에 없습니다.` : null;
+}
+
+type Est = { price: number; low80: number | null; high80: number | null };
+// 가로 막대 하나: 80% 범위(띠), 예상가(속이 빈 동그라미), 실제 사례(작은 점), 최저입찰가(세로줄). 모양이 서로 달라 색을 몰라도 읽히고, 값은 모두 글로도 있어 화면 낭독에서는 뺀다
+export function RangeBar({ e, sold, floor, all }: { e: Est; sold: number[]; floor: number | null; all?: number[] }) {
+  const of = all ?? marks(e, sold, floor), min = Math.min(...of), wide = Math.max(...of) - min || 1, at = (v: number) => `${((v - min) / wide) * 100}%`;
+  return (
+    <div className="range" aria-hidden="true">
+      {e.low80 !== null && e.high80 !== null && <i className="band" style={{ left: at(e.low80), width: `${((e.high80 - e.low80) / wide) * 100}%` }} />}
+      {sold.map((v, i) => <i key={i} className="case" style={{ left: at(v) }} />)}
+      {floor !== null && <i className="floor" style={{ left: at(floor) }} />}
+      <i className="dot guess" style={{ left: at(e.price) }} />
+    </div>
+  );
+}
+const marks = (e: Est, sold: number[], floor: number | null) => [e.price, e.low80 ?? e.price, e.high80 ?? e.price, ...sold, ...(floor === null ? [] : [floor])];
+const Key = ({ floor }: { floor: boolean }) => <p className="meta legend" aria-hidden="true"><span><i className="key band" />80% 범위</span><span><i className="key guess" />예상가</span><span><i className="key case" />실제 사례</span>{floor && <span><i className="key floor" />최저입찰가</span>}</p>;
+
 function Price({ e }: { e: { price: number; low80: number | null; high80: number | null } }) {
   // 최저입찰가가 예상 범위의 위 끝보다 높으면 세 값이 같다: 좁은 범위인 척하지 않는다
   if (e.low80 === e.high80 && e.low80 !== null) return <>낙찰된다면 <strong>{won(e.price)}</strong> 이상(유찰될 수 있음)</>;
@@ -42,22 +86,32 @@ export function CasesTable({ rows }: { rows: SimilarResult["recentSales"]["rows"
     <div className="table-wrap" tabIndex={0} role="region" aria-label="실제 낙찰 사례 표">
       <table>
         <thead><tr><th>개찰일</th><th>물건명</th><th className="num">연식</th><th className="num">주행거리</th><th className="num">낙찰가</th></tr></thead>
-        <tbody>{rows.map((s, i) => <tr key={i}><td>{s.opened}</td><td className="name">{s.name}</td><td className="num">{s.year ?? "-"}</td><td className="num">{km(s.km)}</td><td className="num">{won(s.price)}</td></tr>)}</tbody>
+        <tbody>{rows.map((s, i) => <tr key={i}><td>{s.opened}</td><td className="name"><Name name={s.name} /></td><td className="num">{s.year ?? "-"}</td><td className="num">{km(s.km)}</td><td className="num">{won(s.price)}</td></tr>)}</tbody>
       </table>
     </div>
   );
 }
 
+// 낙찰 기록에 드문 연식이면 서버가 caution의 맨 앞에 알림을 붙인다(docs/adr/0019)
+export const yearNote = (r: EstimateResult) => r.caution.split("추정값이다.")[0].trim() || null;
+
 export function Estimate({ r, host }: { r: EstimateResult; host: Host }) {
   const cases = useCall<SimilarResult>(host, "similar_cars", { group: r.group, year: r.year, km: r.km }), v = r.validation;
   const byWindow = v.medianAbsPctErrorByWindow as { window: string; value: number }[] | undefined;
+  const sold = cases.data?.recentSales.rows.map((s) => s.price) ?? [];
   const prop = v.property as { label: string; n: number; medianAbsPctError: number } | string | undefined;
   return (
     <main>
       <section className="estimate">
         <h1>{r.group} · {r.year}년식 · {km(r.km)}</h1>
         <p className="big">예상 공매 낙찰가 <Price e={r.estimate} /></p>
-        {r.floorAppliedAt !== null && <p className="note">최저입찰가 {won(r.floorAppliedAt)}보다 낮게는 낙찰될 수 없어 그 아래로는 내리지 않았습니다.</p>}
+        {r.floorAppliedAt !== null && (lifted(r.estimate.price, r.floorAppliedAt) ? <p className="note"><strong>{LIFTED}했습니다.</strong> 최저입찰가는 {won(r.floorAppliedAt)}이고, 이 값에도 사려는 사람이 없으면 유찰됩니다.</p>
+          : <p className="meta">최저입찰가 {won(r.floorAppliedAt)}보다 계산값이 높아 그대로 보여 줍니다.</p>)}
+        {yearNote(r) && <p className="note">{yearNote(r)}</p>}
+        <RangeBar e={r.estimate} sold={sold} floor={r.floorAppliedAt} />
+        <Key floor={r.floorAppliedAt !== null} />
+        {sold.length > 0 && <p className="meta">실제 사례 {sold.length}건: {span(sold)}</p>}
+        {lowCases(sold, r.floorAppliedAt) && <p className="note">{lowCases(sold, r.floorAppliedAt)}</p>}
         <h2>얼마나 맞나</h2>
         <dl className="prices three">
           <div><dt>오차 중앙값</dt><dd>{p1(v.medianAbsPctError)}</dd></div>
@@ -85,14 +139,14 @@ function CarCard({ c, host, picked, full, toggle }: { c: Car; host: Host; picked
     <article className="card">
       <div className="card-body">
         <h2>{title}</h2>
-        <p className="sub">{c.name}</p>
+        {title !== c.name && <div className="sub"><Name name={c.name} /></div>}
         <p className="meta">{[c.km !== null && km(c.km), c.region, c.property].filter(Boolean).join(" · ")}</p>
         <dl className="prices">
           <div><dt>최저입찰가</dt><dd>{won(c.minBid)}</dd></div>
-          <div><dt>예상 낙찰가</dt><dd className="pred">{won(c.estimate?.price ?? null)}</dd></div>
+          <div><dt>예상 낙찰가</dt>{c.estimate ? <dd className="pred">{won(c.estimate.price)}</dd> : <dd className="none">{whyNone(c)}</dd>}</div>
         </dl>
         {c.estimate?.low80 != null && <p className="meta">80% 범위 {won(c.estimate.low80)}~{won(c.estimate.high80)}</p>}
-        {!c.estimate && <p className="meta">{c.estimateVoid ?? "이 차는 예상가가 없음"}</p>}
+        {c.estimate && lifted(c.estimate.price, c.minBid) && <p className="meta">{LIFTED}</p>}
         {c.estimate && c.minBid !== null && c.estimate.price < c.minBid && <p className="meta">예상가가 최저입찰가보다 낮음: 유찰 가능성</p>}
         {c.state === STATE_LABEL.before && <p className="meta">입찰 시작 전: <strong>{c.bidStart}</strong>부터</p>}
         {c.state === STATE_LABEL.unknown && <p className="note"><strong>앞 회차가 이미 끝났습니다.</strong> 거기서 낙찰됐으면 이 회차는 열리지 않습니다.</p>}
@@ -138,8 +192,8 @@ export function Search({ first, args, host }: { first: SearchResult; args: Recor
   );
 }
 
-// 폐차 조건 등으로 예상가를 내지 않는 차는 다시 계산하지 않는다(docs/adr/0017)
-const canPrice = (c: Car) => !c.estimateVoid && c.group !== null && c.year !== null && c.km !== null;
+// 예상가를 내지 않은 차는 다시 계산하지 않는다: 폐차 조건(docs/adr/0017), 기록 없는 연식(0019), 구급차 같은 특수 개조
+const canPrice = (c: Car) => c.estimate !== null && !c.estimateVoid && c.group !== null && c.year !== null && c.km !== null;
 export const priceArgs = (c: Car) => (canPrice(c) ? { group: c.group, year: c.year, km: c.km, ...(c.minBid && { minBid: c.minBid }), ...(c.property && { property: c.property }) } : null);
 
 export function Compare({ cars, host, back }: { cars: [Car, Car]; host: Host; back: () => void }) {
@@ -148,8 +202,10 @@ export function Compare({ cars, host, back }: { cars: [Car, Car]; host: Host; ba
   const same = (c: Car) => (canPrice(c) ? { group: c.group, year: c.year, km: c.km } : null);
   const now = [useCall<EstimateResult>(host, "estimate_price", priceArgs(cars[0])), useCall<EstimateResult>(host, "estimate_price", priceArgs(cars[1]))];
   const sold = [useCall<SimilarResult>(host, "similar_cars", same(cars[0])), useCall<SimilarResult>(host, "similar_cars", same(cars[1]))];
+  const prices = (i: number) => sold[i].data?.recentSales.rows.map((s) => s.price) ?? [];
+  const all = cars.flatMap((c, i) => (now[i].data ? marks(now[i].data!.estimate, prices(i), c.minBid) : [])); // 두 막대가 같은 눈금을 쓴다
   const wait = (i: number, s: { error?: string; data?: unknown }, show: () => ReactNode) =>
-    !canPrice(cars[i]) ? cars[i].estimateVoid ?? "계산할 수 없는 차" : !host.call ? "이 앱에서는 불러올 수 없음" : s.error ? s.error : !s.data ? "불러오는 중…" : show();
+    !canPrice(cars[i]) ? "-" : !host.call ? "이 앱에서는 불러올 수 없음" : s.error ? s.error : !s.data ? "불러오는 중…" : show();
   const row = (label: string, cell: (c: Car, i: number) => ReactNode) => <tr key={label}><th scope="row">{label}</th>{cars.map((c, i) => <td key={i}>{cell(c, i)}</td>)}</tr>;
   return (
     <main>
@@ -159,21 +215,24 @@ export function Compare({ cars, host, back }: { cars: [Car, Car]; host: Host; ba
         <table className="compare two">
           <thead><tr><td />{cars.map((c, i) => <th scope="col" key={i}>{carTitle(c)}</th>)}</tr></thead>
           <tbody>
-            {row("물건명", (c) => c.name)}
+            {row("물건명", (c) => <Name name={c.name} />)}
             {row("주행거리", (c) => km(c.km))}
             {row("지역 · 재산 유형", (c) => [c.region, c.property].filter(Boolean).join(" · ") || "-")}
             {row("최저입찰가", (c) => won(c.minBid))}
             {row("입찰 마감", (c) => <>{c.bidEnd ?? "-"}{c.state !== STATE_LABEL.open && <><br />{c.state}</>}</>)}
-            {row("처음 본 날의 예상가", (c) => (c.estimate ? <Price e={c.estimate} /> : c.estimateVoid ?? "없음"))}
-            {row("지금 다시 계산한 예상가", (_, i) => wait(i, now[i], () => <Price e={now[i].data!.estimate} />))}
+            {row("처음 본 날의 예상가", (c) => (c.estimate ? <><Price e={c.estimate} />{lifted(c.estimate.price, c.minBid) && <small className="why">{LIFTED}</small>}</> : whyNone(c)))}
+            {row("지금 다시 계산한 예상가", (_, i) => wait(i, now[i], () => { const r = now[i].data!; return <><Price e={r.estimate} />{lifted(r.estimate.price, r.floorAppliedAt) && <small className="why">{LIFTED}</small>}{yearNote(r) && <small className="why">{yearNote(r)}</small>}</>; }))}
+            {all.length > 0 && row("한눈에(두 차 같은 눈금)", (c, i) => wait(i, now[i], () => <RangeBar e={now[i].data!.estimate} sold={prices(i)} floor={c.minBid} all={all} />))}
             {row("이 계산의 오차 중앙값", (_, i) => wait(i, now[i], () => p1(now[i].data!.validation.medianAbsPctError)))}
-            {row("실제 낙찰 사례(최근 3건)", (_, i) => wait(i, sold[i], () => {
-              const rows = sold[i].data!.recentSales.rows.slice(0, 3);
-              return rows.length ? <ul className="plain">{rows.map((s, k) => <li key={k}>{won(s.price)} <small>({s.opened}, {s.year ?? "-"}년식, {km(s.km)})</small></li>)}</ul> : "없음";
+            {row("실제 낙찰 사례(최근 순)", (c, i) => wait(i, sold[i], () => {
+              const rows = sold[i].data!.recentSales.rows, low = lowCases(prices(i), c.minBid);
+              const li = (s: (typeof rows)[number], k: number) => <li key={k}>{won(s.price)} <small>({s.opened}, {s.year ?? "-"}년식, {km(s.km)})</small></li>;
+              return rows.length ? <>{rows.length}건, {span(prices(i))}<ul className="plain">{rows.slice(0, 3).map(li)}</ul>{rows.length > 3 && <details><summary>나머지 {rows.length - 3}건</summary><ul className="plain">{rows.slice(3).map(li)}</ul></details>}{low && <small className="why">{low}</small>}</> : "없음";
             }))}
           </tbody>
         </table>
       </div>
+      {all.length > 0 && <Key floor />}
       {cars.some((c) => c.estimateVoid === SCRAP_REASON) && <p className="note">폐차 조건 매각은 폐차하는 값에 팔려 보통 차와 견줄 수 없습니다.</p>}
       <p className="summary">80% 범위가 겹치면 어느 쪽이 더 비싸게 팔릴지 말하기 어렵습니다.</p>
     </main>

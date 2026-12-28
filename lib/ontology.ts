@@ -3,7 +3,7 @@
 // 행동은 이미 있는 MCP 도구(estimate_price·similar_cars·sale_timing)를 그 객체 값으로 부를 인자를 돌려줄 뿐 실행하지 않는다.
 import { clusterOf, type ClusterLookup } from "./cluster.ts";
 import type { Bid, GroupModel, Listing } from "./data.ts";
-import { features, predict } from "./estimate.ts";
+import { features, predict, yearCheck } from "./estimate.ts";
 import { closedItems, liveEstimate, roundState, STATE_LABEL, voidReason } from "./live.ts";
 
 export const SCHEMA = {
@@ -145,7 +145,7 @@ export function getObject(d: OntologyData, ix: Index, ref: Ref, now: Date): Obj 
 
 function clusterRef(d: OntologyData, l: Bid | Listing, now: Date) {
   const model = l.group ? d.models.groups.find((g) => g.group === l.group) : undefined;
-  if (!model || !l.group || !l.year || l.km === null) return null;
+  if (!model || !l.group || !l.year || l.km === null || !yearCheck(model, l.year).ok) return null;
   const c = clusterOf(d.clusters, l.group, features(l.year, l.km, now)[1], l.km, predict(model, l.year, l.km, now).price);
   return { id: String(c.id + 1) };
 }

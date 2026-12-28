@@ -1,0 +1,83 @@
+{
+  "dataGeneratedAt": "2026-12-28T02:59:39.306Z",
+  "windows": {
+    "from": "2020-01",
+    "halves": 14
+  },
+  "inRange": {
+    "n": 18067,
+    "groups": 69,
+    "medianApe": 0.246,
+    "bias": -0.024,
+    "within20pct": 0.415,
+    "interval80Coverage": 0.764
+  },
+  "newer": {
+    "all": {
+      "n": 185,
+      "groups": 44,
+      "medianApe": 0.321,
+      "bias": -0.155,
+      "within20pct": 0.27,
+      "interval80Coverage": 0.659
+    },
+    "by1": {
+      "n": 95,
+      "groups": 33,
+      "medianApe": 0.286,
+      "bias": -0.168,
+      "within20pct": 0.316,
+      "interval80Coverage": 0.8
+    },
+    "by2plus": {
+      "n": 90,
+      "groups": 36,
+      "medianApe": 0.385,
+      "bias": -0.08,
+      "within20pct": 0.222,
+      "interval80Coverage": 0.511
+    },
+    "by3plus": {
+      "n": 47,
+      "groups": 26,
+      "medianApe": 0.462,
+      "bias": 0.001,
+      "within20pct": 0.17,
+      "interval80Coverage": 0.404
+    }
+  },
+  "older": {
+    "all": {
+      "n": 17,
+      "groups": 10,
+      "medianApe": 0.662,
+      "bias": -0.116,
+      "within20pct": 0.294,
+      "interval80Coverage": 0.294
+    },
+    "by1": {
+      "n": 12,
+      "groups": 7,
+      "medianApe": 0.657,
+      "bias": 0.12,
+      "within20pct": 0.417,
+      "interval80Coverage": 0.417
+    },
+    "by2plus": {
+      "n": 5,
+      "groups": 4,
+      "medianApe": 0.774,
+      "bias": -0.774,
+      "within20pct": 0,
+      "interval80Coverage": 0
+    }
+  },
+  "hole": {
+    "n": 231,
+    "groups": 43,
+    "medianApe": 0.422,
+    "bias": 0.215,
+    "within20pct": 0.255,
+    "interval80Coverage": 0.766
+  }
+}

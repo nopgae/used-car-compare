@@ -19,3 +19,14 @@ button:focus-visible, input:focus-visible, summary:focus-visible, .table-wrap:fo
 .compare.two th, .compare.two td { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .compare.two th[scope="row"], .compare.two thead td { width: 28%; }
 .plain { margin: 0; padding: 0; list-style: none; }
+.range { margin: 8px 7px; }
+.range .case, .key.case { position: absolute; top: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); opacity: .8; }
+.range .floor, .key.floor { position: absolute; top: -1px; width: 2px; height: 16px; margin-left: -1px; background: var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.key.case, .key.floor { position: static; margin: 0 5px 0 0; vertical-align: middle; }
+.key.floor { height: 12px; }
+.key.band { width: 18px; height: 6px; border-radius: 3px; background: var(--muted); opacity: .45; vertical-align: middle; }
+.prices .none { font-size: 14px; font-weight: 400; color: var(--muted); }
+.plate { white-space: nowrap; }
+.full summary { cursor: pointer; font-size: 13px; }
+.why { display: block; margin-top: 4px; color: var(--muted); }

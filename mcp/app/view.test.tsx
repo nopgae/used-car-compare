@@ -8,7 +8,7 @@ import type { Listing } from "../../lib/data.ts";
 import { km, won } from "../../lib/format.ts";
 import { createServer, type Data } from "../server.ts";
 import { buildView } from "./build.ts";
-import { CasesTable, Compare, noticeUrl, priceArgs, Screen, type EstimateResult, type SearchResult } from "./View.tsx";
+import { CasesTable, Compare, lowCases, nameParts, noticeUrl, priceArgs, RangeBar, Screen, whyNone, type EstimateResult, type SearchResult } from "./View.tsx";
 
 const json = (p: string) => JSON.parse(readFileSync(new URL(`../../${p}`, import.meta.url), "utf8"));
 const EVIL = `<img src=x onerror=alert(1)></script><script>alert(2)</script>`;
@@ -20,7 +20,7 @@ const listing = (o: Partial<Listing>): Listing => ({
 const data: Data = {
   bids: [], bidsAt: "2026-12-20T00:00:00Z",
   live: { generatedAt: "2026-12-20T00:00:00Z", scored: [], runs: [], listings: [listing({}), listing({ id: "2026-1200-000002~1", name: EVIL, group: null, region: EVIL, predicted: null, low: null, high: null })] },
-  models: { generatedAt: "2026-12-20", groups: [{ group: "쏘나타", n: 500, coef: [20, -0.1, -0.3, 0.002], sd: 0.45 }] },
+  models: { generatedAt: "2026-12-20", groups: [{ group: "쏘나타", n: 500, coef: [20, -0.1, -0.3, 0.002], sd: 0.45, years: [2010, 2015, 2016, 2018, 2020] }] },
   metrics: json("data/metrics.json"), clusters: json("data/clusters.json"), timing: json("data/timing-ci.json"),
 };
 let client: Client;
@@ -75,5 +75,48 @@ describe("MCP Apps 화면", () => {
     expect(priceArgs(s.cars[0])).toEqual({ group: "쏘나타", year: 2016, km: 123456, minBid: 5_120_000, property: "불용품" });
     expect(priceArgs({ ...s.cars[0], estimateVoid: "폐차 조건" })).toBeNull();
     expect(priceArgs(s.cars[1])).toBeNull();
+  });
+
+  it("최저입찰가로 끌어올린 값이면 그렇게 말하고, 사례가 그보다 싸면 그것도 말한다", async () => {
+    const free = (await call("estimate_price", { group: "쏘나타", year: 2016, km: 123456 })) as EstimateResult, minBid = free.estimate.price + 500_000;
+    const e = (await call("estimate_price", { group: "쏘나타", year: 2016, km: 123456, minBid })) as EstimateResult;
+    expect(e.estimate.price).toBe(minBid);
+    expect(html(e)).toContain("계산값이 최저입찰가보다 낮아 최저가로 표시했습니다");
+    expect(html(free)).not.toContain("최저가로 표시");
+    const c = ((await call("search_auctions", {})) as SearchResult).cars[0], page = (x: typeof c) => html({ dataAsOf: "2026-12-20 12:00 KST", matched: 1, offset: 0, nextOffset: null, notOpenYet: 0, maybeSold: 0, cars: [x] });
+    expect(page({ ...c, minBid: c.estimate!.price })).toContain("계산값이 최저입찰가보다 낮아 최저가로 표시");
+    expect(page(c)).not.toContain("최저가로 표시");
+    expect(lowCases([310_000, 550_000, 4_600_000], 4_500_000)).toBe("비슷한 차 3건 중 2건은 이 차의 최저입찰가 450만원보다 싸게 팔렸습니다(31만원~55만원). 왜 쌌는지는 이 자료에 없습니다.");
+    expect([lowCases([310_000, 4_600_000, 4_700_000], 4_500_000), lowCases([310_000], null), lowCases([], 1)]).toEqual([null, null, null]);
+  });
+
+  it("막대의 자리는 값에 비례하고, 예상가가 없는 차는 까닭을 한 번만 말한다", async () => {
+    const bar = renderToStaticMarkup(<RangeBar e={{ price: 300, low80: 200, high80: 500 }} sold={[100, 400]} floor={250} />);
+    for (const style of ["left:25%;width:75%", "left:0%", "left:75%", "left:37.5%", "left:50%"]) expect(bar).toContain(style);
+    const s = (await call("search_auctions", {})) as SearchResult, none = s.cars[1], page = html({ ...s, cars: [none] });
+    expect(page.split("예상가 없음").length).toBe(2);
+    expect(page).toContain("같은 모델의 판매 기록이 부족해 예상가 없음");
+    expect(whyNone({ ...none, group: "그랜드스타렉스" })).toContain("특수하게 개조한 차");
+    expect(whyNone({ ...none, km: null })).toContain("주행거리가 비어");
+    expect(priceArgs({ ...s.cars[0], estimate: null })).toBeNull(); // 구급차에 보통 차 값을 붙이지 않는다
+  });
+
+  it("물건명은 번호와 차 이름을 앞에 두고, 줄인 이름은 원래 글을 펼쳐 볼 수 있다", () => {
+    const long = "부산광역시 강서구 대저1동 351-32 (주)오토마트 부산보관소(벤틀리 플라잉스퍼/362고3807)";
+    expect(nameParts(long)).toEqual({ plate: "362고3807", car: "벤틀리 플라잉스퍼", cut: true });
+    expect(nameParts("대구광역시 북구 금호동 416 오토마트 대구보관소 내 보관중인 차량 1대 (10서1394,2018년식,투싼)")).toEqual({ plate: "10서1394", car: "2018년식,투싼", cut: true });
+    expect(nameParts("경기도 광주시 도척면 방도리 576-2 오토마트 경기동부보관소 보관 [143마9018, 2018년식 렉서스, 최초등록일: (2023.07.28), 차대번호: 2T2]")).toEqual({ plate: "143마9018", car: "2018년식 렉서스", cut: true });
+    expect(nameParts("르노 중형 승용 SM3.Z.E 74cc (41부4820)")).toEqual({ plate: "41부4820", car: "르노 중형 승용 SM3.Z.E 74cc", cut: false });
+    expect(nameParts("니로 하이브리드, 220버5557").car).toBe("니로 하이브리드");
+    expect(nameParts("[공매][41무7713] 기아자동차 모닝 995cc").car).toBe("[공매] 기아자동차 모닝 995cc");
+    const table = renderToStaticMarkup(<CasesTable rows={[{ opened: "2026-11-01", name: long, year: 2016, km: 1, price: 1, property: null }]} />);
+    expect(table.indexOf("362고3807")).toBeLessThan(table.indexOf("부산광역시"));
+    expect(table).toContain(long);
+  });
+
+  it("낙찰 기록에 없는 연식: 없으면 값을 내지 않고, 드문 연식이면 알림을 보여 준다", async () => {
+    const gap = (await call("estimate_price", { group: "쏘나타", year: 2017, km: 50_000 })) as EstimateResult;
+    expect(html(gap)).toContain("쏘나타 2017년식은 낙찰 기록이 없어");
+    expect((await client.callTool({ name: "estimate_price", arguments: { group: "쏘나타", year: 2024, km: 50_000 } })).isError).toBe(true);
   });
 });

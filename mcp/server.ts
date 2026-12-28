@@ -12,7 +12,7 @@ import { clusterOf } from "../lib/cluster.ts";
 import { decodeBids, type Bid, type BidsFile, type LiveFile, type ModelsFile } from "../lib/data.ts";
 import { docIndex } from "../lib/docs.ts";
 import { search, verifyQuote, type DocIndex } from "../lib/docsearch.ts";
-import { features, floorAt, predict, similarSales } from "../lib/estimate.ts";
+import { features, floorAt, predict, similarSales, yearCheck } from "../lib/estimate.ts";
 import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, liveEstimate, openRounds, roundState, STATE_LABEL, voidReason } from "../lib/live.ts";
 import { buildIndex, follow, getObject, linksOf, listIds, OBJECT_TYPES, SCHEMA, type ObjectType } from "../lib/ontology.ts";
 
@@ -150,6 +150,8 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
     const d = await getLight();
     const m = d.models.groups.find((g) => g.group === group);
     if (!m) return unknownGroup(d, group);
+    const known = yearCheck(m, year);
+    if (!known.ok) return fail(known.note!);
     const p = floorAt(predict(m, year, km, now()), minBid);
     const v = minBid ? d.metrics.minBidSubset.floorModel : d.metrics.model;
     const byProp = property ? d.metrics.byProperty.find((b) => b.label === property) : undefined;
@@ -163,7 +165,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
         ...(byProp && { property: { label: byProp.label, n: byProp.n, medianAbsPctError: byProp.medianApe, bias: byProp.bias, interval80Coverage: byProp.interval80Coverage, note: "bias +면 이 유형은 비싸게, -면 싸게 예측해 왔음(하한 적용 전 기본 식 기준)" } }),
         ...(property && !byProp && { property: `'${property}' 유형은 검증 표본이 적어 따로 숫자가 없음` }),
       },
-      caution: "추정값이다. 지난 검증에서 실제 낙찰가와의 차이(중앙값)가 validation.medianAbsPctError만큼 났다. 차 상태·사고·옵션은 모델에 없다.",
+      caution: `${known.note ? `${known.note} ` : ""}추정값이다. 지난 검증에서 실제 낙찰가와의 차이(중앙값)가 validation.medianAbsPctError만큼 났다. 차 상태·사고·옵션은 모델에 없다.`,
     });
   });
 
@@ -197,6 +199,8 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
     const d = await getData();
     const m = d.models.groups.find((g) => g.group === group);
     if (!m) return unknownGroup(d, group);
+    const known = yearCheck(m, year);
+    if (!known.ok) return fail(known.note!); // 묶음은 추정 시세로 고르므로 값을 못 내면 고를 수 없다
     const t = now();
     const c = clusterOf(d.clusters, group, features(year, km, t)[1], km, predict(m, year, km, t).price);
     const best = Math.max(...d.clusters.silhouetteByK.map((s) => s.silhouette));

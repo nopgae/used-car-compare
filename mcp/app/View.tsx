@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { z } from "zod";
 import { carTitle as siteTitle, StaleNote } from "../../app/live/parts";
 import { km, won } from "../../lib/format";
-import { kstNow, SCRAP_REASON, STATE_LABEL } from "../../lib/live";
+import { floorNote, kstNow, SCRAP_REASON, STATE_LABEL } from "../../lib/live";
 import type { OUTPUT } from "../schemas";
 
 export type SearchResult = z.infer<typeof OUTPUT.search_auctions>;
@@ -152,7 +152,7 @@ function CarCard({ c, host, picked, full, toggle }: { c: Car; host: Host; picked
         </dl>
         {c.estimate?.low80 != null && <p className="meta">80% 범위 {won(c.estimate.low80)}~{won(c.estimate.high80)}</p>}
         {c.estimate && lifted(c.estimate.price, c.minBid) && <p className="meta">{LIFTED}</p>}
-        {c.estimate && c.minBid !== null && c.estimate.price < c.minBid && <p className="meta">예상가가 최저입찰가보다 낮음: 유찰 가능성</p>}
+        {c.estimate && c.minBid !== null && c.estimate.price < c.minBid && <p className="meta">{floorNote({ predicted: c.estimate.price, minBid: c.minBid })}</p>}
         {c.state === STATE_LABEL.before && <p className="meta">입찰 시작 전: <strong>{c.bidStart}</strong>부터</p>}
         {c.state === STATE_LABEL.unknown && <p className="note"><strong>앞 회차가 이미 끝났습니다.</strong> 거기서 낙찰됐으면 이 회차는 열리지 않습니다.</p>}
         <p className="meta">입찰 마감 <strong>{c.bidEnd ?? "-"}</strong>{c.rounds > 1 && <> · 이후 {c.rounds - 1}회차 공고됨(마지막 회차 최저입찰가 {won(c.lastMinBid)})</>}</p>

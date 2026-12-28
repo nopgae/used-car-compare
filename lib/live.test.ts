@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Listing, LiveFile } from "./data";
-import { byCar, closedItems, collectedAt, findCar, isPersonalCar, kstNow, laterNote, liveEstimate, openRounds, photoUrl, roundState, SCRAP_REASON, VOID_REASON, voidReason } from "./live";
+import { byCar, closedItems, collectedAt, findCar, floorNote, isPersonalCar, kstNow, laterNote, liveEstimate, openRounds, photoUrl, roundState, SCRAP_REASON, VOID_REASON, voidReason } from "./live";
 
 const l = (id: string, bidEnd: string | null, minBid: number, extra: Partial<Listing> = {}): Listing => ({
   id, name: "", category: "승용차", group: null, special: false, year: null, km: null, region: null, org: null, property: null,
@@ -73,4 +73,10 @@ test("findCar: the first round still open, all rounds closed, sold, or not found
   expect(findCar({ listings, scored }, "B", now)).toMatchObject({ kind: "listed", ended: true, car: { id: "B~1" } });
   expect(findCar({ listings, scored }, "S", now)).toMatchObject({ kind: "sold", sold: { actual: 5 } });
   expect(findCar({ listings, scored }, "", now)).toEqual({ kind: "missing" });
+});
+
+test("예상가가 최저입찰가 이하면 끌어올린 값인지, 규칙 전의 값인지 구분해 말한다", () => {
+  expect(floorNote({ predicted: 4_290_000, minBid: 4_290_000 })).toContain("최저입찰가로 올린 값");
+  expect(floorNote({ predicted: 7_072_196, minBid: 10_000_000 })).toContain("올리지 않은 값");
+  for (const l of [{ predicted: 5, minBid: 4 }, { predicted: null, minBid: 4 }, { predicted: 5, minBid: null }]) expect(floorNote(l)).toBeNull();
 });

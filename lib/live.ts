@@ -71,6 +71,13 @@ export const voidReason = (l: Pick<Listing, "predicted" | "group" | "scrap" | "u
 export const liveEstimate = (l: Listing) =>
   l.predicted === null || voidReason(l) ? null : { price: l.predicted, low80: l.low, high80: l.high };
 
+// 저장된 예상가가 그 회차 최저입찰가 이하일 때 하는 말. 같으면 식의 값이 더 낮아 끌어올린 것이고(floorAt), 더 낮으면 끌어올리는 규칙을 넣기 전(2026-12-17 11시)에 저장한 값이다.
+// 저장한 예측은 고치지 않으므로(채점이 처음 값으로 되게) 두 기준을 말로 구분한다
+export const floorNote = (l: Pick<Listing, "predicted" | "minBid">) =>
+  l.predicted === null || l.minBid === null || l.predicted > l.minBid ? null
+    : l.predicted === l.minBid ? "식의 값이 최저입찰가보다 낮아 최저입찰가로 올린 값: 유찰될 수 있음"
+    : "식의 값이 최저입찰가보다 낮음: 유찰될 수 있음(2026-12-17 이전에 계산해 최저입찰가로 올리지 않은 값)";
+
 // 온비드 목록을 실제로 받아 온 시각(한국 시간). generatedAt은 JSON을 만든 시각이라, 수집 없이 다시 배포하면 더 새것으로 보인다.
 export const collectedAt = (d: Pick<LiveFile, "generatedAt" | "runs">) =>
   d.runs.find((r) => r.job === "snapshot" && !r.error)?.at ?? kstNow(new Date(d.generatedAt));

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { Listing } from "../../lib/data";
 import { stateLines, warnings, type CarDetail } from "../../lib/detail";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
-import { kstNow, voidReason } from "../../lib/live";
+import { floorNote, kstNow, voidReason } from "../../lib/live";
 
 // /live 목록과 /car 상세 화면이 같이 쓰는 조각
 
@@ -27,8 +27,7 @@ export function predictionNote(l: Listing) {
   if (l.special) return "특수 개조·용도 차량이라 예측 안 함";
   if (LOT_OR_SCRAP.test(l.name)) return "여러 대 묶음·폐차 조건이라 예측 안 함";
   if (l.predicted === null) return l.group ? "연식·주행거리가 없거나 낙찰 기록이 부족함" : "모델 계열을 알 수 없음";
-  if (l.minBid !== null && l.predicted < l.minBid) return "예상가가 최저입찰가보다 낮음: 유찰 가능성";
-  return "";
+  return floorNote(l) ?? "";
 }
 
 // 목록 카드: 주의 조건만. 나머지 공고 글은 상세 화면에 있다

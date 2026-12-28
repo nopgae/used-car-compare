@@ -71,7 +71,7 @@ export function LiveView() {
                   <div><dt>최저입찰가</dt><dd>{won(l.minBid)}</dd></div>
                   <div><dt>예상 낙찰가</dt><dd className="pred">{voidReason(l) && l.predicted !== null ? <s>{won(l.predicted)}</s> : won(l.predicted)}</dd></div>
                 </dl>
-                {l.low !== null && l.high !== null && <p className="meta">{voidReason(l) ? <s>80% 범위 {won(l.low)}~{won(l.high)}</s> : <>80% 범위 {won(l.low)}~{won(l.high)}</>}</p>}
+                {l.low !== null && l.high !== null && l.low !== l.high && <p className="meta">{voidReason(l) ? <s>80% 범위 {won(l.low)}~{won(l.high)}</s> : <>80% 범위 {won(l.low)}~{won(l.high)}</>}</p>}
                 {bias && l.predicted !== null && !voidReason(l) && <p className="meta">{bias.short}</p>}
                 <p className="meta">입찰 마감 <strong>{l.bidEnd ?? "-"}</strong></p>
                 {state === "before" && <p className="meta">입찰 시작 전: <strong>{l.bidStart}</strong>부터</p>}

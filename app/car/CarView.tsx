@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import type { Listing } from "../../lib/data";
 import { yearCheck } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { closedItems, collectedAt, findCar, roundState, STATE_LABEL, voidReason } from "../../lib/live";
+import { closedItems, collectedAt, findCar, floorNote, roundState, STATE_LABEL, voidReason } from "../../lib/live";
 import { biasNote } from "../../lib/mlops";
 import { useLive, useModels, useSimilar } from "../../lib/useData";
 import { CarPhoto, useLightbox } from "../Lightbox";
@@ -80,13 +80,12 @@ export function CarView() {
         <h2>예상 낙찰가와 근거</h2>
         {hasPrice ? (
           <>
-            <p><strong>{won(l.predicted)}</strong>{l.low !== null && l.high !== null && ` · 80% 범위 ${won(l.low)}~${won(l.high)}`}</p>
+            <p><strong>{won(l.predicted)}</strong>{l.low !== null && l.high !== null && l.low !== l.high && ` · 80% 범위 ${won(l.low)}~${won(l.high)}`}</p>
             {bias && <p className="note">{bias.full}</p>}
             <ul>
               <li>같은 계열({l.group})의 지난 낙찰로 만든 식에 {l.year}년식, {km(l.km)}, 마감 시점을 넣은 값입니다.{n && ` 지금 식은 낙찰 ${n.toLocaleString()}건으로 학습했습니다.`}</li>
               {yearNote && <li>{yearNote}</li>}
-              {l.predicted === l.minBid && <li>식의 값이 최저입찰가보다 낮아 최저입찰가로 올렸습니다. 유찰될 수 있습니다.</li>}
-              {l.minBid !== null && l.predicted! < l.minBid && <li>예상가가 최저입찰가보다 낮아 유찰될 수 있습니다.</li>}
+              {floorNote(l) && <li>{floorNote(l)}</li>}
               <li>처음 본 날 계산해 두고 바꾸지 않습니다. 차 상태, 사고 이력, 옵션은 들어 있지 않습니다.</li>
             </ul>
           </>

@@ -12,7 +12,7 @@ import { decodeBids, type Bid, type BidsFile, type LiveFile, type ModelsFile } f
 import { docIndex } from "../lib/docs.ts";
 import { search, verifyQuote, type DocIndex } from "../lib/docsearch.ts";
 import { features, floorAt, predict, similarSales } from "../lib/estimate.ts";
-import { byCar, collectedAt, isPersonalCar, kstNow, liveEstimate, openRounds, voidReason } from "../lib/live.ts";
+import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, liveEstimate, openRounds, roundState, STATE_LABEL, voidReason } from "../lib/live.ts";
 import { buildIndex, follow, getObject, linksOf, listIds, OBJECT_TYPES, SCHEMA, type ObjectType } from "../lib/ontology.ts";
 
 type Metrics = typeof import("../data/metrics.json");
@@ -85,10 +85,11 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
   server.registerTool("search_auctions", {
     annotations: READ_ONLY, outputSchema: OUTPUT.search_auctions,
     title: "지금 입찰 중인 공매 차량 찾기",
-    description: "온비드(공공기관 공매)에서 지금 입찰을 받는 차량을 찾는다. 마감이 가까운 순. 사이트는 하루 두 번 갱신되고, 마감이 지난 회차는 뺀다. "
+    description: "온비드(공공기관 공매)에 공고된 차량을 찾는다. 마감이 가까운 순. 목록은 dataAsOf에 받은 것이고, 마감이 지난 회차는 뺀다. "
+      + "state가 '입찰 중'이 아닌 차도 들어 있다: 아직 입찰 시작 전이거나, 목록을 받은 뒤 앞 회차가 끝나 이미 낙찰됐을 수 있는 차. "
       + "같은 차가 최저입찰가를 낮춘 여러 회차로 한꺼번에 공고되면 한 줄로 묶고 마지막 예정 회차 최저입찰가(lastMinBid)를 같이 준다. "
       + "estimate는 그 회차를 처음 본 때의 추정 낙찰가와 80% 범위(확정 가격 아님, 수입차 등은 null). estimateVoid가 있으면 그 이유로 값이 없는 것이니 estimate_price로 대신 구하지 않는다(폐차 조건 매각은 폐차 값으로 팔린다). "
-      + "matched는 조건에 맞는 전체 대수라 '몇 대야?'는 이것만 보면 되고, 목록을 더 보려면 nextOffset을 offset으로 넣어 다시 부른다.",
+      + "matched는 조건에 맞는 전체 대수라 '몇 대야?'는 이것으로 답하되 notOpenYet·maybeSold가 0이 아니면 따로 말하고, 목록을 더 보려면 nextOffset을 offset으로 넣어 다시 부른다.",
     inputSchema: {
       query: z.string().optional().describe("모델 계열이나 물건명에 들어간 글자. 예: 쏘나타, 그랜저, 포터, 모닝"),
       yearMin: z.number().int().optional().describe("이 연식 이상"),
@@ -101,20 +102,24 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
   }, async ({ query, yearMin, yearMax, maxMinBid, personalOnly, limit = 10, offset = 0 }) => {
     const d = await getLight();
     const q = query?.replace(/\s/g, "").toLowerCase();
-    const cars = byCar(openRounds(d.live.listings, kstNow(now()))).filter((c) =>
+    const at = kstNow(now()), closed = closedItems(d.live.listings, at);
+    const cars = byCar(openRounds(d.live.listings, at)).filter((c) =>
       (!q || `${c.group ?? ""}${c.name}`.replace(/\s/g, "").toLowerCase().includes(q))
       && (yearMin === undefined || (c.year !== null && c.year >= yearMin))
       && (yearMax === undefined || (c.year !== null && c.year <= yearMax))
       && (maxMinBid === undefined || (c.minBid !== null && c.minBid <= maxMinBid))
       && (!personalOnly || isPersonalCar(c)));
-    if (!cars.length) return fail("조건에 맞는 입찰 중인 차량이 없습니다. 검색어를 줄이거나 연식·가격 조건을 넓혀 보세요.");
+    if (!cars.length) return fail("조건에 맞는 공고 차량이 없습니다. 검색어를 줄이거나 연식·가격 조건을 넓혀 보세요.");
+    const count = (s: string) => cars.filter((c) => roundState(c, closed, at) === s).length;
     return ok({
       // matched = 조건에 맞는 전체 대수(쪽과 상관없음). nextOffset이 null이면 마지막 쪽
       dataAsOf: `${collectedAt(d.live)} KST`, matched: cars.length, offset,
       nextOffset: offset + limit < cars.length ? offset + limit : null,
+      notOpenYet: count("before"), maybeSold: count("unknown"),
       cars: cars.slice(offset, offset + limit).map((c) => ({
         id: c.id.split("~")[0], name: c.name, group: c.group, category: c.category, year: c.year, km: c.km,
-        property: c.property, region: c.region, minBid: c.minBid, bidEnd: c.bidEnd,
+        property: c.property, region: c.region, minBid: c.minBid,
+        state: STATE_LABEL[roundState(c, closed, at)], bidStart: c.bidStart ?? null, bidEnd: c.bidEnd, url: c.url ?? null,
         rounds: c.rounds, lastMinBid: c.lastMinBid, lastBidEnd: c.lastBidEnd,
         estimate: liveEstimate(c), ...(voidReason(c) && { estimateVoid: voidReason(c) }),
       })),

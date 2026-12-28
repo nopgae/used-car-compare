@@ -4,7 +4,7 @@
 import { clusterOf, type ClusterLookup } from "./cluster.ts";
 import type { Bid, GroupModel, Listing } from "./data.ts";
 import { features, predict } from "./estimate.ts";
-import { liveEstimate, voidReason } from "./live.ts";
+import { closedItems, liveEstimate, roundState, STATE_LABEL, voidReason } from "./live.ts";
 
 export const SCHEMA = {
   objectTypes: {
@@ -41,7 +41,7 @@ export type OntologyData = {
   clusters: ClusterLookup<Cluster>; timing: { rows: TimingRow[] }; metrics: { byProperty: PropMetric[] };
 };
 
-type Round = { id: string; status: "낙찰" | "입찰 중" | "마감(결과 전)"; date: string | null; minBid: number | null; price: number | null;
+type Round = { id: string; status: "낙찰" | "마감(결과 전)" | (typeof STATE_LABEL)[keyof typeof STATE_LABEL]; date: string | null; minBid: number | null; price: number | null;
   appraisal: number | null; bidders: number | null; estimate: { price: number; low80: number | null; high80: number | null } | null; estimateVoid?: string };
 type Entry = { r: Round; row: Bid | Listing };
 type Item = { id: string; latest: Bid | Listing; rounds: Round[] };
@@ -56,9 +56,9 @@ function push<V>(m: Map<string, V[]>, k: string | null, v: V) {
 
 // 회차(물건관리번호~공매조건번호)를 물건(물건관리번호)마다 모은다. 진행 중이던 회차가 낙찰돼 bids에도 있으면 낙찰 줄이 덮는다.
 export function buildIndex(d: OntologyData, nowKst: string): Index {
-  const rounds = new Map<string, Entry>();
+  const rounds = new Map<string, Entry>(), closed = closedItems(d.live.listings, nowKst);
   for (const l of d.live.listings) rounds.set(l.id, { row: l, r: {
-    id: l.id, status: !l.bidEnd || l.bidEnd >= nowKst ? "입찰 중" : "마감(결과 전)", date: l.bidEnd, minBid: l.minBid, price: null,
+    id: l.id, status: !l.bidEnd || l.bidEnd >= nowKst ? STATE_LABEL[roundState(l, closed, nowKst)] : "마감(결과 전)", date: l.bidEnd, minBid: l.minBid, price: null,
     appraisal: l.appraisal, bidders: null, estimate: liveEstimate(l), ...(voidReason(l) && { estimateVoid: voidReason(l)! }),
   } });
   for (const b of d.bids) rounds.set(b.id, { row: b, r: {
@@ -89,7 +89,7 @@ export function getObject(d: OntologyData, ix: Index, ref: Ref, now: Date): Obj 
     const sold = it.rounds.some((r) => r.status === "낙찰");
     const model = l.group ? d.models.groups.find((g) => g.group === l.group) : undefined;
     const c = clusterRef(d, l, now);
-    const open = it.rounds.find((r) => r.status === "입찰 중");
+    const open = it.rounds.find((r) => r.status !== "낙찰" && r.status !== "마감(결과 전)");
     const actions: Obj["actions"] = [];
     if (model && l.year && l.km !== null) {
       if (!l.scrap) actions.push({ tool: "estimate_price", args: { group: l.group, year: l.year, km: l.km, ...(open?.minBid && { minBid: open.minBid }), ...(l.property && { property: l.property }) } });
@@ -99,7 +99,7 @@ export function getObject(d: OntologyData, ix: Index, ref: Ref, now: Date): Obj 
     return {
       type, id: it.id,
       properties: { name: l.name, category: l.category, group: l.group, year: l.year, km: l.km, property: l.property, region: l.region ?? null, org: l.org ?? null,
-        status: open ? "입찰 중" : sold ? "낙찰" : "마감(결과 전)" }, // 낙찰된 물건이 같은 번호로 다시 공고되기도 해 열린 회차가 먼저
+        status: open ? open.status : sold ? "낙찰" : "마감(결과 전)" }, // 낙찰된 물건이 같은 번호로 다시 공고되기도 해 열린 회차가 먼저
       links: { rounds: it.rounds.length, modelGroup: l.group, propertyType: l.property, cluster: c?.id ?? null },
       actions,
     };

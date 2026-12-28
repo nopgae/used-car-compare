@@ -18,6 +18,9 @@ export const closedItems = (ls: Listing[], now: string) => new Set(ls.filter((l)
 export const roundState = (l: Listing, closed: Set<string>, now: string): RoundState =>
   closed.has(itemOf(l)) ? "unknown" : l.bidStart && l.bidStart > now ? "before" : "open";
 
+// MCP 도구가 회차 상태로 돌려주는 말
+export const STATE_LABEL = { open: "입찰 중", before: "입찰 시작 전", unknown: "앞 회차 끝남(낙찰됐을 수 있음)" } as const;
+
 export type CarRow = Listing & { rounds: number; lastMinBid: number | null; lastBidEnd: string | null };
 
 // 한 물건이 여러 회차로 동시에 공고된다(압류재산은 최저입찰가를 매주 낮춘 회차를 한꺼번에 올림).

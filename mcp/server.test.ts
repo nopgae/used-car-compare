@@ -100,6 +100,22 @@ describe("MCP 서버", () => {
     expect((await call("search_auctions", { maxMinBid: 1000 })).isError).toBe(true); // 결과 없음
   });
 
+  it("시작 전인 차와 앞 회차가 끝난 차를 '입찰 중'이라고 하지 않는다", async () => {
+    const [a, b] = InMemoryTransport.createLinkedPair(), c2 = new Client({ name: "test", version: "0" });
+    const listings = [
+      listing({ id: "A~1", bidStart: "2026-12-19 09:00", url: "https://www.onbid.co.kr/x" }), listing({ id: "B~1", bidStart: "2026-12-21 09:00" }),
+      listing({ id: "C~1", bidEnd: "2026-12-19 11:00" }), listing({ id: "C~2", bidStart: "2026-12-20 09:00" }),
+    ];
+    await createServer(async () => ({ ...data, live: { ...data.live, listings } }), () => NOW).connect(a);
+    await c2.connect(b);
+    const get = async (name: string, args: Record<string, unknown>) => (await c2.callTool({ name, arguments: args })).structuredContent as any;
+    const r = await get("search_auctions", {});
+    expect([r.matched, r.notOpenYet, r.maybeSold]).toEqual([3, 1, 1]);
+    expect(Object.fromEntries(r.cars.map((c: { id: string; state: string }) => [c.id, c.state]))).toEqual({ A: "입찰 중", B: "입찰 시작 전", C: "앞 회차 끝남(낙찰됐을 수 있음)" });
+    expect(r.cars.find((c: { id: string }) => c.id === "A").url).toContain("onbid");
+    expect((await get("query_ontology", { type: "AuctionItem", id: "C" })).properties.status).toBe("앞 회차 끝남(낙찰됐을 수 있음)");
+  });
+
   it("query_ontology: 물건의 회차·계열을 모으고 관계를 따라가며, 행동은 도구 인자로만 준다", async () => {
     expect(Object.keys((await call("query_ontology", {})).body().schema.objectTypes)).toHaveLength(5);
     const item = (await call("query_ontology", { type: "AuctionItem", id: "2026-1200-000001" })).body();

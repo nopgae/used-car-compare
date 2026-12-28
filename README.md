@@ -39,7 +39,7 @@ MySQL 8.4 (덤프는 data 브랜치)
 | 무엇 | 값 | 출처 |
 |---|---|---|
 | 수집한 공매 결과 | 79,277건(그중 낙찰가가 있는 낙찰 47,047건), 2018-01-02 ~ 2026-12-16 개찰 | 2026-12-17 수집 기준 DB |
-| 테스트 | Vitest 155개 | `npm test` |
+| 테스트 | Vitest 160개 | `npm test` |
 | 낙찰가 추정 오차 중앙값: 2026-06-16~12-16 낙찰 1,724건을 그 전 데이터로만 학습해 맞힘 | 24.3% (기존 연식 ±2년 평균 방식 48.2%), 80% 범위 적중 80.8% | `data/metrics.json` |
 | 같은 기간 최저입찰가가 있는 1,476건, 그 회차 최저입찰가를 하한으로 | 20.4% | `data/metrics.json` |
 | 1회차에 낙찰되는 비율(물건 44,239개) | 83.6% (95% 구간 83.3~84.0%) | `data/timing-ci.json` |
@@ -133,7 +133,7 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 예약. GitHub 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
 - 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 7개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
-- 테스트: Vitest 155개 (`npm test`, main에 올릴 때마다 `.github/workflows/test.yml`이 돌림)
+- 테스트: Vitest 160개 (`npm test`, main에 올릴 때마다 `.github/workflows/test.yml`이 돌림)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증
@@ -240,6 +240,12 @@ sale_timing     {"property":"불용품"}                                     →
 ```
 
 답(앞부분): "마감이 가장 가까운 차는 2011년식 그랜저 2.4(2359cc), 207,257km, 경기도 불용품이고, 예상 낙찰가는 약 443만 원(80% 범위 235만~835만 원)입니다. 다만 최근 비슷한 차들은 이보다 싸게 팔렸습니다. … 이 방식은 실제 낙찰가와 보통 24% 정도 차이가 났습니다(불용품만 보면 25%). … 불용품은 대부분 1회차에 팔리므로, 유찰을 기다려 더 싸게 사려다 놓칠 가능성이 큽니다." 데이터 도구 4개를 부르는 흐름은 `mcp/server.test.ts`가 SDK의 메모리 전송으로 실제 MCP 클라이언트를 붙여 매번 확인합니다.
+
+## 대화창 안의 화면
+
+![두 차 비교 화면](docs/img/mcp-app-compare.jpg)
+
+지원하는 앱에서는 검색과 추정 결과가 카드와 표로도 뜨고 두 대를 나란히 볼 수 있습니다. 지원하지 않으면 글로 답합니다. 공식 예제 호스트에서만 확인했습니다. [docs/MCP-APPS.md](docs/MCP-APPS.md)
 
 ## 데이터 출처와 처리
 

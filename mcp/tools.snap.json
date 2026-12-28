@@ -170,6 +170,12 @@
     },
     "execution": {
       "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://onbid-car-auction/view.html"
+      },
+      "ui/resourceUri": "ui://onbid-car-auction/view.html"
     }
   },
   {
@@ -652,6 +658,12 @@
     },
     "execution": {
       "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://onbid-car-auction/view.html"
+      },
+      "ui/resourceUri": "ui://onbid-car-auction/view.html"
     }
   },
   {

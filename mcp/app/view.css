@@ -1,0 +1,21 @@
+/* 사이트의 app/globals.css 뒤에 붙는다. 호스트가 알려 준 밝기(data-theme)는 컴퓨터 설정보다 앞선다 */
+:root[data-theme="light"] { color-scheme: light; --bg: #fff; --fg: #1b1f24; --muted: #5d6670; --line: #d9dee3; --accent: #1f5fbf; --row: #f5f7f9; }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #15181c; --fg: #e6e9ec; --muted: #9aa4ae; --line: #333a42; --accent: #7fb0ff; --row: #1d2126; }
+main { padding: 12px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+h1:focus { outline: none; }
+.card h2 { margin: 0; font-size: 17px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
+.tick { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
+.tick input { width: 18px; height: 18px; }
+.secondary { min-height: 44px; }
+.secondary:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, summary:focus-visible, .table-wrap:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick-bar { margin: 8px 0 12px; }
+.prices.three { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.estimate { margin: 0; }
+.estimate details summary { cursor: pointer; }
+.compare.two { table-layout: fixed; }
+.compare.two th, .compare.two td { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.compare.two th[scope="row"], .compare.two thead td { width: 28%; }
+.plain { margin: 0; padding: 0; list-style: none; }

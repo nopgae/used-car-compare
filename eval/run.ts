@@ -17,7 +17,9 @@ await createServer(() => data).connect(a);
 const client = new Client({ name: "eval", version: "0" });
 await client.connect(b);
 
-for (const c of CASES) {
+// 둘째 인자로 문항을 나눠 여러 개를 동시에 돌릴 수 있다: node eval/run.ts data/agent-eval-v3 q01,q02
+const only = process.argv[3]?.split(",");
+for (const c of CASES.filter((c) => !only || only.includes(c.id))) {
   const out = new URL(`${c.id}.json`, dir);
   if (existsSync(out)) continue;
   const r = (await client.callTool({ name: c.tool, arguments: c.call })) as { content: { text: string }[]; isError?: boolean };

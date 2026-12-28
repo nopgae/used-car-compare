@@ -29,7 +29,7 @@ export const useBids = (enabled = true) => useLoad(loadBids, enabled);
 const loadModels = () => load<ModelsFile>("models");
 export const useModels = () => useLoad(loadModels);
 const loadLive = () => load<LiveFile>("live");
-export const useLive = () => useLoad(loadLive);
+export const useLive = (enabled = true) => useLoad(loadLive, enabled);
 
 // GET 폼을 새로고침 없이 처리할 때: 채운 칸만 쿼리 문자열로. 새로고침하면 받아 둔 데이터를 다시 받고 다시 풀어야 한다.
 export function formQuery(e: FormEvent<HTMLFormElement>): string {

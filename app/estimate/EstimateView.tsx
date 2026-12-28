@@ -4,7 +4,8 @@ import clusterFile from "../../data/clusters.json";
 import { clusterOf } from "../../lib/cluster";
 import { features, predict, similarSales } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { formQuery, useBids, useModels } from "../../lib/useData";
+import { biasNote } from "../../lib/score";
+import { formQuery, useBids, useLive, useModels } from "../../lib/useData";
 
 export function EstimateView() {
   const sp = useSearchParams();
@@ -12,6 +13,8 @@ export function EstimateView() {
   const group = sp.get("group") ?? "", yearIn = sp.get("year") ?? "", kmIn = sp.get("km") ?? "";
   const asked = group || yearIn || kmIn;
   const { data: bids, error: bidsError } = useBids(!!asked); // 사례 표에만 쓴다: 추정을 부탁하기 전에는 받지 않는다
+  const { data: live } = useLive(!!asked); // 최근 예상가가 얼마나 치우쳤는지만 쓴다
+  const bias = live && biasNote(live.scored);
   if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
   if (!models) return <p className="summary">모델을 불러오는 중…</p>;
 
@@ -32,6 +35,7 @@ export function EstimateView() {
       <section className="estimate">
         <p className="big">예상 공매 낙찰가 <strong>{won(p.price)}</strong></p>
         <p>80% 범위: {won(p.low)} ~ {won(p.high)} · {group} 일반 차량 낙찰 {m.n.toLocaleString()}건으로 학습</p>
+        {bias && <p className="note">같은 식으로 진행 중 공매에 {bias.full}</p>}
         <p>
           비슷한 차 묶음 {cl.id + 1}번에 가깝습니다(차령 {cl.age!.toFixed(1)}년 · {km(cl.km)} · 추정 시세 {won(cl.estimate)} 안팎, {cl.n.toLocaleString()}대).
           이 묶음은 첫 회차 낙찰 {pct(cl.soldAtFirstRate)}, 낙찰가÷추정 시세 중앙값 {cl.priceToEstimate.toFixed(2)}배였습니다. 묶음 사이 경계가 흐려 참고용입니다(아래 &lsquo;비슷한 차 묶기&rsquo;).

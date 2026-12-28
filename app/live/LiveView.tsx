@@ -5,7 +5,7 @@ import { stateLines, warnings, type CarDetail } from "../../lib/detail";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
 import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, laterNote, openRounds, photoUrl, roundState, thumbSn, voidReason } from "../../lib/live";
-import { scorecard } from "../../lib/score";
+import { biasNote, scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 
 const pctText = (v: number) => `${Math.round(v * 100)}%`;
@@ -52,6 +52,7 @@ export function LiveView() {
   if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
   if (!data) return <p className="summary">불러오는 중…</p>;
   const s = scorecard(data.scored);
+  const bias = biasNote(data.scored);
   const open = openRounds(data.listings, now), closedIds = closedItems(data.listings, now);
   const closed = byCar(data.listings).length - byCar(open).length;
   const cars = byCar(open);
@@ -64,7 +65,7 @@ export function LiveView() {
   return (
     <>
       <p className="summary">
-        <strong>{at}에 받은 목록</strong>입니다. 지금 입찰 중 {(cars.length - before - unknown).toLocaleString()}대{before > 0 && `, 입찰 시작 전 ${before}대`}{unknown > 0 && `, 앞 회차가 끝나 낙찰됐을 수 있는 차 ${unknown}대`}{closed > 0 && `. 그 뒤 마감된 ${closed}대는 뺐습니다`}. 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다. 차 상태와 주의 조건은 처음 본 날의 공고 글을 그대로 옮긴 것입니다(사람 이름·연락처만 가림). 첨부 공고문에만 있는 조건은 여기 나오지 않으니 입찰 전에 온비드에서 공고문을 확인하세요.
+        <strong>{at}에 받은 목록</strong>입니다. 지금 입찰 중 {(cars.length - before - unknown).toLocaleString()}대{before > 0 && `, 입찰 시작 전 ${before}대`}{unknown > 0 && `, 앞 회차가 끝나 낙찰됐을 수 있는 차 ${unknown}대`}{closed > 0 && `. 이미 마감된 ${closed}대는 뺐습니다`}. 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다. 차 상태와 주의 조건은 처음 본 날의 공고 글을 그대로 옮긴 것입니다(사람 이름·연락처만 가림). 첨부 공고문에만 있는 조건은 여기 나오지 않으니 입찰 전에 온비드에서 공고문을 확인하세요.
       </p>
       {days >= 1 && <p className="note stale" role="status"><strong>{days}일 넘게 새로 받지 못한 목록입니다.</strong> 그 뒤에 낙찰되거나 취소된 차, 새로 나온 차는 반영되지 않았습니다. 입찰 전에 온비드에서 확인하세요.</p>}
       <details className="summary">
@@ -74,6 +75,7 @@ export function LiveView() {
           압류재산·파산자산은 최저입찰가를 매주 낮춘 회차들을 한꺼번에 공고하므로(지금 공고된 회차 {open.length.toLocaleString()}건) 차마다 가장 먼저 마감하는 회차만 보여 주고, 뒤 회차에서 최저입찰가가 얼마까지 내려가는지 적었습니다.
         </p>
       </details>
+      {bias && <p className="note">{bias.full}</p>}
       <div className="filters">
         <label>차종
           <select value={personal ? "personal" : "all"} onChange={(e) => setPersonal(e.target.value === "personal")}>
@@ -105,6 +107,7 @@ export function LiveView() {
                   <div><dt>예상 낙찰가</dt><dd className="pred">{voidReason(l) ? <s>{won(l.predicted)}</s> : won(l.predicted)}</dd></div>
                 </dl>
                 {l.low !== null && l.high !== null && <p className="meta">{voidReason(l) ? <s>80% 범위 {won(l.low)}~{won(l.high)}</s> : <>80% 범위 {won(l.low)}~{won(l.high)}</>}</p>}
+                {bias && l.predicted !== null && !voidReason(l) && <p className="meta">{bias.short}</p>}
                 <p className="meta">입찰 마감 <strong>{l.bidEnd ?? "-"}</strong></p>
                 {state === "before" && <p className="meta">입찰 시작 전: <strong>{l.bidStart}</strong>부터</p>}
                 {state === "unknown" && <p className="note"><strong>앞 회차가 이미 끝났습니다.</strong> 거기서 낙찰됐으면 이 회차는 열리지 않습니다.</p>}
@@ -147,7 +150,7 @@ export function LiveView() {
         ) : (
           <>
             <p>
-              채점 {s.n.toLocaleString()}건 · 오차 중앙값 <strong>{pctText(s.medianApe)}</strong> · ±20% 안 {pctText(s.within20)} · 80% 범위 적중 {pctText(s.inBand)}
+              채점 {s.n.toLocaleString()}건({s.from}~{s.to} 개찰) · 치우침 {s.bias > 0 ? "+" : ""}{pctText(s.bias)} · 오차 중앙값 <strong>{pctText(s.medianApe)}</strong> · ±20% 안 {pctText(s.within20)} · 80% 범위 적중 {pctText(s.inBand)}
             </p>
             <div className="table-wrap">
               <table>

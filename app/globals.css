@@ -117,6 +117,7 @@ td .ci { display: block; color: var(--muted); font-size: 11px; }
 .hits details { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .hits pre { white-space: pre-wrap; font-size: 12px; max-height: 320px; overflow: auto; }
 .filters.docs-q { grid-template-columns: minmax(0, 640px); }
+p.stale { border: 2px solid var(--fg); }
 p.note { padding: 8px 12px; border-radius: 6px; background: var(--row); }
 .notice { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; font-size: 13px; overflow-wrap: anywhere; }
 .notice p { margin: 0; }

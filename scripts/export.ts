@@ -41,7 +41,7 @@ const modelsFile: ModelsFile = { generatedAt, groups };
 const [hasUrl] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'onbid_url'");
 const [live] = await db.query<mysql.RowDataPacket[]>(
   `SELECT CONCAT(cltr_mng_no, '~', pbct_cdtn_no) id, name, category, model_group, is_special, year, mileage_km, region, org,
-          property_type, appraisal_won, min_bid_won, failed_rounds, LEFT(bid_end_at, 16) bid_end, img_url, ${hasUrl.length ? "onbid_url" : "NULL onbid_url"},
+          property_type, appraisal_won, min_bid_won, failed_rounds, LEFT(bid_start_at, 16) bid_start, LEFT(bid_end_at, 16) bid_end, img_url, ${hasUrl.length ? "onbid_url" : "NULL onbid_url"},
           predicted_won, predicted_low, predicted_high
    FROM listings WHERE bid_end_at >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) AND last_seen_at = (SELECT MAX(last_seen_at) FROM listings)
    ORDER BY bid_end_at`,
@@ -66,7 +66,7 @@ const liveFile: LiveFile = {
   listings: live.map((l) => ({
     id: l.id, name: l.name, category: l.category, group: l.model_group, special: !!l.is_special, year: l.year, km: l.mileage_km,
     region: l.region, org: l.org, property: l.property_type, appraisal: num(l.appraisal_won), minBid: num(l.min_bid_won),
-    failedRounds: l.failed_rounds, bidEnd: l.bid_end, predicted: num(l.predicted_won), low: num(l.predicted_low), high: num(l.predicted_high),
+    failedRounds: l.failed_rounds, bidStart: l.bid_start, bidEnd: l.bid_end, predicted: num(l.predicted_won), low: num(l.predicted_low), high: num(l.predicted_high),
     img: l.img_url, ...(l.onbid_url && { url: l.onbid_url }),
   })),
   details: Object.fromEntries(details.filter((d) => liveIds.has(d.id)).map((d) => [d.id, { etc: d.etc, terms: d.terms, cautions: d.cautions, appraisals: d.appraisals }])),

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Listing } from "./data";
-import { byCar, collectedAt, isPersonalCar, kstNow, laterNote, liveEstimate, openRounds, photoUrl, VOID_REASON, voidReason } from "./live";
+import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, laterNote, liveEstimate, openRounds, photoUrl, roundState, VOID_REASON, voidReason } from "./live";
 
 const l = (id: string, bidEnd: string | null, minBid: number, extra: Partial<Listing> = {}): Listing => ({
   id, name: "", category: "승용차", group: null, special: false, year: null, km: null, region: null, org: null, property: null,
@@ -27,6 +27,12 @@ test("openRounds drops rounds whose deadline passed in Korean time", () => {
   const now = kstNow(new Date("2027-01-10T08:00:00Z")); // 17:00 KST
   expect(now).toBe("2027-01-10 17:00");
   expect(openRounds([l("A~1", "2027-01-10 16:59", 1), l("A~2", "2027-01-10 17:00", 1), l("B~1", null, 1)], now).map((r) => r.id)).toEqual(["A~2", "B~1"]);
+});
+
+test("roundState: a later round is not 'open' once an earlier round has closed, nor before bidding starts", () => {
+  const now = "2027-01-10 17:00", ls = [l("A~1", "2027-01-06 17:00", 80), l("A~2", "2027-01-13 17:00", 70), l("B~1", "2027-01-13 17:00", 1, { bidStart: "2027-01-10 17:01" }), l("C~1", "2027-01-13 17:00", 1, { bidStart: "2027-01-10 17:00" }), l("D~1", null, 1)];
+  const closed = closedItems(ls, now);
+  expect(openRounds(ls, now).map((r) => [r.id, roundState(r, closed, now)])).toEqual([["A~2", "unknown"], ["B~1", "before"], ["C~1", "open"], ["D~1", "open"]]);
 });
 
 test("voidReason voids a kept prediction whose model group was later corrected away", () => {

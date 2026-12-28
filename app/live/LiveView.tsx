@@ -1,10 +1,10 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Listing } from "../../lib/data";
 import { stateLines, warnings, type CarDetail } from "../../lib/detail";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { byCar, collectedAt, isPersonalCar, kstNow, laterNote, openRounds, photoUrl, thumbSn, voidReason } from "../../lib/live";
+import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, laterNote, openRounds, photoUrl, roundState, thumbSn, voidReason } from "../../lib/live";
 import { scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 
@@ -46,23 +46,27 @@ export function LiveView() {
   const { data, error } = useLive();
   const [personal, setPersonal] = useState(true);
   const [photos, setPhotos] = useState<{ title: string; thumb: string } | null>(null);
+  const [now, setNow] = useState(() => kstNow());
+  useEffect(() => { const t = setInterval(() => setNow(kstNow()), 60_000); return () => clearInterval(t); }, []); // 열어 둔 사이 마감된 차도 빠지게
   const dialog = useRef<HTMLDialogElement>(null);
   if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
   if (!data) return <p className="summary">불러오는 중…</p>;
   const s = scorecard(data.scored);
-  const open = openRounds(data.listings, kstNow());
+  const open = openRounds(data.listings, now), closedIds = closedItems(data.listings, now);
   const closed = byCar(data.listings).length - byCar(open).length;
   const cars = byCar(open);
   const at = collectedAt(data);
-  const days = Math.floor((Date.parse(kstNow()) - Date.parse(at)) / 86400_000);
+  const days = Math.floor((Date.parse(now) - Date.parse(at)) / 86400_000);
+  const count = (s: string) => cars.filter((c) => roundState(c, closedIds, now) === s).length;
+  const [before, unknown] = [count("before"), count("unknown")];
   const shown = personal ? cars.filter(isPersonalCar) : cars;
 
   return (
     <>
       <p className="summary">
-        입찰 중인 차량 {cars.length.toLocaleString()}대({at} 수집{closed > 0 && `, 그 뒤 마감된 ${closed}대는 뺌`}). 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다. 차 상태와 주의 조건은 처음 본 날의 공고 글을 그대로 옮긴 것입니다(사람 이름·연락처만 가림). 첨부 공고문에만 있는 조건은 여기 나오지 않으니 입찰 전에 온비드에서 공고문을 확인하세요.
+        <strong>{at}에 받은 목록</strong>입니다. 지금 입찰 중 {(cars.length - before - unknown).toLocaleString()}대{before > 0 && `, 입찰 시작 전 ${before}대`}{unknown > 0 && `, 앞 회차가 끝나 낙찰됐을 수 있는 차 ${unknown}대`}{closed > 0 && `. 그 뒤 마감된 ${closed}대는 뺐습니다`}. 사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다. 차 상태와 주의 조건은 처음 본 날의 공고 글을 그대로 옮긴 것입니다(사람 이름·연락처만 가림). 첨부 공고문에만 있는 조건은 여기 나오지 않으니 입찰 전에 온비드에서 공고문을 확인하세요.
       </p>
-      {days >= 2 && <p className="note" role="status">수집이 {days}일째 멈춰 있습니다. 그사이 낙찰·취소된 차가 섞여 있을 수 있으니 온비드에서 확인하세요.</p>}
+      {days >= 1 && <p className="note stale" role="status"><strong>{days}일 넘게 새로 받지 못한 목록입니다.</strong> 그 뒤에 낙찰되거나 취소된 차, 새로 나온 차는 반영되지 않았습니다. 입찰 전에 온비드에서 확인하세요.</p>}
       <details className="summary">
         <summary>예상 낙찰가는 어떻게 정하나</summary>
         <p>
@@ -82,6 +86,7 @@ export function LiveView() {
       <div className="cards">
         {shown.map((l) => {
           const title = l.group ? `${l.group}${l.year ? ` · ${l.year}년식` : ""}` : l.name;
+          const state = roundState(l, closedIds, now);
           const notes = [note(l), laterNote(l)].filter(Boolean);
           return (
             <article className="card" key={l.id}>
@@ -101,6 +106,8 @@ export function LiveView() {
                 </dl>
                 {l.low !== null && l.high !== null && <p className="meta">{voidReason(l) ? <s>80% 범위 {won(l.low)}~{won(l.high)}</s> : <>80% 범위 {won(l.low)}~{won(l.high)}</>}</p>}
                 <p className="meta">입찰 마감 <strong>{l.bidEnd ?? "-"}</strong></p>
+                {state === "before" && <p className="meta">입찰 시작 전: <strong>{l.bidStart}</strong>부터</p>}
+                {state === "unknown" && <p className="note"><strong>앞 회차가 이미 끝났습니다.</strong> 거기서 낙찰됐으면 이 회차는 열리지 않습니다.</p>}
                 {l.url && <a className="open-notice" href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`${title} 온비드 공고 보기(새 창)`}>온비드 공고 보기 ↗</a>}
                 <Notice d={data.details?.[l.id.split("~")[0]]} />
                 {/* 상용 매물 사이트 가격은 가져오지 않는다(약관): 검색 링크만 건다 */}

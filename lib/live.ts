@@ -10,6 +10,14 @@ export const isPersonalCar = (l: Listing) => (l.category === "승용차" || l.ca
 export const kstNow = (d = new Date()) => d.toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).slice(0, 16);
 export const openRounds = (ls: Listing[], now: string) => ls.filter((l) => !l.bidEnd || l.bidEnd >= now);
 
+// 화면에 '입찰 중'이라고 말해도 되는지. 목록을 받은 뒤 앞 회차가 마감됐으면 그 차는 이미 낙찰됐을 수 있다(1회차에 84%가 낙찰됨).
+// 다음 수집에서 낙찰된 차는 목록에서 빠지고, 유찰된 차는 앞 회차가 빠져 다시 '입찰 중'이 된다.
+export type RoundState = "open" | "before" | "unknown";
+const itemOf = (l: Listing) => l.id.split("~")[0];
+export const closedItems = (ls: Listing[], now: string) => new Set(ls.filter((l) => l.bidEnd && l.bidEnd < now).map(itemOf));
+export const roundState = (l: Listing, closed: Set<string>, now: string): RoundState =>
+  closed.has(itemOf(l)) ? "unknown" : l.bidStart && l.bidStart > now ? "before" : "open";
+
 export type CarRow = Listing & { rounds: number; lastMinBid: number | null; lastBidEnd: string | null };
 
 // 한 물건이 여러 회차로 동시에 공고된다(압류재산은 최저입찰가를 매주 낮춘 회차를 한꺼번에 올림).

@@ -193,13 +193,19 @@ export type ListingRow = {
   maker: string | null; model: string | null; model_group: string | null; is_special: boolean; year: number | null;
   mileage_km: number | null; fuel: string | null; color: string | null; region: string | null; org: string | null;
   property_type: string | null; appraisal_won: number | null; min_bid_won: number | null; failed_rounds: number | null;
-  bid_start_at: string | null; bid_end_at: string | null; img_url: string | null;
+  bid_start_at: string | null; bid_end_at: string | null; img_url: string | null; onbid_url: string | null;
 };
 
 const dt = (v: unknown) => {
   const s = text(v);
   return s && /^\d{12}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)} ${s.slice(8, 10)}:${s.slice(10, 12)}:00` : null;
 };
+
+// 온비드 물건 상세 주소. 로그인 없이 열리지만 번호 5개 중 하나라도 빠지면 오류 화면이 나온다(2026-12-28 확인). 공식 문서에 있는 주소는 아니다.
+export function onbidUrl(it: OnbidItem): string | null {
+  const nos = ["onbidCltrno", "pbctCdtnNo", "pbctNo", "onbidPbancNo", "cltrMngNo"].map((k) => [k, text(it[k])] as const);
+  return nos.every(([, v]) => v) ? `https://www.onbid.co.kr/op/cltrpbancinf/cltrdtl/CltrDtlController/mvmnCltrDtl.do?${new URLSearchParams(nos as [string, string][])}` : null;
+}
 
 export function toListing(it: OnbidItem, thisYear = new Date().getFullYear()): ListingRow | null {
   const category = text(it.cltrUsgSclsCtgrNm);
@@ -234,5 +240,6 @@ export function toListing(it: OnbidItem, thisYear = new Date().getFullYear()): L
     bid_end_at: dt(it.cltrBidEndDt),
     // 화면에 그대로 넣는 주소라 온비드 https 주소만 받는다
     img_url: /^https:\/\/www\.onbid\.co\.kr\//.test(text(it.thnlImgUrlAdr) ?? "") ? text(it.thnlImgUrlAdr) : null,
+    onbid_url: onbidUrl(it),
   };
 }

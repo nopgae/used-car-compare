@@ -20,7 +20,7 @@ const getPage = (page: number) => fetchPage(`목록 p${page}`, API, {
 const COLS: (keyof ListingRow)[] = [
   "cltr_mng_no", "pbct_cdtn_no", "name", "category", "car_type", "maker", "model", "model_group", "is_special", "year",
   "mileage_km", "fuel", "color", "region", "org", "property_type", "appraisal_won", "min_bid_won", "failed_rounds",
-  "bid_start_at", "bid_end_at", "img_url",
+  "bid_start_at", "bid_end_at", "img_url", "onbid_url",
 ];
 const PRED = ["predicted_won", "predicted_low", "predicted_high", "predicted_n", "predicted_at"];
 // 예측 컬럼은 UPDATE 목록에 없다 → 처음 넣은 값이 유지된다
@@ -58,6 +58,9 @@ try {
       }
       return [...COLS.map((c) => l[c]), nowSql, nowSql, ...pred];
     });
+    // 되살린 옛 덤프에는 이 칸이 없다
+    const [has] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'onbid_url'");
+    if (!has.length) await db.query("ALTER TABLE listings ADD COLUMN onbid_url VARCHAR(300) NULL AFTER img_url");
     if (rows.length) await db.query(UPSERT, [rows]);
     const predicted = rows.filter((r) => r[r.length - 5] !== null).length;
     console.log(`진행 중 ${total}건, 저장 ${rows.length}건(장비 제외), 예측 가능 ${predicted}건, API ${calls}회`);

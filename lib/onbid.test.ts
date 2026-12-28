@@ -127,6 +127,9 @@ describe("toListing", () => {
       min_bid_won: 1000000, bid_end_at: "2026-11-12 18:00:00", is_special: false,
       img_url: "https://www.onbid.co.kr/op/cm/syc/filemng/filemngprcs/FileMngPrcsController/dnldFile.do?atchSn=1",
     });
+    expect(row!.onbid_url).toBeNull(); // 번호가 하나라도 없으면 오류 화면으로 가므로 링크를 만들지 않는다
+    expect(toListing({ cltrMngNo: "2026-1 &x", pbctCdtnNo: 1, onbidCltrno: 2, pbctNo: 3, onbidPbancNo: 4 })?.onbid_url)
+      .toBe("https://www.onbid.co.kr/op/cltrpbancinf/cltrdtl/CltrDtlController/mvmnCltrDtl.do?onbidCltrno=2&pbctCdtnNo=1&pbctNo=3&onbidPbancNo=4&cltrMngNo=2026-1+%26x");
     expect(toListing({ cltrMngNo: "x", pbctCdtnNo: 1, thnlImgUrlAdr: "javascript:alert(1)" })?.img_url).toBeNull();
   });
 });

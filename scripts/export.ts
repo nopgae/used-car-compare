@@ -37,9 +37,11 @@ const modelsFile: ModelsFile = { generatedAt, groups };
 
 // 가장 최근 수집의 목록에 있던 회차만: 뒤 회차까지 미리 공고된 차가 먼저 낙찰되거나 공고가 취소되면 온비드 목록에서 빠지는데,
 // 마감 시각만 보면 몇 주 뒤 마감인 그 회차들이 계속 '입찰 중'으로 남는다. 한 번 수집한 행은 last_seen_at이 모두 같다(snapshot.ts).
+// 되살린 덤프에 onbid_url 칸이 아직 없으면(다음 수집 전) 링크 없이 내보낸다
+const [hasUrl] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'onbid_url'");
 const [live] = await db.query<mysql.RowDataPacket[]>(
   `SELECT CONCAT(cltr_mng_no, '~', pbct_cdtn_no) id, name, category, model_group, is_special, year, mileage_km, region, org,
-          property_type, appraisal_won, min_bid_won, failed_rounds, LEFT(bid_end_at, 16) bid_end, img_url,
+          property_type, appraisal_won, min_bid_won, failed_rounds, LEFT(bid_end_at, 16) bid_end, img_url, ${hasUrl.length ? "onbid_url" : "NULL onbid_url"},
           predicted_won, predicted_low, predicted_high
    FROM listings WHERE bid_end_at >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) AND last_seen_at = (SELECT MAX(last_seen_at) FROM listings)
    ORDER BY bid_end_at`,
@@ -65,7 +67,7 @@ const liveFile: LiveFile = {
     id: l.id, name: l.name, category: l.category, group: l.model_group, special: !!l.is_special, year: l.year, km: l.mileage_km,
     region: l.region, org: l.org, property: l.property_type, appraisal: num(l.appraisal_won), minBid: num(l.min_bid_won),
     failedRounds: l.failed_rounds, bidEnd: l.bid_end, predicted: num(l.predicted_won), low: num(l.predicted_low), high: num(l.predicted_high),
-    img: l.img_url,
+    img: l.img_url, ...(l.onbid_url && { url: l.onbid_url }),
   })),
   details: Object.fromEntries(details.filter((d) => liveIds.has(d.id)).map((d) => [d.id, { etc: d.etc, terms: d.terms, cautions: d.cautions, appraisals: d.appraisals }])),
   scored: scored.map((s) => ({

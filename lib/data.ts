@@ -32,6 +32,7 @@ export type Listing = {
   id: string; name: string; category: string | null; group: string | null; special: boolean; year: number | null; km: number | null;
   region: string | null; org: string | null; property: string | null; appraisal: number | null; minBid: number | null;
   failedRounds: number | null; bidEnd: string | null; predicted: number | null; low: number | null; high: number | null; img: string | null;
+  url?: string; // 온비드 물건 상세. 2026-12-28 전에 수집한 것에는 없다
   photo?: string; // scripts/photos.ts가 붙이는 줄인 사진 경로(사이트 기준)
 };
 

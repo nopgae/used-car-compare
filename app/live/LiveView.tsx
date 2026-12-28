@@ -101,6 +101,7 @@ export function LiveView() {
                 </dl>
                 {l.low !== null && l.high !== null && <p className="meta">{voidReason(l) ? <s>80% 범위 {won(l.low)}~{won(l.high)}</s> : <>80% 범위 {won(l.low)}~{won(l.high)}</>}</p>}
                 <p className="meta">입찰 마감 <strong>{l.bidEnd ?? "-"}</strong></p>
+                {l.url && <a className="open-notice" href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`${title} 온비드 공고 보기(새 창)`}>온비드 공고 보기 ↗</a>}
                 <Notice d={data.details?.[l.id.split("~")[0]]} />
                 {/* 상용 매물 사이트 가격은 가져오지 않는다(약관): 검색 링크만 건다 */}
                 {l.group && (

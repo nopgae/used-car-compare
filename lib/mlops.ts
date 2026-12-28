@@ -1,7 +1,7 @@
 // 낙찰가 모델 운영의 계산 부분(파일·DB·시계 없음): 데이터 점검, 시간순 검증, 승격 검사, 드리프트. 파일을 다루는 쪽은 lib/registry.ts.
 import type { Bid, GroupModel, Scored } from "./data.ts";
 import { fit, LOT_OR_SCRAP, MIN_TRAIN, predict, type Sale } from "./estimate.ts";
-import { errorOf, inBand } from "./score.ts";
+import { errorOf, inBand, scorecard } from "./score.ts";
 
 // 기준값은 모두 여기 있다. 근거는 docs/MLOPS.md '기준값'(사용자가 정할 결정).
 export const LIMITS = {
@@ -179,5 +179,16 @@ export function drift(bids: Bid[], live: Scored[], promoted: { version: string; 
     logged: { score: logged, judged: judge("마감 전 예측", logged) },
     afterTraining: { score: after, judged: judge(`${promoted.version} 학습 뒤 낙찰`, after) },
     alerts,
+  };
+}
+
+// 예상가 옆에 붙일 안내. 드리프트 경고와 같은 기준을 쓴다: 건수가 모자라거나 치우침이 기준 안이면 붙이지 않는다.
+export function biasNote(rows: Scored[]) {
+  const s = scorecard(rows);
+  if (!s || s.n < LIMITS.drift.minScored || Math.abs(s.bias) <= LIMITS.drift.bias) return null;
+  const side = s.bias > 0 ? "높" : "낮", pct = Math.round(Math.abs(s.bias) * 100);
+  return {
+    short: `최근 실제보다 중앙값 ${pct}% ${side}게 나옴`,
+    full: `마감 전에 남긴 예상가 ${s.n.toLocaleString()}건(${s.from}~${s.to} 개찰)을 실제 낙찰가와 비교하니 중앙값으로 ${pct}% ${side}았습니다. 예상가에는 이 차이를 반영하지 않았습니다.`,
   };
 }

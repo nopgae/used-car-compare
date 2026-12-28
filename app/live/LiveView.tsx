@@ -5,7 +5,8 @@ import { stateLines, warnings, type CarDetail } from "../../lib/detail";
 import { LOT_OR_SCRAP } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
 import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, laterNote, openRounds, photoUrl, roundState, thumbSn, voidReason } from "../../lib/live";
-import { biasNote, scorecard } from "../../lib/score";
+import { biasNote } from "../../lib/mlops";
+import { scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 
 const pctText = (v: number) => `${Math.round(v * 100)}%`;

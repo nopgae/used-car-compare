@@ -4,7 +4,7 @@ import clusterFile from "../../data/clusters.json";
 import { clusterOf } from "../../lib/cluster";
 import { features, predict, similarSales } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
-import { biasNote } from "../../lib/score";
+import { biasNote } from "../../lib/mlops";
 import { formQuery, useBids, useLive, useModels } from "../../lib/useData";
 
 export function EstimateView() {

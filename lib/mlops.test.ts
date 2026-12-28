@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bid, Scored } from "./data.ts";
-import { checkData, cutoffs, drift, gate, guess, guessFolds, lastSale, LIMITS, psi, score, trainFolds, trainGroups, usable, type Usable } from "./mlops.ts";
+import { biasNote, checkData, cutoffs, drift, gate, guess, guessFolds, lastSale, LIMITS, psi, score, trainFolds, trainGroups, usable, type Usable } from "./mlops.ts";
 import { fakeBids } from "./mlops.fixture.ts";
 
 const bids = fakeBids();
@@ -152,4 +152,13 @@ describe("드리프트(훈련: 일부러 바꾼 자료, 실제로 생긴 일이 
     expect(drift(bids, [], { ...promoted(), windowBias: [0, 0, 0, 0.137] }).alerts).toEqual([expect.stringContaining("최근 검증 창 치우침 0.137")]);
   });
   it("차령은 연 단위로 센다", () => expect(Number.isInteger(drift(bids, [], promoted()).inputs!.age.recent)).toBe(true));
+});
+
+it("biasNote: 100건부터, 드리프트 기준을 넘게 치우칠 때만, 방향과 기간을 적는다", () => {
+  const rows = (n: number, actual: number) => Array.from({ length: n }, (_, i) => ({ id: "", name: "", group: "", predictedAt: "", predicted: 115, low: 80, high: 150, actual, opened: `2026-12-${i % 2 ? "24" : "01"} 09:00` })) as Scored[];
+  expect(biasNote(rows(99, 100))).toBeNull();
+  expect(biasNote(rows(100, 103))).toBeNull();
+  expect(biasNote(rows(100, 100))!.short).toBe("최근 실제보다 중앙값 15% 높게 나옴");
+  expect(biasNote(rows(100, 100))!.full).toContain("100건(2026-12-01~2026-12-24 개찰)을 실제 낙찰가와 비교하니 중앙값으로 15% 높았습니다");
+  expect(biasNote(rows(100, 230))!.full).toContain("50% 낮았습니다");
 });

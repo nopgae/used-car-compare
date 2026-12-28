@@ -29,10 +29,11 @@ export function useLightbox() {
 }
 
 export function CarPhoto({ title, img, photo, onOpen }: { title: string; img: string | null; photo?: string; onOpen: (title: string, thumb: string) => void }) {
-  if (!img) return <div className="noimg">사진 없음</div>;
+  const [failed, setFailed] = useState(false);
+  if (!img || failed) return <div className="noimg">{img ? "사진을 불러오지 못했습니다" : "사진 없음"}</div>;
   return (
     <button className="photo" aria-label={`${title} 원본 사진 크게 보기`} onClick={() => onOpen(title, img)}>
-      <img src={photo ? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/${photo}` : img} alt={`${title} 사진`} loading="lazy" />
+      <img src={photo ? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/${photo}` : img} alt={`${title} 사진`} loading="lazy" onError={() => setFailed(true)} />
       <span>크게 보기</span>
     </button>
   );

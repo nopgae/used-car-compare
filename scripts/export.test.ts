@@ -16,5 +16,5 @@ it("models.json = 승격된 버전의 계수 전부", async () => {
   const site = JSON.parse(written.get("public/data/models.json")!);
   expect(site.groups).toHaveLength(card.groups);
   expect(site.groups).toEqual(model.groups);
-  expect([...written.keys()].sort()).toEqual(["bids", "live", "models"].map((n) => `public/data/${n}.json`));
+  expect([...written.keys()].sort()).toEqual(["bids", "live", "models", "similar"].map((n) => `public/data/${n}.json`));
 });

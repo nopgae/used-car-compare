@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import { DATA_BASE, decodeBids, type Bid, type BidsFile, type LiveFile, type ModelsFile } from "./data";
+import { DATA_BASE, decodeBids, type Bid, type BidsFile, type LiveFile, type ModelsFile, type SimilarFile } from "./data";
 
 // 같은 파일을 여러 화면이 쓰므로 한 번만 받는다
 const cache = new Map<string, Promise<unknown>>();
@@ -30,6 +30,9 @@ const loadModels = () => load<ModelsFile>("models");
 export const useModels = () => useLoad(loadModels);
 const loadLive = () => load<LiveFile>("live");
 export const useLive = (enabled = true) => useLoad(loadLive, enabled);
+
+const loadSimilar = () => load<SimilarFile>("similar");
+export const useSimilar = () => useLoad(loadSimilar);
 
 // GET 폼을 새로고침 없이 처리할 때: 채운 칸만 쿼리 문자열로. 새로고침하면 받아 둔 데이터를 다시 받고 다시 풀어야 한다.
 export function formQuery(e: FormEvent<HTMLFormElement>): string {

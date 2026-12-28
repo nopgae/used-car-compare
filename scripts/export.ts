@@ -2,8 +2,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import mysql from "mysql2/promise";
 import { dbConfig } from "../lib/db-config.ts";
-import { BID_COLS, type BidsFile, type LiveFile } from "../lib/data.ts";
+import { BID_COLS, decodeBids, type BidsFile, type LiveFile, type SimilarFile } from "../lib/data.ts";
 import { isScrap, type CarDetail } from "../lib/detail.ts";
+import { similarSales } from "../lib/estimate.ts";
 import { MODELS_DIR, siteModels } from "../lib/registry.ts";
 
 const db = await mysql.createConnection({ ...dbConfig(), dateStrings: true });
@@ -85,7 +86,12 @@ const liveFile: LiveFile = {
 await db.end();
 
 await mkdir("public/data", { recursive: true });
-for (const [name, data] of [["bids", bidsFile], ["models", modelsFile], ["live", liveFile]] as const) {
+const similarFile: SimilarFile = {}, sales = decodeBids(bidsFile);
+for (const l of liveFile.listings) {
+  if (!l.group || l.special || l.year === null || l.km === null) continue;
+  similarFile[l.id.split("~")[0]] ??= similarSales(sales, l.group, l.year, l.km).map(({ id, opened, name, year, km, price }) => ({ id, opened, name, year, km, price }));
+}
+for (const [name, data] of [["bids", bidsFile], ["models", modelsFile], ["live", liveFile], ["similar", similarFile]] as const) {
   const json = JSON.stringify(data);
   await writeFile(`public/data/${name}.json`, json);
   console.log(`${name}.json ${(json.length / 1024 / 1024).toFixed(1)}MB`);

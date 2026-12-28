@@ -49,4 +49,7 @@ export type Scored = {
 // details: 물건관리번호 → 공고 글. 아직 못 받은 차는 없다
 export type LiveFile = { generatedAt: string; listings: Listing[]; details?: Record<string, CarDetail>; scored: Scored[]; scrapSold?: number; runs: { job: string; at: string; calls: number; rows: number; error: string | null }[] };
 
+// 진행 중인 차마다 비슷한 지난 낙찰(물건관리번호 → 최근 순). 낙찰 전체(압축 약 2MB)를 받지 않고 차 한 대 화면을 열기 위한 파일
+export type SimilarFile = Record<string, Pick<Bid, "id" | "opened" | "name" | "year" | "km" | "price">[]>;
+
 export const DATA_BASE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/data`;

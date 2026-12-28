@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Listing } from "./data";
-import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, laterNote, liveEstimate, openRounds, photoUrl, roundState, SCRAP_REASON, VOID_REASON, voidReason } from "./live";
+import type { Listing, LiveFile } from "./data";
+import { byCar, closedItems, collectedAt, findCar, isPersonalCar, kstNow, laterNote, liveEstimate, openRounds, photoUrl, roundState, SCRAP_REASON, VOID_REASON, voidReason } from "./live";
 
 const l = (id: string, bidEnd: string | null, minBid: number, extra: Partial<Listing> = {}): Listing => ({
   id, name: "", category: "승용차", group: null, special: false, year: null, km: null, region: null, org: null, property: null,
@@ -10,6 +10,8 @@ const l = (id: string, bidEnd: string | null, minBid: number, extra: Partial<Lis
 test("byCar groups rounds of one item and keeps the earliest closing one", () => {
   const rows = byCar([l("A~3", "2027-01-20 17:00", 60), l("B~1", "2027-01-10 17:00", 500), l("A~1", "2027-01-06 17:00", 80), l("A~2", "2027-01-13 17:00", 70)]);
   expect(rows.map((r) => [r.id, r.rounds, r.minBid, r.lastMinBid])).toEqual([["A~1", 3, 80, 60], ["B~1", 1, 500, 500]]);
+  // 마감 시각이 같은 회차는 최저입찰가가 높은 쪽이 앞 회차
+  expect(byCar([l("C~2", "2027-01-20 17:00", 60), l("C~1", "2027-01-20 17:00", 80)])[0]).toMatchObject({ id: "C~1", lastMinBid: 60 });
 });
 
 test("isPersonalCar keeps passenger cars and SUVs, not special or trucks", () => {
@@ -58,4 +60,13 @@ test("collectedAt is the last successful snapshot, not the export time", () => {
   const generatedAt = "2026-12-22T06:00:00Z";
   expect(collectedAt({ generatedAt, runs: [run("snapshot", "2026-12-22 14:00", "실패"), run("bids", "2026-12-22 13:59"), run("snapshot", "2026-12-21 09:48")] })).toBe("2026-12-21 09:48");
   expect(collectedAt({ generatedAt, runs: [] })).toBe("2026-12-22 15:00");
+});
+
+test("findCar: the first round still open, all rounds closed, sold, or not found", () => {
+  const now = "2027-01-10 12:00", scored = [{ id: "S~2", actual: 5 }, { id: "S~1", actual: 4 }] as LiveFile["scored"];
+  const listings = [l("A~3", "2027-01-20 17:00", 60), l("A~1", "2027-01-06 17:00", 80), l("A~2", "2027-01-13 17:00", 70), l("B~1", "2027-01-09 17:00", 1)];
+  expect(findCar({ listings, scored }, "A", now)).toMatchObject({ kind: "listed", ended: false, car: { id: "A~2" }, rounds: [{ id: "A~1" }, { id: "A~2" }, { id: "A~3" }] });
+  expect(findCar({ listings, scored }, "B", now)).toMatchObject({ kind: "listed", ended: true, car: { id: "B~1" } });
+  expect(findCar({ listings, scored }, "S", now)).toMatchObject({ kind: "sold", sold: { actual: 5 } });
+  expect(findCar({ listings, scored }, "", now)).toEqual({ kind: "missing" });
 });

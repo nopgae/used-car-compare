@@ -21,6 +21,9 @@ export const roundState = (l: Listing, closed: Set<string>, now: string): RoundS
 // MCP 도구가 회차 상태로 돌려주는 말
 export const STATE_LABEL = { open: "입찰 중", before: "입찰 시작 전", unknown: "앞 회차 끝남(낙찰됐을 수 있음)" } as const;
 
+// 회차 순서: 마감 순. 하루에 여러 회차를 여는 공고는 마감 시각이 모두 같게 나오므로 최저입찰가가 높은 쪽을 앞 회차로 본다
+const byRound = (a: Listing, b: Listing) => (a.bidEnd ?? "9999").localeCompare(b.bidEnd ?? "9999") || (b.minBid ?? 0) - (a.minBid ?? 0);
+
 export type CarRow = Listing & { rounds: number; lastMinBid: number | null; lastBidEnd: string | null };
 
 // 한 물건이 여러 회차로 동시에 공고된다(압류재산은 최저입찰가를 매주 낮춘 회차를 한꺼번에 올림).
@@ -34,11 +37,21 @@ export function byCar(listings: Listing[]): CarRow[] {
   const end = (l: Listing) => l.bidEnd ?? "9999";
   return [...items.values()]
     .map((rs) => {
-      rs.sort((a, b) => end(a).localeCompare(end(b)));
+      rs.sort(byRound);
       const last = rs[rs.length - 1];
       return { ...rs[0], rounds: rs.length, lastMinBid: last.minBid, lastBidEnd: last.bidEnd };
     })
     .sort((a, b) => end(a).localeCompare(end(b)));
+}
+
+// 차 한 대 화면(/car): 주소의 물건관리번호로 찾는다. 목록에 없으면 채점된 낙찰에서 찾고, 거기도 없으면 missing.
+export function findCar(d: Pick<LiveFile, "listings" | "scored">, item: string, now: string) {
+  const rounds = d.listings.filter((l) => itemOf(l) === item).sort(byRound);
+  const sold = d.scored.find((r) => r.id.split("~")[0] === item); // export가 최근 낙찰 순으로 준다
+  if (!rounds.length) return sold ? { kind: "sold" as const, sold } : { kind: "missing" as const };
+  // 지금 볼 회차: 아직 마감 전인 첫 회차, 모두 마감됐으면 마지막 회차
+  const open = openRounds(rounds, now);
+  return { kind: "listed" as const, rounds, car: open[0] ?? rounds[rounds.length - 1], ended: !open.length };
 }
 
 // 온비드 썸네일 주소 → 같은 공고의 n번째 첨부 원본(사진이면 4000×3000 안팎, 장당 수 MB). 원본은 크기 옵션이 없다.

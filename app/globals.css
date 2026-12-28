@@ -133,3 +133,18 @@ p.note { padding: 8px 12px; border-radius: 6px; background: var(--row); }
 .key { display: inline-block; width: 10px; height: 10px; margin-right: 5px; box-sizing: border-box; }
 .range .guess, .key.guess { border: 2px solid var(--fg); border-radius: 50%; background: var(--bg); }
 .range .real, .key.real { border-radius: 50%; background: var(--accent); }
+.card .links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+/* 차 한 대 화면 */
+.car-head { display: grid; gap: 12px 24px; margin-bottom: 8px; }
+.car-head .card { align-self: start; }
+.car-head h1 { margin: 0 0 4px; }
+.car-head p { margin: 4px 0; }
+.car-head .prices dd { font-size: 20px; }
+.car-head .open-notice { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 6px; background: var(--accent); color: var(--bg); font-weight: 700; text-decoration: none; }
+@media (min-width: 760px) { .car-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.car section { margin: 24px 0; }
+.car section h2 { font-size: 17px; margin: 0 0 6px; }
+.car .notice { font-size: 15px; max-width: 760px; }
+.car .notice .warn p, .car .notice .state { display: block; }
+.car tr[aria-current] td { font-weight: 700; }
+@media (max-width: 600px) { .car td.name { min-width: 0; overflow-wrap: anywhere; } .car .table-wrap { font-size: 13px; } .car table { font-size: 13px; } .car th, .car td { padding: 6px 4px; } }

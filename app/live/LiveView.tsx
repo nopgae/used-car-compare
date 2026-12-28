@@ -7,7 +7,7 @@ import { biasNote } from "../../lib/mlops";
 import { scorecard, SHADOW_TARGET, shadowScore } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 import { CarPhoto, useLightbox } from "../Lightbox";
-import { carTitle, Notice, predictionNote, StaleNote, useNow } from "./parts";
+import { carTitle, predictionNote, StaleNote, useNow, Warnings } from "./parts";
 
 const pctText = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -44,7 +44,7 @@ export function LiveView() {
           압류재산·파산자산은 최저입찰가를 매주 낮춘 회차들을 한꺼번에 공고하므로(지금 공고된 회차 {open.length.toLocaleString()}건) 차마다 가장 먼저 마감하는 회차만 보여 줍니다. 다른 회차는 &lsquo;자세히 보기&rsquo;에 있습니다.{closed > 0 && ` 이미 마감된 ${closed}대는 뺐습니다.`}
         </p>
         <p>
-          사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다. 차 상태와 주의 조건은 처음 본 날의 공고 글을 그대로 옮긴 것입니다(사람 이름·연락처만 가림). 첨부 공고문에만 있는 조건은 여기 나오지 않습니다. &lsquo;승용차·SUV&rsquo;에서는 구급·순찰 같은 특수 개조 차를 뺍니다.
+          사진은 온비드 공고 사진을 줄인 것이고, 누르면 원본을 볼 수 있습니다. 주의 조건은 처음 본 날의 공고 글에서 정해 둔 표현이 든 줄만 옮긴 것이라, 없다고 문제가 없다는 뜻은 아닙니다. 공고 글 전체는 ‘자세히 보기’에 있습니다. 첨부 공고문에만 있는 조건은 여기 나오지 않습니다. &lsquo;승용차·SUV&rsquo;에서는 구급·순찰 같은 특수 개조 차를 뺍니다.
         </p>
       </details>
       <div className="filters">
@@ -80,13 +80,7 @@ export function LiveView() {
                   <Link className="open-notice" href={`/car?id=${encodeURIComponent(item)}`} aria-label={`${title} 자세히 보기`}>자세히 보기</Link>
                   {l.url && <a className="open-notice" href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`${title} 온비드 공고 보기(새 창)`}>온비드 공고 보기 ↗</a>}
                 </div>
-                <Notice d={data.details?.[item]} />
-                {/* 상용 매물 사이트 가격은 가져오지 않는다(약관): 검색 링크만 건다 */}
-                {l.group && (
-                  <a className="meta" href={`https://search.naver.com/search.naver?query=${encodeURIComponent(`${l.group} ${l.year ? `${l.year}년식 ` : ""}중고차 시세`)}`} target="_blank" rel="noopener noreferrer">
-                    시중 시세 검색 ↗
-                  </a>
-                )}
+                <Warnings d={data.details?.[item]} />
                 {notes.length > 0 && <p className="note">{notes.join(" · ")}</p>}
               </div>
             </article>

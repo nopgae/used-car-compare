@@ -31,14 +31,21 @@ export function predictionNote(l: Listing) {
   return "";
 }
 
+// 목록 카드: 주의 조건만. 나머지 공고 글은 상세 화면에 있다
+export function Warnings({ d }: { d: CarDetail | undefined }) {
+  if (!d) return <p className="meta">공고 글을 아직 받지 못함</p>;
+  const warn = warnings(d);
+  return warn.length === 0 ? null : <div className="notice"><div className="warn"><strong>⚠ 주의 조건</strong>{warn.map((w) => <p key={w}>{w}</p>)}</div></div>;
+}
+
 // 공고 글은 원문 그대로만 보인다. 못 받은 것과 공고에 없는 것을 구분하고, 주의 줄이 없다고 '문제 없음'이라 하지 않는다.
 export function Notice({ d }: { d: CarDetail | undefined }) {
   if (!d) return <p className="meta">공고 글을 아직 받지 못함</p>;
-  const warn = warnings(d), state = stateLines(d);
+  const state = stateLines(d);
   const parts = ([["유의사항", d.cautions], ["기타사항", d.etc], ["부대조건", d.terms === d.cautions ? null : d.terms]] as const).filter(([, t]) => t);
   return (
     <div className="notice">
-      {warn.length > 0 && <div className="warn"><strong>⚠ 주의 조건</strong>{warn.map((w) => <p key={w}>{w}</p>)}</div>}
+      <Warnings d={d} />
       {state.map((l) => <p className="state" key={l}>{l}</p>)}
       {parts.length === 0 ? <p className="meta">공고에 상태 정보 없음</p> : (
         <details>

@@ -111,6 +111,9 @@ export function CarView() {
         ) : <p>{similarError ? `사례를 불러오지 못했습니다: ${similarError}` : !similar ? "사례를 불러오는 중…" : "계열·연식·주행거리가 비슷한 낙찰을 찾지 못했습니다."}</p>}
       </section>
 
+      {/* 상용 매물 사이트 가격은 가져오지 않는다(약관): 검색 링크만 건다 */}
+      {l.group && <p><a href={`https://search.naver.com/search.naver?query=${encodeURIComponent(`${l.group} ${l.year ? `${l.year}년식 ` : ""}중고차 시세`)}`} target="_blank" rel="noopener noreferrer">시중 시세 검색 ↗</a></p>}
+
       <section>
         <h2>회차별 최저입찰가</h2>
         <div className="table-wrap">

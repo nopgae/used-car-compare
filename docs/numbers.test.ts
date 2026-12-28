@@ -186,7 +186,7 @@ describe("README·METHODS 테스트 수 = 저장소의 테스트 수", () => {
   // shortcut: it.each처럼 한 줄이 여러 테스트가 되는 건 못 센다(지금은 없음). 쓰게 되면 vitest --reporter=json 결과로 바꿀 것.
   it("Vitest N개", () => {
     const root = new URL("..", import.meta.url);
-    const files = globSync("**/*.test.ts", { cwd: root, exclude: (f) => f === "node_modules" || f === ".next" || f === "out" });
+    const files = globSync("**/*.test.{ts,tsx}", { cwd: root, exclude: (f) => f === "node_modules" || f === ".next" || f === "out" });
     const count = files.reduce((t, f) => t + (readFileSync(new URL(f, root), "utf8").match(/^\s*(it|test)(\.only|\.skip)?\(/gm)?.length ?? 0), 0);
     const said = [...readme.matchAll(/Vitest (\d+)개/g), ...methods.matchAll(/테스트 (\d+)개/g)].map((x) => Number(x[1]));
     expect(said.length).toBeGreaterThan(0);

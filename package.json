@@ -22,9 +22,11 @@
     "challenger": "node scripts/challenger.ts",
     "ontology": "node scripts/ontology.ts",
     "photos": "node scripts/photos.ts",
-    "mcp": "node mcp/server.ts"
+    "mcp": "node mcp/server.ts",
+    "mcp:app": "node mcp/app/build.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/ext-apps": "1.7.5",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "mysql2": "^3.24.6",
     "next": "^16.4.6",
@@ -36,6 +38,7 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "rolldown": "1.2.19",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

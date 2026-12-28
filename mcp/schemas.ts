@@ -31,7 +31,8 @@ export const OUTPUT = {
   }),
   similar_cars: z.object({
     cluster: z.looseObject({ id: n.int(), cars: n.int(), soldAtFirstRoundRate: rate.nullable(), note: s }),
-    recentSales: z.object({ asOf: s, rule: s, rows: z.array(z.object({ opened: s, name: s, year: n.nullable(), km: n.nullable(), price: won, property: s.nullable() })) }),
+    recentSales: z.object({ asOf: s, rule: s, rows: z.array(z.object({ opened: s, name: s, year: n.nullable(), km: n.nullable(), price: won, property: s.nullable(),
+      minBid: won.nullable().describe("그 낙찰의 최저입찰가(원). null이면 비공개"), appraisal: won.nullable().describe("그 차의 감정가(원). null이면 자료에 없음") })) }),
   }),
   query_ontology: z.looseObject({}).describe("인자에 따라 스키마, id 목록, 객체 하나, 연결된 객체 목록 중 하나"),
   search_docs: z.object({ query: s, method: s, hits: z.array(z.looseObject({ file: s, quote: s })) }),

@@ -3,6 +3,7 @@
 // 새 모델·새 계산은 없고 lib/의 추정·묶음·회차 로직과 scripts/가 미리 계산한 숫자를 그대로 돌려준다.
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -79,11 +80,19 @@ const carInput = {
   km: z.number().int().min(0, "주행거리는 0 이상").max(3_000_000, "주행거리가 너무 큽니다").describe("주행거리 km(예: 120000)"),
 };
 
+// 화면을 지원하는 클라이언트(MCP Apps)는 도구 결과를 이 화면으로도 보여 준다. 나머지는 _meta를 무시하고 지금처럼 글을 쓴다(docs/MCP-APPS.md)
+const VIEW = "ui://onbid-car-auction/view.html";
+const WITH_VIEW = { ui: { resourceUri: VIEW } };
+
 export function createServer(getData: () => Promise<Data>, now = () => new Date(), getLight: () => Promise<LightData> = getData) {
   const server = new McpServer({ name: "onbid-car-auction", version: "1.0.0" });
+  // csp를 비워 두면 화면은 바깥 주소에 아무것도 요청하지 못한다
+  registerAppResource(server, "공매 화면", VIEW, { description: "공매 검색 결과, 낙찰가 추정, 두 차 비교" }, () => ({
+    contents: [{ uri: VIEW, mimeType: RESOURCE_MIME_TYPE, text: readFileSync(new URL("./app/view.html", import.meta.url), "utf8"), _meta: { ui: { csp: {}, prefersBorder: true } } }],
+  }));
 
-  server.registerTool("search_auctions", {
-    annotations: READ_ONLY, outputSchema: OUTPUT.search_auctions,
+  registerAppTool(server, "search_auctions", {
+    _meta: WITH_VIEW, annotations: READ_ONLY, outputSchema: OUTPUT.search_auctions,
     title: "지금 입찰 중인 공매 차량 찾기",
     description: "온비드(공공기관 공매)에 공고된 차량을 찾는다. 마감이 가까운 순. 목록은 dataAsOf에 받은 것이고, 마감이 지난 회차는 뺀다. "
       + "state가 '입찰 중'이 아닌 차도 들어 있다: 아직 입찰 시작 전이거나, 목록을 받은 뒤 앞 회차가 끝나 이미 낙찰됐을 수 있는 차. "
@@ -126,8 +135,8 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
     });
   });
 
-  server.registerTool("estimate_price", {
-    annotations: READ_ONLY, outputSchema: OUTPUT.estimate_price,
+  registerAppTool(server, "estimate_price", {
+    _meta: WITH_VIEW, annotations: READ_ONLY, outputSchema: OUTPUT.estimate_price,
     title: "공매 낙찰가 추정",
     description: "모델 계열·연식·주행거리로 공공기관 공매 낙찰가를 추정한다(계열별 log 가격 회귀, 사이트 /estimate와 같은 식). "
       + "점추정과 80% 범위, 그리고 지난 낙찰로 미리 맞혀 본 검증 숫자(오차 중앙값 등)를 같이 돌려준다. 최저입찰가를 주면 예측을 그 아래로 내리지 않는다. "
@@ -202,7 +211,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
         soldAtFirstRoundRate: c.soldAtFirstRate, priceToEstimateMedian: c.priceToEstimate, priceToFirstMinBidMedian: c.priceToFirstMinBid,
         note: `묶음 경계가 흐림(실루엣 최고 ${best}, 1에 가까울수록 또렷). 참고용이고 실제 비교는 아래 사례가 낫다.`,
       },
-      recentSales: { asOf: d.bidsAt, rule: "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순", rows: sales.map((s) => ({ opened: s.opened.slice(0, 10), name: s.name, year: s.year, km: s.km, price: s.price, property: s.property })) },
+      recentSales: { asOf: d.bidsAt, rule: "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순", rows: sales.map((s) => ({ opened: s.opened.slice(0, 10), name: s.name, year: s.year, km: s.km, price: s.price, property: s.property, minBid: s.minBid, appraisal: s.appraisal })) },
     });
   });
 

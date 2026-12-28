@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { maskPeople, stateLines, toDetail, warnings, type CarDetail } from "./detail";
+import { isScrap, maskPeople, scrapLine, stateLines, toDetail, warnings, type CarDetail } from "./detail";
 
 const d = (etc: string | null, x: Partial<CarDetail> = {}): CarDetail => ({ etc, terms: null, cautions: null, appraisals: [], ...x });
 
@@ -47,4 +47,18 @@ test("stateLines shows up to two original state lines, else the first line, and 
   expect(stateLines(d("※차량 상태※\n사고무"))).toEqual(["사고무"]);
   expect(stateLines(d("폐차조건부 매각입니다."))).toEqual([]);
   expect(stateLines(d(null))).toEqual([]);
+});
+
+// 2026-12-28에 받아 둔 공고 글에서 본 문장. '아닌 것'의 뒤쪽 줄은 헷갈리기 쉬운 말을 지어낸 것
+test("scrapLine finds sales that oblige the buyer to scrap the car, not every mention of scrapping", () => {
+  for (const s of [
+    "○ 폐차조건부 매각입니다.", "○ 본 차량은 \"폐차조건\" 매각입니다.", "○ 완전 파괴 폐차 조건", "- 불용차량으로 공고문 참고(폐차매각 조건)", "폐차조건(재판매금지), 공무원 입회하에 폐차 진행",
+    "- 자동차매매가 아닌 폐차조건이며, 폐차말소 후 자동차등록말소사실증명서 제출 필수", "재운행 및 수출 등 재매각 금지, 폐차 필수", "노후경유차 감축 시행지침(2020.9)에 따라 ★폐차 대상차량입니다. ★",
+    "반드시 폐차시 절단 및 압착 必(증빙사진 요함)", "폐차업 등록을 필 한 자로 낙찰인수 후 반드시 폐차진행", "-자동차해체 재활용업(폐차업) 등록업체만 입찰가능", "자동차해체 재활용업(폐차업)사업자 등록을 필한 자만 입찰에 참여할 수 있습니다.",
+  ]) expect([scrapLine(d(s)), warnings(d(null, { terms: s }))], s).toEqual([s, [s]]);
+  for (const s of [
+    "입찰자는 감정평가서, 공고문, 차량 일반폐차 설명서 등의 숙지", "자동차등록증사본 또는 말소사실증명서를 제출하여야 합니다.", "말소 처리도 이전 후 진행합니다.",
+    "폐차 가능", "운행 또는 폐차 가능", "조기폐차 지원 대상 차량", "조기 폐차 대상 차량(보조금은 낙찰자가 확인)", "폐차조건 아님", "폐차조건부 매각이 아니므로 운행 가능", "폐차업체도 입찰 가능", "폐차 시 말소증명서 제출", "반드시 폐차 여부를 정할 필요 없음",
+  ]) expect(scrapLine(d(s)), s).toBeUndefined();
+  expect([isScrap("[폐차조건부 매각] 스파크 EV"), isScrap("모닝"), isScrap("모닝", d("공고문 참조")), isScrap("모닝", d("폐차 조건부 매각"))]).toEqual([true, false, false, true]);
 });

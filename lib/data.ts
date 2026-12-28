@@ -33,6 +33,7 @@ export type Listing = {
   region: string | null; org: string | null; property: string | null; appraisal: number | null; minBid: number | null;
   failedRounds: number | null; bidEnd: string | null; bidStart?: string | null; predicted: number | null; low: number | null; high: number | null; img: string | null;
   url?: string; // 온비드 물건 상세. 2026-12-28 전에 수집한 것에는 없다
+  scrap?: true; // 폐차 조건 매각이라 예상가를 내지 않은 차
   photo?: string; // scripts/photos.ts가 붙이는 줄인 사진 경로(사이트 기준)
 };
 
@@ -41,7 +42,8 @@ export type Scored = {
   id: string; name: string; group: string; opened: string; predicted: number; low: number; high: number; actual: number; predictedAt: string;
 };
 
+// scrapSold: 마감 전에 폐차 조건을 알아 예상가를 내지 않았고 그 뒤 낙찰된 회차 수(scored에 없음)
 // details: 물건관리번호 → 공고 글. 아직 못 받은 차는 없다
-export type LiveFile = { generatedAt: string; listings: Listing[]; details?: Record<string, CarDetail>; scored: Scored[]; runs: { job: string; at: string; calls: number; rows: number; error: string | null }[] };
+export type LiveFile = { generatedAt: string; listings: Listing[]; details?: Record<string, CarDetail>; scored: Scored[]; scrapSold?: number; runs: { job: string; at: string; calls: number; rows: number; error: string | null }[] };
 
 export const DATA_BASE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/data`;

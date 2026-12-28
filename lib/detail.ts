@@ -35,6 +35,16 @@ export function toDetail(it: Record<string, unknown>): CarDetail {
   };
 }
 
+// 폐차해야 하는 매각인지. 폐차 값으로 팔리므로 예상가를 내지 않는다(docs/adr/0017). 화면·MCP·채점이 모두 이 규칙 하나를 쓴다.
+// '폐차 가능', '조기폐차 지원 대상', '일반폐차 설명서'처럼 폐차라는 말만 있는 줄은 조건이 아니다.
+// shortcut: 정해 둔 표현만 찾는다. 새 표현이나 첨부 공고문에만 있는 조건은 놓친다. 놓친 차가 나오면 detail.test.ts에 문장을 더하고 고칠 것.
+const SCRAP = [
+  /폐차 ?(매각 ?)?조건(?!(부 ?매각|부)?[이은가]? ?(아니|아님|아닌|없))/, /(?<!조기 ?)폐차 ?(필수|대상 ?차)(?!량?[이은가]? ?(아니|아님|아닌|서류))/,
+  /반드시 ?폐차(?!업|장| ?여부)/, /(폐차|해체 ?재활용)업[^\n]*(업체|업자|자) ?만(?![가-힣])/,
+];
+export const scrapLine = (d: CarDetail) => lines(d).find((l) => SCRAP.some((re) => re.test(l)));
+export const isScrap = (name: string, d?: CarDetail) => name.includes("폐차") || (d !== undefined && scrapLine(d) !== undefined);
+
 // 입찰 전에 꼭 볼 조건이 적힌 줄. 일반 안내문("고장 등 직접 확인 바람")은 걸리지 않게 조건 표현까지 맞춘다.
 // shortcut: 정해 둔 표현만 찾는다. 새 표현은 놓치므로 화면은 '주의 조건 없음'이라고 말하지 않는다.
 const WARN = [
@@ -51,8 +61,9 @@ const HEADING = /^[^가-힣]*(차량 ?상태|수리 ?필요 ?부위)[^가-힣]*$
 const lines = (d: CarDetail) => [...new Set([d.cautions, d.etc, d.terms].flatMap((t) => t?.split("\n") ?? []))];
 
 export const warnings = (d: CarDetail): string[] => {
-  const all = lines(d), found: string[] = [];
+  const all = lines(d), scrap = scrapLine(d), found = scrap ? [scrap] : [];
   for (const re of WARN) {
+    if (scrap && re.test(scrap)) continue;
     const hit = all.find((l) => re.test(l) && !NEGATED.test(l));
     if (hit && !found.includes(hit)) found.push(hit);
   }

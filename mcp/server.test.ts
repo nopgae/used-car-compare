@@ -57,6 +57,17 @@ describe("MCP 서버", () => {
     expect(tools.find((t) => t.name === "estimate_price")!.inputSchema.required).toEqual(["group", "year", "km"]);
   });
 
+  it("폐차 조건 매각은 예상가 대신 이유를 주고, 추정을 권하지 않는다", async () => {
+    const [x, y] = InMemoryTransport.createLinkedPair(), c = new Client({ name: "test", version: "0" });
+    const scrap = listing({ predicted: null, low: null, high: null, scrap: true });
+    await createServer(async () => ({ ...data, live: { ...data.live, listings: [scrap] } }), () => NOW).connect(x);
+    await c.connect(y);
+    const ask = async (name: string, args: Record<string, unknown>) => ((await c.callTool({ name, arguments: args })) as { content: { text: string }[] }).content[0].text;
+    expect(JSON.parse(await ask("search_auctions", {})).cars[0]).toMatchObject({ estimate: null, estimateVoid: "폐차 조건 매각: 예상가 없음" });
+    const o = JSON.parse(await ask("query_ontology", { type: "AuctionItem", id: "2026-1200-000001" }));
+    expect(o.actions.map((a: { tool: string }) => a.tool)).toEqual(["similar_cars", "sale_timing"]);
+  });
+
   it("search_auctions: 마감 지난 회차는 빼고 같은 차 회차는 한 줄로 묶는다", async () => {
     const r = await call("search_auctions", { query: "쏘나타", personalOnly: true });
     expect(r.isError).toBe(false);

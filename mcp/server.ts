@@ -84,7 +84,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
     title: "지금 입찰 중인 공매 차량 찾기",
     description: "온비드(공공기관 공매)에서 지금 입찰을 받는 차량을 찾는다. 마감이 가까운 순. 사이트는 하루 두 번 갱신되고, 마감이 지난 회차는 뺀다. "
       + "같은 차가 최저입찰가를 낮춘 여러 회차로 한꺼번에 공고되면 한 줄로 묶고 마지막 예정 회차 최저입찰가(lastMinBid)를 같이 준다. "
-      + "estimate는 그 회차를 처음 본 때의 추정 낙찰가와 80% 범위(확정 가격 아님, 수입차 등은 null). "
+      + "estimate는 그 회차를 처음 본 때의 추정 낙찰가와 80% 범위(확정 가격 아님, 수입차 등은 null). estimateVoid가 있으면 그 이유로 값이 없는 것이니 estimate_price로 대신 구하지 않는다(폐차 조건 매각은 폐차 값으로 팔린다). "
       + "matched는 조건에 맞는 전체 대수라 '몇 대야?'는 이것만 보면 되고, 목록을 더 보려면 nextOffset을 offset으로 넣어 다시 부른다.",
     inputSchema: {
       query: z.string().optional().describe("모델 계열이나 물건명에 들어간 글자. 예: 쏘나타, 그랜저, 포터, 모닝"),

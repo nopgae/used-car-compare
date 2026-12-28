@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS listings (
   bid_end_at      DATETIME     NULL,
   img_url         VARCHAR(500) NULL,                 -- 온비드 썸네일 주소(API thnlImgUrlAdr)
   onbid_url       VARCHAR(300) NULL,                 -- 온비드 물건 상세 주소(lib/onbid.ts onbidUrl). 옛 덤프에는 없어 snapshot.ts가 더한다
+  scrap_at        DATETIME     NULL,                 -- 마감 전에 폐차 조건 매각임을 안 시각(details.ts). 옛 덤프에는 없어 details.ts가 더한다
   first_seen_at   DATETIME     NOT NULL,
   last_seen_at    DATETIME     NOT NULL,
   predicted_won   BIGINT       NULL,

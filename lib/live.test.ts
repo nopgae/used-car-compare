@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Listing } from "./data";
-import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, laterNote, liveEstimate, openRounds, photoUrl, roundState, VOID_REASON, voidReason } from "./live";
+import { byCar, closedItems, collectedAt, isPersonalCar, kstNow, laterNote, liveEstimate, openRounds, photoUrl, roundState, SCRAP_REASON, VOID_REASON, voidReason } from "./live";
 
 const l = (id: string, bidEnd: string | null, minBid: number, extra: Partial<Listing> = {}): Listing => ({
   id, name: "", category: "승용차", group: null, special: false, year: null, km: null, region: null, org: null, property: null,
@@ -42,6 +42,7 @@ test("voidReason voids a kept prediction whose model group was later corrected a
   expect(voidReason({ ...kept, group: "K5" })).toBeNull();
   expect(liveEstimate({ ...kept, group: "K5" })).toEqual({ price: 13_051_301, low80: 8_014_243, high80: 21_254_217 });
   expect(voidReason(l("B~1", null, 1))).toBeNull(); // 예측이 없으면 무효도 아님
+  expect(voidReason(l("C~1", null, 1, { group: "K5", scrap: true }))).toBe(SCRAP_REASON);
 });
 
 test("laterNote says which way the later rounds' minimum bid goes", () => {

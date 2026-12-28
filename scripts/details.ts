@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import mysql from "mysql2/promise";
 import { dbConfig } from "../lib/db-config.ts";
-import { toDetail } from "../lib/detail.ts";
+import { isScrap, toDetail } from "../lib/detail.ts";
 import { withRetry } from "../lib/retry.ts";
 import { logged } from "../lib/runs.ts";
 
@@ -58,6 +58,17 @@ try {
       await new Promise((r) => setTimeout(r, 200));
     }
     console.log(`상세: 처음 보는 차 ${todo.length}대, 저장 ${rows}대, 실패 ${failed}대, API ${calls}회`);
+    // 아직 마감 전인 회차 중 폐차 조건 매각에 표시를 남긴다. 결과를 본 뒤에는 표시하지 않는다: 채점에서 빼는 근거라서(scripts/export.ts)
+    const [has] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'scrap_at'");
+    if (!has.length) await db.query("ALTER TABLE listings ADD COLUMN scrap_at DATETIME NULL AFTER onbid_url");
+    const [open] = await db.query<mysql.RowDataPacket[]>(
+      `SELECT l.cltr_mng_no mng, l.pbct_cdtn_no cdtn, l.name, d.etc_note etc, d.terms_note terms, d.caution_note cautions
+       FROM listings l LEFT JOIN car_details d ON d.cltr_mng_no = l.cltr_mng_no
+       WHERE l.scrap_at IS NULL AND l.bid_end_at >= DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR)`,
+    );
+    const scrap = open.filter((l) => isScrap(l.name, { etc: l.etc, terms: l.terms, cautions: l.cautions, appraisals: [] }));
+    if (scrap.length) await db.query("UPDATE listings SET scrap_at = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 9 HOUR) WHERE (cltr_mng_no, pbct_cdtn_no) IN (?)", [scrap.map((l) => [l.mng, l.cdtn])]);
+    console.log(`폐차 조건 매각으로 새로 표시: ${scrap.length}회차`);
     if (failed) throw new Error(`${failed}대 실패(저장 ${rows}대, API ${calls}회): ${last}`);
     return { calls, rows };
   });

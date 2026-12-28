@@ -104,7 +104,7 @@ export function LiveView() {
                 <p className="meta">{[l.year && `${l.year}년식`, l.km !== null && km(l.km), l.region, l.property].filter(Boolean).join(" · ")}</p>
                 <dl className="prices">
                   <div><dt>최저입찰가</dt><dd>{won(l.minBid)}</dd></div>
-                  <div><dt>예상 낙찰가</dt><dd className="pred">{voidReason(l) ? <s>{won(l.predicted)}</s> : won(l.predicted)}</dd></div>
+                  <div><dt>예상 낙찰가</dt><dd className="pred">{voidReason(l) && l.predicted !== null ? <s>{won(l.predicted)}</s> : won(l.predicted)}</dd></div>
                 </dl>
                 {l.low !== null && l.high !== null && <p className="meta">{voidReason(l) ? <s>80% 범위 {won(l.low)}~{won(l.high)}</s> : <>80% 범위 {won(l.low)}~{won(l.high)}</>}</p>}
                 {bias && l.predicted !== null && !voidReason(l) && <p className="meta">{bias.short}</p>}
@@ -152,6 +152,7 @@ export function LiveView() {
             <p>
               채점 {s.n.toLocaleString()}건({s.from}~{s.to} 개찰) · 치우침 {s.bias > 0 ? "+" : ""}{pctText(s.bias)} · 오차 중앙값 <strong>{pctText(s.medianApe)}</strong> · ±20% 안 {pctText(s.within20)} · 80% 범위 적중 {pctText(s.inBand)}
             </p>
+            {!!data.scrapSold && <p>마감 전에 폐차 조건을 알아 예상가를 내지 않은 {data.scrapSold.toLocaleString()}건은 여기에 넣지 않았습니다.</p>}
             <div className="table-wrap">
               <table>
                 <thead><tr><th>개찰일</th><th>물건명</th><th className="num">예측</th><th className="num">실제 낙찰가</th><th className="num">오차</th></tr></thead>

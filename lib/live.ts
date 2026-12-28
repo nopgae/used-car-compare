@@ -48,7 +48,9 @@ export const photoUrl = (thumb: string, n = thumbSn(thumb)) =>
 // 예측의 근거(그 계열의 모델)가 틀렸으므로 값은 남기되 무효로 본다: 화면은 취소선, 채점·MCP 추정값에서 뺀다.
 // shortcut: 다른 계열로 바뀐 경우(X→Y)는 못 잡는다. 생기면 예측할 때 쓴 계열을 listings에 같이 저장할 것.
 export const VOID_REASON = "계열 오분류로 이 예측은 무효(처음 값은 기록으로 남김)";
-export const voidReason = (l: Pick<Listing, "predicted" | "group">) => (l.predicted !== null && !l.group ? VOID_REASON : null);
+// 폐차 조건 매각(lib/detail.ts isScrap)은 내보낼 때부터 예상가를 뺀다(scripts/export.ts).
+export const SCRAP_REASON = "폐차 조건 매각: 예상가 없음";
+export const voidReason = (l: Pick<Listing, "predicted" | "group" | "scrap">) => (l.scrap ? SCRAP_REASON : l.predicted !== null && !l.group ? VOID_REASON : null);
 // MCP 도구(search_auctions·query_ontology)가 같은 모양으로 돌려주는 회차 추정값
 export const liveEstimate = (l: Listing) =>
   l.predicted === null || voidReason(l) ? null : { price: l.predicted, low80: l.low, high80: l.high };

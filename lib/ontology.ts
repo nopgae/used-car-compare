@@ -92,7 +92,7 @@ export function getObject(d: OntologyData, ix: Index, ref: Ref, now: Date): Obj 
     const open = it.rounds.find((r) => r.status === "입찰 중");
     const actions: Obj["actions"] = [];
     if (model && l.year && l.km !== null) {
-      actions.push({ tool: "estimate_price", args: { group: l.group, year: l.year, km: l.km, ...(open?.minBid && { minBid: open.minBid }), ...(l.property && { property: l.property }) } });
+      if (!l.scrap) actions.push({ tool: "estimate_price", args: { group: l.group, year: l.year, km: l.km, ...(open?.minBid && { minBid: open.minBid }), ...(l.property && { property: l.property }) } });
       actions.push({ tool: "similar_cars", args: { group: l.group, year: l.year, km: l.km } });
     }
     if (l.property && d.timing.rows.some((r) => r.label === l.property)) actions.push({ tool: "sale_timing", args: { property: l.property } });

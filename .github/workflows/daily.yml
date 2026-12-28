@@ -1,20 +1,24 @@
-# 빌드·배포: data 브랜치의 DB 덤프로 MySQL을 되살리고 → 정적 빌드 → gh-pages 배포한다.
-# 수집은 맥(scripts/collect-mac.sh, launchd 하루 두 번)이 해서 data 브랜치에 덤프를 올린 뒤 이 워크플로를 실행시킨다.
-# GitHub 러너에서 apis.data.go.kr 연결이 시간 초과돼 예약 실행과 러너 수집을 껐다(docs/adr/0010).
-# 수동 실행(Actions 탭 → daily → Run workflow)에서 collect를 켜면 예전처럼 러너에서 수집·DB 저장도 시도한다.
+# 매일 두 번: data 브랜치의 DB 덤프로 MySQL을 되살리고 → 수집·예측 → DB 저장 → 정적 빌드 → gh-pages 배포한다(docs/adr/0016).
+# 러너에 따라 apis.data.go.kr에 연결이 안 될 때가 있어, 먼저 연결을 보고 안 되면 이 실행을 취소하고 새 러너에서 다시 시작한다(최대 5번).
 name: daily
 on:
+  schedule:
+    - cron: "17 0,12 * * *"  # 09:17, 21:17 KST(GitHub 사정으로 늦게 시작하기도 한다)
   workflow_dispatch:
     inputs:
       collect:
-        description: "러너에서 최근 공매 수집·예측 후 DB를 data 브랜치에 저장(러너 → 공공데이터포털 연결이 시간 초과되던 문제로 기본 꺼짐)"
+        description: "최근 공매 수집·예측 후 DB를 data 브랜치에 저장(끄면 지난 DB로 빌드·배포만)"
         type: boolean
         default: false
       evaluate:
         description: "검증 숫자(data/metrics.json·clusters.json·timing-ci.json)도 최신 데이터로 다시 계산해 main에 커밋"
         type: boolean
         default: false
+      try:
+        description: "몇 번째 러너인지(연결이 안 될 때 워크플로가 스스로 올린다. 손으로 바꾸지 않음)"
+        default: "1"
 permissions:
+  actions: write   # 새 러너에서 다시 시작, 이 실행 취소
   contents: write  # gh-pages·data 브랜치 push
 concurrency:
   group: daily
@@ -25,6 +29,7 @@ jobs:
     timeout-minutes: 30
     env:
       TZ: Asia/Seoul
+      COLLECT: ${{ github.event_name == 'schedule' || inputs.collect }}
     services:
       mysql:
         image: mysql:8.4
@@ -39,6 +44,21 @@ jobs:
           --health-cmd="mysqladmin ping -uroot -proot --silent"
           --health-interval=5s --health-timeout=5s --health-retries=30
     steps:
+      - name: 공공데이터포털에 연결되는 러너인지 보기
+        if: env.COLLECT == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TRY: ${{ inputs.try || '1' }}
+          EVALUATE: ${{ inputs.evaluate || 'false' }}
+        run: |
+          curl -s -o /dev/null --connect-timeout 10 --max-time 20 --retry 1 --retry-connrefused https://apis.data.go.kr/ && exit 0
+          echo "::warning::러너 $TRY: apis.data.go.kr에 연결되지 않음"
+          [[ "$TRY" =~ ^[1-4]$ ]] || exit 0  # 마지막 러너: 그대로 진행해 지난 DB로 배포하고 실행을 실패로 남긴다
+          gh workflow run daily.yml --ref "$GITHUB_REF_NAME" -f collect=true -f evaluate="$EVALUATE" -f try=$((TRY + 1))
+          gh run cancel "$GITHUB_RUN_ID"
+          sleep 120  # 취소가 닿을 때까지 다음 단계로 넘어가지 않게
+          exit 1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -62,9 +82,9 @@ jobs:
           git fetch -q origin data
           git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker exec -i ${{ job.services.mysql.id }} sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'
           docker exec ${{ job.services.mysql.id }} sh -c 'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar -e "SELECT COUNT(*) FROM bids"'
-      - name: 수집·예측 (수동 실행에서 collect를 고른 때만)
+      - name: 수집·예측
         id: collect
-        if: inputs.collect
+        if: env.COLLECT == 'true'
         continue-on-error: true  # 온비드가 잠깐 안 될 때(재시도 5·20·60초 뒤에도 실패) 기존 DB로 빌드·배포는 계속한다
         run: |
           npm run ingest -- "$(date -d '-2 month' +%Y-%m)"

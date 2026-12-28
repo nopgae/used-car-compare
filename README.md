@@ -20,7 +20,7 @@
 
 ```
 공공데이터포털 API (온비드 차량 공매 결과·진행 중 공매, 교통안전공단 통계)
-   │  맥(launchd)이 하루 두 번 수집 → 덤프를 data 브랜치에 → GitHub Actions가 빌드·배포 (아래 '매일 실행 구조')
+   │  GitHub Actions가 하루 두 번 수집 → 덤프를 data 브랜치에 → 빌드·배포 (아래 '매일 실행 구조')
    ▼
 MySQL 8.4 (덤프는 data 브랜치)
    ├─▶ 모델·검증  scripts/evaluate·cluster·timing-ci → data/*.json
@@ -55,7 +55,7 @@ MySQL 8.4 (덤프는 data 브랜치)
 - 공매 낙찰가는 관공서에서 쓰다 처분한 차(낙찰의 약 86%), 압류차 등의 거래가입니다. 일반 중고차 소매 시세와 다르고, 법원 경매는 포함하지 않습니다.
 - 추정은 연식·주행거리·거래 시점만 봅니다. 차 상태·사고 이력·옵션 정보가 없어 오차 중앙값이 20%대입니다.
 - 낙찰 30건 미만인 모델 계열(수입차 대부분)은 추정 모델이 없습니다.
-- 사이트는 하루 두 번 갱신됩니다. 수집을 맥에서 하므로 맥이 꺼져 있거나 자는 동안에는 갱신이 멈춥니다(깨어나면 한 번 돎).
+- 사이트는 하루 두 번 갱신됩니다. GitHub 러너에서 공공데이터포털에 연결이 안 될 때가 있어 러너를 최대 5번 바꿔 보고, 그래도 안 되면 그 회차 갱신은 건너뜁니다.
 - 비슷한 차 묶음은 실루엣 점수가 낮아(0.24) 경계가 흐립니다. 참고용입니다.
 - 에이전트 평가는 질문 10개를 한 번씩 돌린 작은 것이고, 채점은 정답 숫자가 답에 있는지만 봅니다.
 
@@ -91,7 +91,7 @@ npx next build && scripts/deploy.sh   # 정적 빌드 후 GitHub Pages(gh-pages 
 
 `evaluate`·`cluster`·`timing-ci`는 지금 DB로 숫자를 다시 계산하므로, 저장소에 적힌 때보다 데이터가 늘었으면 `docs/numbers.test.ts`가 README·METHODS의 숫자와 다르다며 실패합니다. 문서를 새 숫자에 맞추거나, 저장소 숫자로 돌아가려면 `git checkout data/`를 하세요.
 
-매일 수집은 맥의 launchd가 `scripts/collect-mac.sh`로 하고(등록은 `scripts/install-collect-mac.sh`: 수집 전용 작업 트리 `~/work/used-car-compare-collect`를 만들어 거기서 매번 origin/main 코드로 돌게 함. 로그는 `~/Library/Logs/used-car-compare/`), 빌드·배포는 그 스크립트가 실행시키는 GitHub Actions(`daily.yml`)가 합니다([ADR 0010](docs/adr/0010-collect-on-mac.md)). 공공데이터포털 인증키는 맥의 `.env`에 둡니다(Actions에서 `collect`를 켜고 수동 실행할 때 쓰는 저장소 Secrets `DATA_GO_KR_KEY`도 남아 있음). 화면·문서의 검증 숫자(`data/metrics.json`, `data/clusters.json`, `/timing` 95% 구간의 `data/timing-ci.json`)는 매일 바뀌지 않고, Actions 탭에서 daily를 수동 실행하며 `evaluate`를 켰을 때만 최신 데이터로 다시 계산해 커밋합니다(README·docs의 숫자는 그때 손으로 맞추고, `docs/numbers.test.ts`가 metrics.json과 다른 숫자를 찾아 테스트를 실패시킵니다). 로컬에서 최신 DB로 작업하려면 `git fetch origin data && git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'`로 되살리세요. `collect-mac.sh`는 실행마다 로컬 DB를 이 덤프로 덮으니, 로컬에서만 바꾼 DB 내용은 그 전에 따로 두세요.
+매일 수집·빌드·배포는 GitHub Actions(`daily.yml`)가 합니다([ADR 0016](docs/adr/0016-collect-on-actions-again.md)). 공공데이터포털 인증키는 저장소 Secrets `DATA_GO_KR_KEY`에 둡니다. 러너에서 계속 연결이 안 될 때는 `scripts/collect-mac.sh`로 맥에서 수집할 수 있습니다(수집 전용 작업 트리 준비는 `scripts/install-collect-mac.sh --worktree-only`, 인증키는 맥의 `.env`). 화면·문서의 검증 숫자(`data/metrics.json`, `data/clusters.json`, `/timing` 95% 구간의 `data/timing-ci.json`)는 매일 바뀌지 않고, Actions 탭에서 daily를 수동 실행하며 `evaluate`를 켰을 때만 최신 데이터로 다시 계산해 커밋합니다(README·docs의 숫자는 그때 손으로 맞추고, `docs/numbers.test.ts`가 metrics.json과 다른 숫자를 찾아 테스트를 실패시킵니다). 로컬에서 최신 DB로 작업하려면 `git fetch origin data && git show FETCH_HEAD:usedcar.sql.gz | gunzip | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" usedcar'`로 되살리세요. `collect-mac.sh`는 실행마다 로컬 DB를 이 덤프로 덮으니, 로컬에서만 바꾼 DB 내용은 그 전에 따로 두세요.
 
 ## 화면
 
@@ -109,23 +109,20 @@ npx next build && scripts/deploy.sh   # 정적 빌드 후 GitHub Pages(gh-pages 
 ## 매일 실행 구조
 
 ```
-맥 launchd (scripts/collect-mac.sh, 매일 09:17·21:17. 맥이 자고 있었으면 깨어난 뒤 한 번)
-  Docker를 켜고 data 브랜치의 DB 덤프 → 로컬 MySQL 8.4로 되살림
+GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 예약. GitHub 사정으로 늦게 시작하기도 함)
+  apis.data.go.kr에 연결되는지 먼저 보고, 안 되면 새 러너에서 다시 시작(최대 5번)
+  data 브랜치의 DB 덤프 → 임시 MySQL 8.4로 되살림
     ├─ ingest.ts        온비드 차량 입찰결과 → MySQL bids (최근 2개월 upsert)
     ├─ ingest-stats.ts  교통안전공단 성능점검 통계 → monthly_stats
     ├─ snapshot.ts      진행 중 차량 공매 → listings, 처음 본 물건에 예상 낙찰가 기록(이후 덮어쓰지 않음)
     ├─ details.ts       처음 보는 차의 공고 글(차량 물건상세 API) → car_details. 이름·연락처는 저장 전에 가림. 실패해도 나머지는 계속
     ├─ save-db.sh       DB 덤프를 data 브랜치에 저장(bids 행이 줄면 멈춤)
-    └─ gh workflow run  아래 Actions 실행. 원래 꺼져 있었으면 Docker를 끔
-GitHub Actions (.github/workflows/daily.yml, 맥이 실행시킴. 예약 실행 없음)
-  data 브랜치의 DB 덤프 → 임시 MySQL 8.4로 되살림
     ├─ export.ts        MySQL → public/data/*.json (진행 중 공매는 가장 최근 수집의 목록에 있던 회차만)
     ├─ photos.ts        진행 중 차량 사진 원본을 받아 640px로 줄임(Actions 캐시, 실행당 최대 150장)
     ├─ next build       정적 사이트(output: export)
     └─ deploy.sh        gh-pages 브랜치로 push → GitHub Pages (원격 main이 이 실행의 커밋보다 앞서 있으면 건너뜀)
   모든 수집 작업은 ingest_runs에 호출 수·저장 건수·오류를 남긴다. API 호출은 실패하면 5·20·60초 뒤 다시 한다.
-  수집은 2026-12-20까지 Actions 러너에서 했지만 러너 → apis.data.go.kr 연결이 시간 초과돼 맥으로 옮겼다(docs/adr/0010).
-  수동 실행에서 collect를 켜면 러너에서 수집도 시도한다. 그때 수집이 실패하면 지난 DB로 빌드·배포하되 DB는 저장하지 않고 실행을 실패로 끝낸다.
+  수집이 실패하면 지난 DB로 빌드·배포하되 DB는 저장하지 않고 실행을 실패로 끝낸다.
   큐에 묶였던 옛 실행이 늦게 끝나 새 실행의 배포를 옛 빌드로 덮지 않게, 배포 직전에 원격 main이 이 실행의 커밋과 같은지 보고(scripts/is-latest-main.sh) 다르면 배포만 건너뛰고 요약에 이유를 남긴다. 사이트는 다음 실행이 새 코드로 배포한다.
 ```
 

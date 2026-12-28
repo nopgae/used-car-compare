@@ -1,6 +1,6 @@
 # 0010. 수집은 맥에서, GitHub Actions는 빌드·배포만
 
-- 상태: 채택 ([0002](0002-daily-run-on-github-actions.md)의 수집 부분을 대체)
+- 상태: 대체됨 → [0016](0016-collect-on-actions-again.md) (맥 자동 실행은 등록된 적이 없어 2026-12-22 이후 수집이 멈춰 있었음. 아래는 당시 결정 그대로. [0002](0002-daily-run-on-github-actions.md)의 수집 부분을 대체)
 - 날짜: 2026-12-21
 
 ## 맥락

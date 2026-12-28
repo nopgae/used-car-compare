@@ -6,9 +6,9 @@ import { modelGroup } from "./onbid.ts";
 // 되살린 옛 덤프에는 이 칸이 없다. 계열을 고치기 전에 불러야 한다.
 export async function keepPredictedGroup(db: Connection) {
   const [has] = await db.query<RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'predicted_group'");
-  if (has.length) return;
-  await db.query("ALTER TABLE listings ADD COLUMN predicted_group VARCHAR(50) NULL AFTER predicted_at");
-  await db.query("UPDATE listings SET predicted_group = model_group WHERE predicted_won IS NOT NULL");
+  if (!has.length) await db.query("ALTER TABLE listings ADD COLUMN predicted_group VARCHAR(50) NULL AFTER predicted_at");
+  // 칸이 있어도 빈 것은 채운다: 코드를 되돌린 동안 이 칸을 모르는 옛 코드가 남긴 예측, 칸만 만들고 멈춘 DB
+  await db.query("UPDATE listings SET predicted_group = model_group WHERE predicted_won IS NOT NULL AND predicted_group IS NULL");
 }
 
 export type Change = { table: string; from: string | null; to: string | null; rows: number };

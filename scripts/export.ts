@@ -35,12 +35,14 @@ modelsFile.groups = withYears(modelsFile.groups, usable(decodeBids(bidsFile)), c
 // 마감 지난 회차도 내보낸다: 빼는 것은 화면·MCP가 볼 때의 시각으로 하고(lib/live.ts openRounds), 앞 회차가 끝난 차인지도 이것으로 안다.
 // 되살린 덤프에 onbid_url 칸이 아직 없으면(다음 수집 전) 링크 없이 내보낸다
 const [hasUrl] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'onbid_url'");
+const [hasGroup] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'predicted_group'");
+const usedGroup = hasGroup.length ? "COALESCE(l.predicted_group, l.model_group)" : "l.model_group"; // 예측할 때 쓴 계열
 const [hasScrap] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'scrap_at'");
 const [live] = await db.query<mysql.RowDataPacket[]>(
   `SELECT CONCAT(cltr_mng_no, '~', pbct_cdtn_no) id, name, category, model_group, is_special, year, mileage_km, region, org,
           property_type, appraisal_won, min_bid_won, failed_rounds, LEFT(bid_start_at, 16) bid_start, LEFT(bid_end_at, 16) bid_end, img_url, ${hasUrl.length ? "onbid_url" : "NULL onbid_url"},
-          predicted_won, predicted_low, predicted_high
-   FROM listings WHERE last_seen_at = (SELECT MAX(last_seen_at) FROM listings)
+          predicted_won, predicted_low, predicted_high, ${usedGroup} used_group
+   FROM listings l WHERE last_seen_at = (SELECT MAX(last_seen_at) FROM listings)
    ORDER BY bid_end_at`,
 );
 // 마감 전에 폐차 조건을 표시해 둔 회차(details.ts)는 채점하지 않고 따로 센다. 결과가 나온 뒤에 알게 된 것은 성적에 그대로 둔다(docs/adr/0017)
@@ -50,7 +52,7 @@ const [[hasShadow]] = await db.query<mysql.RowDataPacket[]>("SELECT COUNT(*) n F
 const shadowCol = hasShadow.n ? "(SELECT s.predicted_won FROM shadow_predictions s WHERE s.cltr_mng_no = l.cltr_mng_no AND s.pbct_cdtn_no = l.pbct_cdtn_no AND s.predicted_at < b.opened_at)" : "NULL";
 // 예측을 남긴 회차가 낙찰되면 채점한다(같은 물건관리번호+공매조건번호). 예측 뒤 계열이 없어진 회차는 무효라 뺀다(lib/live.ts voidReason)
 const [scored] = await db.query<mysql.RowDataPacket[]>(
-  `SELECT CONCAT(l.cltr_mng_no, '~', l.pbct_cdtn_no) id, l.name, l.category, l.is_special, l.year, l.mileage_km, l.region, l.property_type, l.min_bid_won, l.img_url, l.model_group, LEFT(b.opened_at, 16) opened,
+  `SELECT CONCAT(l.cltr_mng_no, '~', l.pbct_cdtn_no) id, l.name, l.category, l.is_special, l.year, l.mileage_km, l.region, l.property_type, l.min_bid_won, l.img_url, ${usedGroup} model_group, LEFT(b.opened_at, 16) opened,
           l.predicted_won, l.predicted_low, l.predicted_high, b.price_won, LEFT(l.predicted_at, 16) predicted_at, ${shadowCol} shadow, ${scrapKnown} scrap
    FROM listings l JOIN bids b ON b.cltr_mng_no = l.cltr_mng_no AND b.pbct_cdtn_no = l.pbct_cdtn_no
    WHERE l.predicted_won IS NOT NULL AND l.model_group IS NOT NULL AND b.status_cd = '0010' AND b.price_won IS NOT NULL AND l.predicted_at < b.opened_at
@@ -73,7 +75,7 @@ const liveFile: LiveFile = {
     id: l.id, name: l.name, category: l.category, group: l.model_group, special: !!l.is_special, year: l.year, km: l.mileage_km,
     region: l.region, org: l.org, property: l.property_type, appraisal: num(l.appraisal_won), minBid: num(l.min_bid_won),
     failedRounds: l.failed_rounds, bidStart: l.bid_start, bidEnd: l.bid_end, predicted: price(l.predicted_won), low: price(l.predicted_low), high: price(l.predicted_high),
-    img: l.img_url, ...(l.onbid_url && { url: l.onbid_url }), ...(scrap && { scrap }), ...(unseen && { unseen }),
+    img: l.img_url, ...(l.onbid_url && { url: l.onbid_url }), ...(scrap && { scrap }), ...(unseen && { unseen }), ...(l.predicted_won !== null && l.model_group && l.used_group !== l.model_group && { regrouped: true as const }),
     };
   }),
   details: Object.fromEntries([...detailOf].filter(([id]) => liveIds.has(id))),

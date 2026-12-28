@@ -42,6 +42,8 @@ test("voidReason voids a kept prediction whose model group was later corrected a
   expect(voidReason(kept)).toBe(VOID_REASON);
   expect(liveEstimate(kept)).toBeNull();
   expect(voidReason({ ...kept, group: "K5" })).toBeNull();
+  expect(voidReason({ ...kept, group: "레이 전기", regrouped: true })).toBe(VOID_REASON);
+  expect(liveEstimate({ ...kept, group: "레이 전기", regrouped: true })).toBeNull();
   expect(liveEstimate({ ...kept, group: "K5", unseen: "기록 없음" })).toBeNull();
   expect(voidReason({ ...kept, group: "K5", unseen: "기록 없음" })).toBe("기록 없음");
   expect(liveEstimate({ ...kept, group: "K5" })).toEqual({ price: 13_051_301, low80: 8_014_243, high80: 21_254_217 });

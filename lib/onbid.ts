@@ -116,18 +116,35 @@ const NOT_DOMESTIC = /콰트로포르테/g;
 // 뒤는 막지 않는다(SM520 = SM5 2.0). "SM 5", "EQ 900"처럼 영문과 숫자 사이 띄어쓰기는 붙여서 본다.
 const latinName = (p: string) => new RegExp(`(?<![A-Z0-9])${p}`);
 
-// 전기·하이브리드·리무진(개조)은 같은 차체라도 값이 달라 계열을 나눈다.
-const variant = (t: string) =>
-  /전기|EV|일렉트릭|Z\.E/.test(t) ? " 전기" : /하이브리드|HEV/.test(t) ? " 하이브리드" : /리무진/.test(t) ? " 리무진" : "";
+// 전기만 나오는 차. 뒤에 ' 전기'를 붙이면 같은 차가 두 계열로 갈린다.
+// 수소: "특수 소형"의 띄어쓰기를 없애면 생기는 "수소"는 뺀다.
+const EV_ONLY = new Set(["블루온", "트위지"]);
+const HYDROGEN = /(?<!특)수소|FCEV/, HYBRID = /하이브|HEV|HYBRID/;
+// '전기'는 차를 가리킬 때만: 발전기 고장, 오송전기(기관), eVGT(디젤)는 전기차가 아니다.
+const ELECTRIC = /전기(?:자동|승용|승합|화물)?차|(?<!발)전기$|일렉트릭|ELECTRIC|(?<![A-Z])E\.?V(?![A-Z])|(?<![A-Z])Z\.?E(?![A-Z])/;
+// 연료 칸은 물건명에 아무 표시가 없을 때만 본다("레이" + 전기, "YF쏘나타" + 휘발유+전기).
+const FUEL_HYBRID = /하이브|(?:휘발|가솔린|LPG|엘피지).*전기|전기.*(?:휘발|가솔린|LPG|엘피지)/, FUEL_ELECTRIC = /^전기(?:자동차|차)?$/;
 
-export function modelGroup(...sources: (string | null)[]): string | null {
-  for (const s of sources) {
-    if (!s) continue;
+// 전기·하이브리드·수소·리무진(개조)은 같은 차체라도 값이 달라 계열을 나눈다. 모델명이 "레이"뿐이고 물건명에만 "전기차"가 적힌 차가 있어 모든 칸을 본다.
+function variant(texts: string[], fuel: string | null): string {
+  const any = (re: RegExp) => texts.some((t) => re.test(t)), f = (fuel ?? "").toUpperCase().replace(/\s+/g, "");
+  if (any(HYDROGEN) || f === "수소") return " 수소";
+  if (any(HYBRID)) return " 하이브리드"; // "하이브리드전기자동차"는 하이브리드다
+  if (any(ELECTRIC)) return " 전기";
+  return FUEL_HYBRID.test(f) ? " 하이브리드" : FUEL_ELECTRIC.test(f) ? " 전기" : any(/리무진/) ? " 리무진" : "";
+}
+
+export function modelGroup(model: string | null, name: string | null = null, fuel: string | null = null): string | null {
+  const texts = [model, name].flatMap((s) => {
+    if (!s) return [];
     let spaced = s.toUpperCase().replace(NOT_DOMESTIC, "").replace(/([A-Z]) +(?=\d)/g, "$1");
     for (const [re, to] of SPELLING) spaced = spaced.replace(re, to);
+    return [spaced];
+  });
+  for (const spaced of texts) {
     const t = spaced.replace(/\s+/g, "");
     const has = (p: string) => (/^[A-Z0-9]/.test(p) ? latinName(p).test(spaced) : t.includes(p));
-    for (const [group, pats] of GROUPS) if (pats.some(has)) return group + variant(t);
+    for (const [group, pats] of GROUPS) if (pats.some(has)) return EV_ONLY.has(group) ? group : group + variant(texts.map((x) => x.replace(/\s+/g, "")), fuel);
   }
   return null;
 }
@@ -169,7 +186,7 @@ export function toRow(it: OnbidItem, thisYear = new Date().getFullYear()): BidRo
     maker: normalizeMaker(text(it.cltrMkrNm), name, model),
     model,
     model_key: modelKey(model),
-    model_group: modelGroup(model, name),
+    model_group: modelGroup(model, name, fuel),
     is_special: isSpecial(category, model, name),
     year: year !== null && year >= 1970 && year <= thisYear + 1 ? year : null,
     mileage_km: inRange(mileage, 1, 2_000_000),
@@ -224,7 +241,7 @@ export function toListing(it: OnbidItem, thisYear = new Date().getFullYear()): L
     car_type: text(it.carVhknNm),
     maker: normalizeMaker(text(it.cltrMkrNm), name, model),
     model,
-    model_group: modelGroup(model, name),
+    model_group: modelGroup(model, name, fuel),
     is_special: isSpecial(category, model, name),
     year: year !== null && year >= 1970 && year <= thisYear + 1 ? year : null,
     mileage_km: inRange(int(it.drvDstc), 1, 2_000_000),

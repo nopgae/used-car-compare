@@ -10,6 +10,7 @@
     "test": "vitest run",
     "evaluate": "node --env-file=.env scripts/evaluate.ts",
     "ingest:stats": "node --env-file=.env scripts/ingest-stats.ts",
+    "regroup": "node --env-file=.env scripts/regroup.ts",
     "snapshot": "node --env-file=.env scripts/snapshot.ts",
     "details": "node --env-file=.env scripts/details.ts",
     "shadow": "node --env-file=.env scripts/shadow.ts",

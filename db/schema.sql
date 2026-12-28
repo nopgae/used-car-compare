@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS listings (
   predicted_high  BIGINT       NULL,
   predicted_n     INT          NULL,                 -- 예측에 쓴 학습 건수
   predicted_at    DATETIME     NULL,
+  predicted_group VARCHAR(50)  NULL,                 -- 예측할 때 쓴 모델 계열. 규칙을 고쳐 model_group이 바뀌어도 그대로 둔다. 옛 덤프에는 없어 lib/regroup.ts가 더한다
   PRIMARY KEY (cltr_mng_no, pbct_cdtn_no),
   KEY idx_end (bid_end_at)
 );

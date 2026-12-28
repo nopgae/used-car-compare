@@ -87,6 +87,7 @@ jobs:
         if: env.COLLECT == 'true'
         continue-on-error: true  # 온비드가 잠깐 안 될 때(재시도 5·20·60초 뒤에도 실패) 기존 DB로 빌드·배포는 계속한다
         run: |
+          npm run regroup  # 계열 규칙을 고쳤으면 옛 행도 맞춘다(같으면 아무것도 안 바꿈)
           npm run ingest -- "$(date -d '-2 month' +%Y-%m)"
           npm run ingest:stats -- "$(date -d '-3 month' +%Y-%m)"
           npm run snapshot

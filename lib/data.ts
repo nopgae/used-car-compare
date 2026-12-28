@@ -35,6 +35,7 @@ export type Listing = {
   url?: string; // 온비드 물건 상세. 2026-12-28 전에 수집한 것에는 없다
   scrap?: true; // 폐차 조건 매각이라 예상가를 내지 않은 차
   unseen?: string; // 낙찰 기록에 없는 연식이라 예상가를 내지 않은 까닭(lib/estimate.ts yearCheck)
+  regrouped?: true; // 예측한 뒤 계열이 다른 것으로 고쳐져 예상가가 무효인 차
   photo?: string; // scripts/photos.ts가 붙이는 줄인 사진 경로(사이트 기준)
 };
 

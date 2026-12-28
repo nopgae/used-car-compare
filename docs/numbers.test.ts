@@ -227,3 +227,12 @@ it("CHALLENGER.md 표 = data/challenger.json·bench-lightgbm.json", () => {
     expect(doc).toContain([w.floor.now, w.floor.pooled].map(p1).join(" | "));
   expect(doc).toContain(`| LightGBM | ${[...b.windows, b.pooled4].map((w: { medianApe: number }) => p1(w.medianApe)).join(" | ")} |`);
 });
+
+it("ADR 0020의 앞뒤 오차 = data/regroup.json", () => {
+  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  const doc = read("docs/adr/0020-electric-groups.md"), r = JSON.parse(read("data/regroup.json"));
+  for (const x of [r.test.all, r.test.touchedGroups, r.test.movedCars]) expect(doc).toContain(`| ${x.before.n.toLocaleString("en-US")} | ${p1(x.before.medianApe)} | ${p1(x.after.medianApe)} |`);
+  for (const g of ["투싼", "레이", "쏘나타", "아반떼", "레이 전기", "SM3 전기", "K5 하이브리드"].map((n) => r.groups.find((x: { group: string }) => x.group === n)))
+    expect(doc).toContain(`| ${g.group} | ${g.trainBefore.toLocaleString("en-US")} → ${g.trainAfter.toLocaleString("en-US")} | ${g.tested} | ${p1(g.medianApeBefore)} | ${p1(g.medianApeAfter)} |`);
+  expect([r.sales.all, r.sales.moved, r.sales.movedInTraining]).toEqual([47247, 104, 93]);
+});

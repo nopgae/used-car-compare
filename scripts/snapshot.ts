@@ -1,6 +1,7 @@
 // 진행 중 차량 공매를 모두 받아 listings에 upsert하고, 처음 보는 물건에는 그 시점의 예상 낙찰가를 기록한다.
 // 사용: npm run snapshot
 import mysql from "mysql2/promise";
+import { keepPredictedGroup } from "../lib/regroup.ts";
 import { dbConfig } from "../lib/db-config.ts";
 import { fit, floorAt, LOT_OR_SCRAP, predict, SALES_WHERE, type Fit, yearCheck } from "../lib/estimate.ts";
 import { toListing, type ListingRow } from "../lib/onbid.ts";
@@ -22,7 +23,7 @@ const COLS: (keyof ListingRow)[] = [
   "mileage_km", "fuel", "color", "region", "org", "property_type", "appraisal_won", "min_bid_won", "failed_rounds",
   "bid_start_at", "bid_end_at", "img_url", "onbid_url",
 ];
-const PRED = ["predicted_won", "predicted_low", "predicted_high", "predicted_n", "predicted_at"];
+const PRED = ["predicted_won", "predicted_low", "predicted_high", "predicted_n", "predicted_at", "predicted_group"];
 // 예측 컬럼은 UPDATE 목록에 없다 → 처음 넣은 값이 유지된다
 const UPSERT = `INSERT INTO listings (${[...COLS, "first_seen_at", "last_seen_at", ...PRED].join(",")}) VALUES ?
   ON DUPLICATE KEY UPDATE ${[...COLS.slice(2), "last_seen_at"].map((c) => `${c}=VALUES(${c})`).join(",")}`;
@@ -45,7 +46,7 @@ try {
     const nowSql = new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 19).replace("T", " ");
 
     const rows = listings.map((l) => {
-      let pred: (number | string | null)[] = [null, null, null, null, null];
+      let pred: (number | string | null)[] = PRED.map(() => null);
       if (!l.is_special && !LOT_OR_SCRAP.test(l.name) && l.model_group && l.year !== null && l.mileage_km !== null) {
         if (!fits.has(l.model_group)) fits.set(l.model_group, fit(byGroup.get(l.model_group) ?? []));
         const years = [...new Set((byGroup.get(l.model_group) ?? []).map((s) => s.year))].sort((a, b) => a - b);
@@ -54,7 +55,7 @@ try {
         const at = l.bid_end_at ? new Date(`${l.bid_end_at}Z`) : now;
         if (f && yearCheck({ group: l.model_group, years }, l.year).ok) {
           const p = floorAt(predict(f, l.year, l.mileage_km, at), l.min_bid_won);
-          pred = [Math.round(p.price), Math.round(p.low), Math.round(p.high), f.n, nowSql];
+          pred = [Math.round(p.price), Math.round(p.low), Math.round(p.high), f.n, nowSql, l.model_group];
         }
       }
       return [...COLS.map((c) => l[c]), nowSql, nowSql, ...pred];
@@ -62,8 +63,9 @@ try {
     // 되살린 옛 덤프에는 이 칸이 없다
     const [has] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'onbid_url'");
     if (!has.length) await db.query("ALTER TABLE listings ADD COLUMN onbid_url VARCHAR(300) NULL AFTER img_url");
+    await keepPredictedGroup(db); // 아래에서 계열이 새 규칙으로 바뀌기 전에
     if (rows.length) await db.query(UPSERT, [rows]);
-    const predicted = rows.filter((r) => r[r.length - 5] !== null).length;
+    const predicted = rows.filter((r) => r[r.length - PRED.length] !== null).length;
     console.log(`진행 중 ${total}건, 저장 ${rows.length}건(장비 제외), 예측 가능 ${predicted}건, API ${calls}회`);
     return { calls, rows: rows.length };
   });

@@ -89,6 +89,29 @@ describe("modelGroup / isSpecial", () => {
     expect(modelGroup("카니발 하이리무진")).toBe("카니발 리무진");
   });
 
+  it("전기·하이브리드·수소는 모델명, 물건명, 연료 칸을 모두 보고 나눈다(실제 물건명)", () => {
+    expect(modelGroup("레이", "기아 전기차 레이 50cc/16.4kwh")).toBe("레이 전기");
+    expect(modelGroup("레이", "기아 경형 승용 레이 50cc", "전기")).toBe("레이 전기");
+    expect(modelGroup("SM3 ZE", "르노(주) 중형 승용 SM3 ZE 74cc")).toBe("SM3 전기");
+    expect(modelGroup("쏘울 E.V.", "기아 중형차 쏘울 E.V. 75cc")).toBe("쏘울 전기");
+    expect(modelGroup("투싼(수소)", "현대자동차 중형 승용 투싼(수소) 0cc", "수소")).toBe("투싼 수소");
+    expect(modelGroup("투싼(TUCSON) 수소연료전지", "현대 전기차 투싼(TUCSON) 수소연료전지 5.3cc")).toBe("투싼 수소");
+    expect(modelGroup("쏘나타", "쏘나타 하이브리드 54소1980", "휘발유")).toBe("쏘나타 하이브리드");
+    expect(modelGroup("YF소나타", "현대자동차 승용 YF소나타 1999cc", "휘발유, 전기")).toBe("쏘나타 하이브리드");
+    expect(modelGroup("베르나, 하이브리드전기자동차")).toBe("베르나 하이브리드");
+    expect(modelGroup("K5 하이브리드", "기아자동차 중형 승용 K5 하이브리드 1999cc", "전기")).toBe("K5 하이브리드"); // 이름이 연료 칸보다 먼저
+  });
+
+  it("전기차가 아닌데 글자만 비슷한 것은 나누지 않는다(실제 물건명)", () => {
+    expect(modelGroup("아반떼", "현대 아반떼 2014년 65버4590 200,330Km 발전기(알터네이터)고장", "휘발유")).toBe("아반떼");
+    expect(modelGroup("마이티", "오송전기 중형 화물 마이티 2004년 3,298cc", "경유")).toBe("마이티");
+    expect(modelGroup("투싼", "현대자동차 일반승용차, 투싼, eVGT, 4WD, A/T, 1,995cc")).toBe("투싼");
+    expect(modelGroup("그레이스장축3밴(GRACE VAN)", null, "경유")).toBe("그레이스");
+    expect(modelGroup("그랜드 스타렉스", "현대자동차 특수 소형 그랜드 스타렉스 2497cc", "경유(디젤)")).toBe("그랜드스타렉스");
+    expect(modelGroup("모닝밴", "기아 경차 모닝밴 998cc/0.48kwh")).toBe("모닝"); // 휘발유차에도 kwh가 적힌 공고가 있다
+    expect(["블루온", "블루온EV(전기차)"].map((m) => modelGroup(m, null, "전기"))).toEqual(["블루온", "블루온"]); // 전기만 나오는 차는 하나로
+  });
+
   it("모델명에 계열이 없으면 물건명에서 찾는다", () => {
     expect(modelGroup(null, "기아자동차 대형 승용 카니발 2,199cc")).toBe("카니발");
   });

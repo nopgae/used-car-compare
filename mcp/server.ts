@@ -211,7 +211,7 @@ export function createServer(getData: () => Promise<Data>, now = () => new Date(
         soldAtFirstRoundRate: c.soldAtFirstRate, priceToEstimateMedian: c.priceToEstimate, priceToFirstMinBidMedian: c.priceToFirstMinBid,
         note: `묶음 경계가 흐림(실루엣 최고 ${best}, 1에 가까울수록 또렷). 참고용이고 실제 비교는 아래 사례가 낫다.`,
       },
-      recentSales: { asOf: d.bidsAt, rule: "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순", rows: sales.map((s) => ({ opened: s.opened.slice(0, 10), name: s.name, year: s.year, km: s.km, price: s.price, property: s.property })) },
+      recentSales: { asOf: d.bidsAt, rule: "같은 계열, 연식 ±1년, 주행거리 ±30%, 최근 순", rows: sales.map((s) => ({ opened: s.opened.slice(0, 10), name: s.name, year: s.year, km: s.km, price: s.price, property: s.property, minBid: s.minBid, appraisal: s.appraisal })) },
     });
   });
 

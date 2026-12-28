@@ -52,10 +52,15 @@ export const whyNone = (c: Car) => c.estimateVoid
   ?? (c.year === null || c.km === null ? "연식이나 주행거리가 비어 있어 예상가 없음" : c.group === null ? "같은 모델의 판매 기록이 부족해 예상가 없음" : "판매 기록이 부족하거나 특수하게 개조한 차라 예상가 없음");
 
 const span = (v: number[]) => { const a = Math.min(...v), b = Math.max(...v); return won(a) === won(b) ? won(a) : `${won(a)}~${won(b)}`; };
-// 사례의 절반 이상이 최저입찰가보다 싸게 팔렸으면 말한다. 까닭은 도구 결과에 없다(사례의 최저입찰가와 공고 조건이 안 온다)
-export function lowCases(prices: number[], minBid: number | null): string | null {
-  const low = minBid === null ? [] : prices.filter((p) => p < minBid);
-  return low.length && low.length * 2 >= prices.length ? `비슷한 차 ${prices.length}건 중 ${low.length}건은 이 차의 최저입찰가 ${won(minBid)}보다 싸게 팔렸습니다(${span(low)}). 왜 쌌는지는 이 자료에 없습니다.` : null;
+type Sale = Pick<SimilarResult["recentSales"]["rows"][number], "price" | "minBid" | "appraisal">;
+// 사례의 절반 이상이 최저입찰가보다 싸게 팔렸으면 말한다. 까닭은 그 사례의 감정가와 최저입찰가로 갈리는 데까지만: 왜 감정가가 낮았는지는 자료에 없다
+export function lowCases(sales: Sale[], minBid: number | null): string | null {
+  const low = minBid === null ? [] : sales.filter((s) => s.price < minBid);
+  if (!low.length || low.length * 2 < sales.length) return null;
+  const cheap = low.filter((s) => s.appraisal !== null && s.appraisal < minBid!).length;
+  const cut = low.filter((s) => s.appraisal !== null && s.appraisal >= minBid! && s.minBid !== null && s.minBid < s.appraisal && s.minBid < minBid!).length;
+  const why = [cheap && `${cheap}건은 감정가부터 그보다 낮았습니다`, cut && `${cut}건은 최저입찰가를 감정가보다 낮춰 나왔습니다`, low.length - cheap - cut && `${low.length - cheap - cut}건은 까닭을 알 수 없습니다`].filter(Boolean);
+  return `비슷한 차 ${sales.length}건 중 ${low.length}건은 이 차의 최저입찰가 ${won(minBid)}보다 싸게 팔렸습니다(${span(low.map((s) => s.price))}). ${why.map((w) => `${w}.`).join(" ")}`;
 }
 
 type Est = { price: number; low80: number | null; high80: number | null };
@@ -111,7 +116,7 @@ export function Estimate({ r, host }: { r: EstimateResult; host: Host }) {
         <RangeBar e={r.estimate} sold={sold} floor={r.floorAppliedAt} />
         <Key floor={r.floorAppliedAt !== null} />
         {sold.length > 0 && <p className="meta">실제 사례 {sold.length}건: {span(sold)}</p>}
-        {lowCases(sold, r.floorAppliedAt) && <p className="note">{lowCases(sold, r.floorAppliedAt)}</p>}
+        {lowCases(cases.data?.recentSales.rows ?? [], r.floorAppliedAt) && <p className="note">{lowCases(cases.data?.recentSales.rows ?? [], r.floorAppliedAt)}</p>}
         <h2>얼마나 맞나</h2>
         <dl className="prices three">
           <div><dt>오차 중앙값</dt><dd>{p1(v.medianAbsPctError)}</dd></div>
@@ -225,7 +230,7 @@ export function Compare({ cars, host, back }: { cars: [Car, Car]; host: Host; ba
             {all.length > 0 && row("한눈에(두 차 같은 눈금)", (c, i) => wait(i, now[i], () => <RangeBar e={now[i].data!.estimate} sold={prices(i)} floor={c.minBid} all={all} />))}
             {row("이 계산의 오차 중앙값", (_, i) => wait(i, now[i], () => p1(now[i].data!.validation.medianAbsPctError)))}
             {row("실제 낙찰 사례(최근 순)", (c, i) => wait(i, sold[i], () => {
-              const rows = sold[i].data!.recentSales.rows, low = lowCases(prices(i), c.minBid);
+              const rows = sold[i].data!.recentSales.rows, low = lowCases(rows, c.minBid);
               const li = (s: (typeof rows)[number], k: number) => <li key={k}>{won(s.price)} <small>({s.opened}, {s.year ?? "-"}년식, {km(s.km)})</small></li>;
               return rows.length ? <>{rows.length}건, {span(prices(i))}<ul className="plain">{rows.slice(0, 3).map(li)}</ul>{rows.length > 3 && <details><summary>나머지 {rows.length - 3}건</summary><ul className="plain">{rows.slice(3).map(li)}</ul></details>}{low && <small className="why">{low}</small>}</> : "없음";
             }))}

@@ -853,6 +853,34 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "minBid": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "원"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "그 낙찰의 최저입찰가(원). null이면 비공개"
+                  },
+                  "appraisal": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "원"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "그 차의 감정가(원). null이면 자료에 없음"
                   }
                 },
                 "required": [
@@ -861,7 +889,9 @@
                   "year",
                   "km",
                   "price",
-                  "property"
+                  "property",
+                  "minBid",
+                  "appraisal"
                 ],
                 "additionalProperties": false
               }

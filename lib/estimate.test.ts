@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseline, features, fit, floorAt, LOT_OR_SCRAP, predict, solve, withMinBid, type Sale } from "./estimate.ts";
+import { baseline, features, fit, floorAt, LOT_OR_SCRAP, predict, solve, withMinBid, yearCheck, type Sale } from "./estimate.ts";
 
 describe("solve", () => {
   it("정확히 맞는 선형식을 복원한다", () => {
@@ -73,4 +73,11 @@ describe("LOT_OR_SCRAP", () => {
     for (const name of ["기아자동차 대형 승용 카니발 2,199cc", "봉고Ⅲ 1톤", "현대 중형차 그랜드스타렉스 2497cc", "에이엠5톤 압축식진개차"])
       expect(LOT_OR_SCRAP.test(name), name).toBe(false);
   });
+});
+
+it("yearCheck: 기록에 없는 연식은 두 해 이상 새 차·더 오래된 차면 막고, 한 해 새 차·빈 연식이면 알린다", () => {
+  const m = { group: "토스카", years: [2006, 2007, 2009, 2010] };
+  expect([2005, 2006, 2008, 2010, 2011, 2012, 2019].map((y) => [y, yearCheck(m, y).ok, yearCheck(m, y).note !== null])).toEqual([
+    [2005, false, true], [2006, true, false], [2008, true, true], [2010, true, false], [2011, true, true], [2012, false, true], [2019, false, true]]);
+  expect(yearCheck({ group: "토스카" }, 2019)).toEqual({ ok: true, note: null });
 });

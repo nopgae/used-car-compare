@@ -4,7 +4,8 @@ import mysql from "mysql2/promise";
 import { dbConfig } from "../lib/db-config.ts";
 import { BID_COLS, decodeBids, type BidsFile, type LiveFile, type SimilarFile } from "../lib/data.ts";
 import { isScrap, type CarDetail } from "../lib/detail.ts";
-import { similarSales } from "../lib/estimate.ts";
+import { similarSales, yearCheck } from "../lib/estimate.ts";
+import { usable, withYears } from "../lib/mlops.ts";
 import { MODELS_DIR, siteModels } from "../lib/registry.ts";
 
 const db = await mysql.createConnection({ ...dbConfig(), dateStrings: true });
@@ -27,6 +28,7 @@ const bidsFile: BidsFile = {
 
 // 계수는 승격된 버전 그대로 내보낸다: 여기서 다시 학습하지 않는다(docs/MLOPS.md)
 const { card, file: modelsFile } = siteModels(MODELS_DIR, generatedAt);
+modelsFile.groups = withYears(modelsFile.groups, usable(decodeBids(bidsFile)), card.data.through);
 
 // 가장 최근 수집의 목록에 있던 회차만: 뒤 회차까지 미리 공고된 차가 먼저 낙찰되거나 공고가 취소되면 온비드 목록에서 빠지는데,
 // 마감 시각만 보면 몇 주 뒤 마감인 그 회차들이 계속 '입찰 중'으로 남는다. 한 번 수집한 행은 last_seen_at이 모두 같다(snapshot.ts).
@@ -65,12 +67,13 @@ const [runs] = await db.query<mysql.RowDataPacket[]>(
 const liveFile: LiveFile = {
   generatedAt,
   listings: live.map((l) => {
-    const scrap = isScrap(l.name, detailOf.get(l.id.split("~")[0])), price = (v: unknown) => (scrap ? null : num(v));
+    const scrap = isScrap(l.name, detailOf.get(l.id.split("~")[0])), m = l.is_special || l.year === null ? undefined : modelsFile.groups.find((g) => g.group === l.model_group);
+    const known = m ? yearCheck(m, l.year) : null, unseen = !scrap && known && !known.ok ? known.note! : null, price = (v: unknown) => (scrap || unseen ? null : num(v));
     return {
     id: l.id, name: l.name, category: l.category, group: l.model_group, special: !!l.is_special, year: l.year, km: l.mileage_km,
     region: l.region, org: l.org, property: l.property_type, appraisal: num(l.appraisal_won), minBid: num(l.min_bid_won),
     failedRounds: l.failed_rounds, bidStart: l.bid_start, bidEnd: l.bid_end, predicted: price(l.predicted_won), low: price(l.predicted_low), high: price(l.predicted_high),
-    img: l.img_url, ...(l.onbid_url && { url: l.onbid_url }), ...(scrap && { scrap }),
+    img: l.img_url, ...(l.onbid_url && { url: l.onbid_url }), ...(scrap && { scrap }), ...(unseen && { unseen }),
     };
   }),
   details: Object.fromEntries([...detailOf].filter(([id]) => liveIds.has(id))),

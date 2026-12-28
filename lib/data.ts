@@ -25,7 +25,7 @@ export function decodeBids(file: BidsFile): Bid[] {
   });
 }
 
-export type GroupModel = { group: string; n: number; coef: number[]; sd: number };
+export type GroupModel = { group: string; n: number; coef: number[]; sd: number; years?: number[] }; // years: 학습한 낙찰에 있는 연식(작은 것부터). scripts/export.ts가 붙인다
 export type ModelsFile = { generatedAt: string; groups: GroupModel[] };
 
 export type Listing = {
@@ -34,6 +34,7 @@ export type Listing = {
   failedRounds: number | null; bidEnd: string | null; bidStart?: string | null; predicted: number | null; low: number | null; high: number | null; img: string | null;
   url?: string; // 온비드 물건 상세. 2026-12-28 전에 수집한 것에는 없다
   scrap?: true; // 폐차 조건 매각이라 예상가를 내지 않은 차
+  unseen?: string; // 낙찰 기록에 없는 연식이라 예상가를 내지 않은 까닭(lib/estimate.ts yearCheck)
   photo?: string; // scripts/photos.ts가 붙이는 줄인 사진 경로(사이트 기준)
 };
 

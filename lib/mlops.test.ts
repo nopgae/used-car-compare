@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bid, Scored } from "./data.ts";
-import { biasNote, checkData, cutoffs, drift, gate, guess, guessFolds, lastSale, LIMITS, psi, score, trainFolds, trainGroups, usable, type Usable } from "./mlops.ts";
+import { biasNote, checkData, cutoffs, drift, gate, guess, guessFolds, lastSale, LIMITS, psi, score, trainFolds, trainGroups, usable, withYears, type Usable } from "./mlops.ts";
 import { fakeBids } from "./mlops.fixture.ts";
 
 const bids = fakeBids();
@@ -161,4 +161,12 @@ it("biasNote: 100건부터, 드리프트 기준을 넘게 치우칠 때만, 방�
   expect(biasNote(rows(100, 100))!.short).toBe("최근 실제보다 중앙값 15% 높게 나옴");
   expect(biasNote(rows(100, 100))!.full).toContain("100건(2026-12-01~2026-12-24 개찰)을 실제 낙찰가와 비교하니 중앙값으로 15% 높았습니다");
   expect(biasNote(rows(100, 230))!.full).toContain("50% 낮았습니다");
+});
+
+it("withYears: 학습에 쓴 날까지의 낙찰에 있는 연식만 붙이고 계수는 그대로 둔다", () => {
+  const sales = usable(bids), groups = trainGroups(sales), g = groups[0], mine = sales.filter((s) => s.group === g.group);
+  const through = mine.map((s) => s.soldAt.toISOString()).sort()[mine.length >> 1];
+  const { years, ...rest } = withYears(groups, sales, through)[0];
+  expect(rest).toEqual(g);
+  expect(years).toEqual([...new Set(mine.filter((s) => s.soldAt.toISOString() <= through).map((s) => s.year))].sort((a, b) => a - b));
 });

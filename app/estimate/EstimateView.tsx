@@ -2,7 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import clusterFile from "../../data/clusters.json";
 import { clusterOf } from "../../lib/cluster";
-import { features, predict, similarSales } from "../../lib/estimate";
+import { features, predict, similarSales, yearCheck } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
 import { biasNote } from "../../lib/mlops";
 import { formQuery, useBids, useLive, useModels } from "../../lib/useData";
@@ -24,7 +24,9 @@ export function EstimateView() {
   const m = models.groups.find((g) => g.group === group);
 
   let result: React.ReactNode = null;
-  if (m && year !== null && mileage !== null) {
+  const known = m && year !== null ? yearCheck(m, year) : null;
+  if (known && !known.ok && mileage !== null) result = <section className="estimate"><p>{known.note}</p></section>;
+  else if (m && year !== null && mileage !== null) {
     const p = predict(m, year, mileage, new Date());
     // 시세는 시점에 따라 움직이므로 비슷한 조건 안에서 최근 거래부터 보여준다(bids.json은 최신순)
     const similar = similarSales(bids ?? [], group, year, mileage);
@@ -35,6 +37,7 @@ export function EstimateView() {
       <section className="estimate">
         <p className="big">예상 공매 낙찰가 <strong>{won(p.price)}</strong></p>
         <p>80% 범위: {won(p.low)} ~ {won(p.high)} · {group} 일반 차량 낙찰 {m.n.toLocaleString()}건으로 학습</p>
+        {known?.note && <p className="note">{known.note}</p>}
         {bias && <p className="note">같은 식으로 진행 중 공매에 {bias.full}</p>}
         <p>
           비슷한 차 묶음 {cl.id + 1}번에 가깝습니다(차령 {cl.age!.toFixed(1)}년 · {km(cl.km)} · 추정 시세 {won(cl.estimate)} 안팎, {cl.n.toLocaleString()}대).

@@ -2,7 +2,7 @@
 // 사용: npm run snapshot
 import mysql from "mysql2/promise";
 import { dbConfig } from "../lib/db-config.ts";
-import { fit, floorAt, LOT_OR_SCRAP, predict, SALES_WHERE, type Fit } from "../lib/estimate.ts";
+import { fit, floorAt, LOT_OR_SCRAP, predict, SALES_WHERE, type Fit, yearCheck } from "../lib/estimate.ts";
 import { toListing, type ListingRow } from "../lib/onbid.ts";
 import { allPages, fetchPage } from "../lib/onbid-api.ts";
 import { logged } from "../lib/runs.ts";
@@ -48,10 +48,11 @@ try {
       let pred: (number | string | null)[] = [null, null, null, null, null];
       if (!l.is_special && !LOT_OR_SCRAP.test(l.name) && l.model_group && l.year !== null && l.mileage_km !== null) {
         if (!fits.has(l.model_group)) fits.set(l.model_group, fit(byGroup.get(l.model_group) ?? []));
+        const years = [...new Set((byGroup.get(l.model_group) ?? []).map((s) => s.year))].sort((a, b) => a - b);
         const f = fits.get(l.model_group);
         // 마감 시점 시세로 예측. 학습 쪽(opened_at)과 같은 방식으로 한국 시각을 그대로 읽는다
         const at = l.bid_end_at ? new Date(`${l.bid_end_at}Z`) : now;
-        if (f) {
+        if (f && yearCheck({ group: l.model_group, years }, l.year).ok) {
           const p = floorAt(predict(f, l.year, l.mileage_km, at), l.min_bid_won);
           pred = [Math.round(p.price), Math.round(p.low), Math.round(p.high), f.n, nowSql];
         }

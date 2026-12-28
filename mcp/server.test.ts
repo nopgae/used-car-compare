@@ -32,7 +32,7 @@ const data: Data = {
       listing({ id: "2026-1200-000003~1", bidEnd: "2026-12-19 11:00" }), // 이미 마감
     ],
   },
-  models: { generatedAt: "2026-12-20", groups: [{ group: "쏘나타", n: 500, coef: [20, -0.1, -0.3, 0.002], sd: 0.45 }] },
+  models: { generatedAt: "2026-12-20", groups: [{ group: "쏘나타", n: 500, coef: [20, -0.1, -0.3, 0.002], sd: 0.45, years: [2010, 2014, 2015, 2016, 2017] }] },
   metrics: json("data/metrics.json"), clusters: json("data/clusters.json"), timing: json("data/timing-ci.json"),
 };
 
@@ -55,6 +55,16 @@ describe("MCP 서버", () => {
     expect(tools.map((t) => t.name).sort()).toEqual(["estimate_price", "query_ontology", "sale_timing", "search_auctions", "search_docs", "similar_cars", "verify_quote"]);
     for (const t of tools) expect(t.description!.length).toBeGreaterThan(40);
     expect(tools.find((t) => t.name === "estimate_price")!.inputSchema.required).toEqual(["group", "year", "km"]);
+  });
+
+  it("낙찰 기록에 없는 연식은 값을 내지 않거나(두 해 이상 새 차, 더 오래된 차) 알림을 붙인다", async () => {
+    for (const [tool, year] of [["estimate_price", 2019], ["estimate_price", 2009], ["similar_cars", 2019]] as const) {
+      const r = await call(tool, { group: "쏘나타", year, km: 50_000 });
+      expect(r.isError, `${tool} ${year}`).toBe(true);
+      expect(r.text).toContain("2010~2017년식");
+    }
+    for (const year of [2018, 2012]) expect((await call("estimate_price", { group: "쏘나타", year, km: 50_000 })).body().caution).toContain("낙찰 기록이 없어");
+    expect((await call("estimate_price", { group: "쏘나타", year: 2016, km: 50_000 })).body().caution).not.toContain("기록이 없어");
   });
 
   it("폐차 조건 매각은 예상가 대신 이유를 주고, 추정을 권하지 않는다", async () => {

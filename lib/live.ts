@@ -66,7 +66,7 @@ export const photoUrl = (thumb: string, n = thumbSn(thumb)) =>
 export const VOID_REASON = "계열 오분류로 이 예측은 무효(처음 값은 기록으로 남김)";
 // 폐차 조건 매각(lib/detail.ts isScrap)은 내보낼 때부터 예상가를 뺀다(scripts/export.ts).
 export const SCRAP_REASON = "폐차 조건 매각: 예상가 없음";
-export const voidReason = (l: Pick<Listing, "predicted" | "group" | "scrap">) => (l.scrap ? SCRAP_REASON : l.predicted !== null && !l.group ? VOID_REASON : null);
+export const voidReason = (l: Pick<Listing, "predicted" | "group" | "scrap" | "unseen">) => (l.scrap ? SCRAP_REASON : l.unseen ? l.unseen : l.predicted !== null && !l.group ? VOID_REASON : null);
 // MCP 도구(search_auctions·query_ontology)가 같은 모양으로 돌려주는 회차 추정값
 export const liveEstimate = (l: Listing) =>
   l.predicted === null || voidReason(l) ? null : { price: l.predicted, low80: l.low, high80: l.high };

@@ -73,6 +73,7 @@ export function CarView() {
           {!ended && state === "unknown" && <p className="note"><strong>앞 회차가 이미 끝났습니다.</strong> 거기서 낙찰됐으면 이 회차는 열리지 않습니다.</p>}
           {l.url ? <a className="open-notice" href={l.url} target="_blank" rel="noopener noreferrer">온비드 공고 보기 ↗</a>
             : <p className="summary">온비드 공고 주소를 아직 받지 못했습니다. 물건관리번호 {item}</p>}
+          <p><Link href={`/advice?id=${encodeURIComponent(item)}`}>얼마까지 적어도 될까? 입찰 판단 →</Link></p>
         </div>
       </div>
 

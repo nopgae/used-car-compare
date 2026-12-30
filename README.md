@@ -39,7 +39,7 @@ MySQL 8.4 (덤프는 data 브랜치)
 | 무엇 | 값 | 출처 |
 |---|---|---|
 | 수집한 공매 결과 | 79,277건(그중 낙찰가가 있는 낙찰 47,047건), 2018-01-02 ~ 2026-12-16 개찰 | 2026-12-17 수집 기준 DB |
-| 테스트 | Vitest 172개 | `npm test` |
+| 테스트 | Vitest 185개 | `npm test` |
 | 낙찰가 추정 오차 중앙값: 2026-06-16~12-16 낙찰 1,724건을 그 전 데이터로만 학습해 맞힘 | 24.3% (기존 연식 ±2년 평균 방식 48.2%), 80% 범위 적중 80.8% | `data/metrics.json` |
 | 같은 기간 최저입찰가가 있는 1,476건, 그 회차 최저입찰가를 하한으로 | 20.4% | `data/metrics.json` |
 | 1회차에 낙찰되는 비율(물건 44,239개) | 83.6% (95% 구간 83.3~84.0%) | `data/timing-ci.json` |
@@ -104,6 +104,7 @@ npx next build && scripts/deploy.sh   # 정적 빌드 후 GitHub Pages(gh-pages 
 | `/estimate` | 모델 계열·연식·주행거리로 예상 낙찰가와 80% 범위, 비슷한 최근 사례, 기간별 검증표, 비슷한 차 묶음(k-평균) |
 | `/timing` | 낙찰까지 걸린 회차·기간(누적 낙찰 비율), 유찰 뒤 최저입찰가 인하율, 시세 대비 최저입찰가와 낙찰 속도 |
 | `/live` | 진행 중 공매와 예상 낙찰가, 공고에 적힌 차 상태·주의 조건(원문), 감정평가서 링크, 예측 성적표(마감 전 예측 vs 실제), 수집 이력 |
+| `/advice` | 입찰 판단: 공고 글에서 고칠 곳을 규칙으로 찾고, 사용자가 넣은 소매가에서 수리비·세금·탁송비를 빼 얼마까지 적어도 되는지 계산. 정해진 질문 6가지에 답함(AI 아님) |
 | `/car?id=물건관리번호` | 차 한 대: 사진, 온비드 공고, 예상가와 근거, 비슷한 낙찰 사례, 회차별 최저입찰가, 주의 조건 |
 | `/results` | 끝난 경매의 사진, 마감 전에 남긴 예상가와 실제 낙찰가 |
 | `/trends` | 월별 낙찰 건수, 감정가 대비 낙찰가율, 전국 중고차 성능점검 건수 |
@@ -133,7 +134,7 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 예약. GitHub 
 - 언어·프레임워크: TypeScript, Next.js 16(정적 export), React 19
 - DB: MySQL 8.4 (Docker), 드라이버 `mysql2`, SQL 직접 작성
 - 에이전트 도구: MCP 서버 `mcp/server.ts`(공식 TypeScript SDK, stdio, 도구 7개)와 Agent Skill `skills/onbid-auction/SKILL.md` — 아래 'Claude Code / Claude Desktop에 연결'
-- 테스트: Vitest 172개 (`npm test`, main에 올릴 때마다 `.github/workflows/test.yml`이 돌림)
+- 테스트: Vitest 185개 (`npm test`, main에 올릴 때마다 `.github/workflows/test.yml`이 돌림)
 - 차트: 라이브러리 없이 SVG
 
 ## 낙찰가 추정과 검증

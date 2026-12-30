@@ -39,7 +39,7 @@ const [hasGroup] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM list
 const usedGroup = hasGroup.length ? "COALESCE(l.predicted_group, l.model_group)" : "l.model_group"; // 예측할 때 쓴 계열
 const [hasScrap] = await db.query<mysql.RowDataPacket[]>("SHOW COLUMNS FROM listings LIKE 'scrap_at'");
 const [live] = await db.query<mysql.RowDataPacket[]>(
-  `SELECT CONCAT(cltr_mng_no, '~', pbct_cdtn_no) id, name, category, model_group, is_special, year, mileage_km, region, org,
+  `SELECT CONCAT(cltr_mng_no, '~', pbct_cdtn_no) id, name, category, model_group, is_special, year, mileage_km, fuel, region, org,
           property_type, appraisal_won, min_bid_won, failed_rounds, LEFT(bid_start_at, 16) bid_start, LEFT(bid_end_at, 16) bid_end, img_url, ${hasUrl.length ? "onbid_url" : "NULL onbid_url"},
           predicted_won, predicted_low, predicted_high, ${usedGroup} used_group
    FROM listings l WHERE last_seen_at = (SELECT MAX(last_seen_at) FROM listings)
@@ -72,7 +72,7 @@ const liveFile: LiveFile = {
     const scrap = isScrap(l.name, detailOf.get(l.id.split("~")[0])), m = l.is_special || l.year === null ? undefined : modelsFile.groups.find((g) => g.group === l.model_group);
     const known = m ? yearCheck(m, l.year) : null, unseen = !scrap && known && !known.ok ? known.note! : null, price = (v: unknown) => (scrap || unseen ? null : num(v));
     return {
-    id: l.id, name: l.name, category: l.category, group: l.model_group, special: !!l.is_special, year: l.year, km: l.mileage_km,
+    id: l.id, name: l.name, category: l.category, group: l.model_group, special: !!l.is_special, year: l.year, km: l.mileage_km, fuel: l.fuel,
     region: l.region, org: l.org, property: l.property_type, appraisal: num(l.appraisal_won), minBid: num(l.min_bid_won),
     failedRounds: l.failed_rounds, bidStart: l.bid_start, bidEnd: l.bid_end, predicted: price(l.predicted_won), low: price(l.predicted_low), high: price(l.predicted_high),
     img: l.img_url, ...(l.onbid_url && { url: l.onbid_url }), ...(scrap && { scrap }), ...(unseen && { unseen }), ...(l.predicted_won !== null && l.model_group && l.used_group !== l.model_group && { regrouped: true as const }),

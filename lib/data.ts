@@ -32,6 +32,7 @@ export type Listing = {
   id: string; name: string; category: string | null; group: string | null; special: boolean; year: number | null; km: number | null;
   region: string | null; org: string | null; property: string | null; appraisal: number | null; minBid: number | null;
   failedRounds: number | null; bidEnd: string | null; bidStart?: string | null; predicted: number | null; low: number | null; high: number | null; img: string | null;
+  fuel?: string | null; // 2026-12-30 전에 내보낸 파일에는 없다
   url?: string; // 온비드 물건 상세. 2026-12-28 전에 수집한 것에는 없다
   scrap?: true; // 폐차 조건 매각이라 예상가를 내지 않은 차
   unseen?: string; // 낙찰 기록에 없는 연식이라 예상가를 내지 않은 까닭(lib/estimate.ts yearCheck)

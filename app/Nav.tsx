@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  ["/", "🇰🇷 한국 (온비드)"], ["/live", "진행 중 공매"], ["/results", "낙찰 결과"], ["/estimate", "시세 추정"],
+  ["/", "🇰🇷 한국 (온비드)"], ["/live", "진행 중 공매"], ["/advice", "입찰 판단"], ["/results", "낙찰 결과"], ["/estimate", "시세 추정"],
   ["/timing", "낙찰까지 기간"], ["/trends", "거래 동향"], ["/agent", "에이전트 기록"], ["/docs-search", "문서 검색"], ["/us", "🇺🇸 미국 (개발 예정)"],
 ] as const;
 

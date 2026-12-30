@@ -1,0 +1,91 @@
+/* 입찰 판단(/advice)만 쓴다. globals.css에 넣으면 MCP 화면(mcp/app/view.html)에도 묶인다 */
+.advice h1 { margin: 0 0 4px; font-size: 24px; }
+.advice h2 { font-size: 17px; margin: 0 0 6px; }
+.advice h2 small { font-size: 15px; font-weight: 600; color: var(--accent); margin-left: 6px; }
+.advice section { margin: 0 0 24px; }
+.advice section p { margin: 4px 0 8px; }
+.advice .summary { font-size: 13px; }
+.advice .links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.advice .links a { display: inline-flex; align-items: center; min-height: 44px; }
+.advice .button { padding: 0 16px; border-radius: 6px; background: var(--accent); color: var(--bg); font-weight: 700; text-decoration: none; }
+.advice-head { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 4px 20px; margin-bottom: 20px; }
+.advice-head p { margin: 4px 0; }
+.advice-head .card { align-self: start; }
+.advice-cols { display: grid; gap: 0 32px; }
+.advice-cols > div { min-width: 0; }
+/* 넓은 화면: 오른쪽 칸을 고치는 동안 결과 상자가 보이게 고정한다. 상자가 화면보다 길면 상자 안에서 넘긴다 */
+@media (min-width: 900px) {
+  .advice-cols { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .advice .verdict { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+}
+@media (max-width: 600px) { .advice-head { grid-template-columns: 112px minmax(0, 1fr); gap: 0 12px; } .advice h1 { font-size: 19px; } }
+.verdict { padding: 16px; border: 1px solid var(--line); border-top: 4px solid var(--muted); border-radius: 10px; }
+.verdict.bid { border-top-color: var(--accent); }
+.verdict.retail { border-top-color: var(--fg); }
+.advice .verdict .verdict-word { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.3; }
+.verdict.bid .verdict-word { color: var(--accent); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 12px 0; }
+.tiles .main { grid-column: 1 / -1; }
+.tiles dt { font-size: 13px; color: var(--muted); }
+.tiles dd { margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tiles .main dd { font-size: 26px; font-weight: 700; }
+.line { margin: 0 6px 12px; }
+.line .track { position: relative; height: 18px; }
+.line .track::before { content: ""; position: absolute; inset: 8px 0; background: var(--line); }
+.line .band { background: var(--accent); border-radius: 4px; }
+.line .track .band { position: absolute; top: 4px; height: 10px; }
+.line .track .mark { position: absolute; top: 2px; margin-left: -7px; }
+.line .mark { width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--fg); background: var(--bg); }
+.line .guess { border-radius: 50%; }
+.line .min { background: var(--fg); transform: rotate(45deg) scale(.75); }
+.line p { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; color: var(--muted); }
+.line p span { display: inline-flex; align-items: center; gap: 5px; }
+.line i { display: inline-block; width: 14px; height: 10px; }
+.line i.mark { width: 12px; height: 12px; }
+.plain { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.field { display: flex; flex-direction: column; gap: 2px; font-size: 14px; min-width: 0; }
+.field input, .chat input { font: inherit; font-size: 16px; min-width: 0; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.field input[aria-invalid] { border: 2px solid var(--fg); }
+.field em { font-size: 12px; font-style: normal; }
+.field input:focus-visible, .chat :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.unit { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); max-width: 220px; }
+.pair { display: flex; align-items: center; gap: 8px; max-width: 340px; }
+.pair .field { flex: 1; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 420px) { .three { gap: 6px; } .three .unit { gap: 3px; font-size: 12px; } .three input { padding: 6px; } }
+.advice q { display: block; quotes: none; margin: 4px 0; padding: 4px 10px; border-left: 3px solid var(--line); color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.advice .item { padding: 12px 0; border-top: 1px solid var(--line); }
+.advice .item.first { padding: 12px; margin-bottom: 12px; border: 2px solid var(--fg); border-radius: 8px; }
+.tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: var(--row); color: var(--fg); font-size: 12px; font-weight: 400; }
+.facts { margin: 0; }
+.facts > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.facts .none { color: var(--muted); }
+.chat-log { max-height: 420px; overflow-y: auto; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.chat-log > div + div { margin-top: 16px; }
+.advice .chat-log .q { width: fit-content; max-width: 85%; margin: 0 0 8px auto; padding: 8px 12px; border-radius: 12px 12px 2px 12px; background: var(--accent); color: var(--bg); overflow-wrap: anywhere; }
+.chat-log .a { width: fit-content; max-width: 92%; padding: 8px 12px; border-radius: 12px 12px 12px 2px; background: var(--row); overflow-wrap: anywhere; }
+.advice .chat-log .a p { margin: 0 0 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.chips button { font: inherit; font-size: 14px; min-height: 44px; padding: 0 14px; border: 1px solid var(--accent); border-radius: 22px; background: transparent; color: var(--accent); cursor: pointer; }
+.chat form { display: flex; gap: 8px; }
+.chat form button { flex: none; font: inherit; font-weight: 700; padding: 0 18px; border: 0; border-radius: 6px; background: var(--accent); color: var(--bg); cursor: pointer; }
+.pick-q { max-width: 420px; }
+.pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.pick a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; height: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--fg); text-decoration: none; }
+.pick a:hover, .pick a:focus-visible { border-color: var(--accent); }
+.pick a > span { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.pick a > .tag { grid-column: 2; grid-row: 1; margin: 0; align-self: start; color: var(--fg); font-size: 12px; }
+.closed { padding: 1px 8px; border-radius: 4px; background: var(--fg); color: var(--bg); font-size: 13px; font-weight: 700; }
+.verdict .result { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.advice .rooms { margin: 10px 0; padding: 0; list-style: none; }
+.rooms li { padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--row); }
+.rooms li + li { margin-top: 6px; }
+.tiles .main.partial dd { font-size: 18px; font-weight: 600; }
+.tiles .main small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; }
+.fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); cursor: pointer; font-size: 17px; font-weight: 700; }
+.fold > summary::before { content: "＋"; color: var(--accent); }
+.fold[open] > summary::before { content: "－"; }
+.fold > summary small { font-size: 15px; color: var(--accent); font-weight: 600; }
+.fold > .item:first-of-type { border-top: 0; }

@@ -20,6 +20,7 @@
     "model": "node scripts/model.ts",
     "bias-check": "node scripts/bias-check.ts",
     "challenger": "node scripts/challenger.ts",
+    "advice-check": "node --env-file=.env scripts/advice-check.ts",
     "ontology": "node scripts/ontology.ts",
     "photos": "node scripts/photos.ts",
     "mcp": "node mcp/server.ts",

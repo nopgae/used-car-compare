@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { km, pct, won } from "../lib/format";
 import { isFirstView, readFilters, search, type Filters, type FirstView } from "../lib/search";
 import { formQuery, loadBids, useBids } from "../lib/useData";
+import { LoadError, Loading } from "./state";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const SORT_LABELS = { recent: "최신 개찰순", price_asc: "낙찰가 낮은순", price_desc: "낙찰가 높은순", year_desc: "연식 최신순", km_asc: "주행거리 적은순" };
@@ -54,7 +55,7 @@ export function SearchBody({ first, f = readFilters(() => null), result: r, erro
         <button type="submit">검색</button>
       </form>
 
-      {!r && <p className="summary" role="status">{error ? `데이터를 불러오지 못했습니다: ${error}` : "낙찰 데이터를 불러오는 중…"}</p>}
+      {!r && (error ? <LoadError error={error} /> : <Loading what="낙찰 자료를" />)}
       {r && <>
       <form action={`${BASE}/compare/`} method="get" onSubmit={(e) => router.push(`/compare/?${formQuery(e)}`)}>
         <div className="result-bar">
@@ -66,9 +67,9 @@ export function SearchBody({ first, f = readFilters(() => null), result: r, erro
             <thead>
               <tr>
                 <th><span className="sr-only">비교 선택</span></th>
-                <th>개찰일</th><th>물건명</th><th>제조사</th><th>모델</th><th>차종</th>
+                <th>개찰일</th><th>물건명</th><th className="num">낙찰가</th><th>제조사</th><th>모델</th><th>차종</th>
                 <th className="num">연식</th><th className="num">주행거리</th><th className="num">감정가</th>
-                <th className="num">낙찰가</th><th className="num">감정가 대비</th><th className="num">입찰자</th>
+                <th className="num">감정가 대비</th><th className="num">입찰자</th>
               </tr>
             </thead>
             <tbody>
@@ -77,18 +78,18 @@ export function SearchBody({ first, f = readFilters(() => null), result: r, erro
                   <td><input type="checkbox" name="id" value={b.id} aria-label={`${b.name} 비교에 추가`} /></td>
                   <td>{b.opened.slice(0, 10)}</td>
                   <td className="name">{b.name}</td>
+                  <td className="num"><strong>{won(b.price)}</strong></td>
                   <td>{b.maker ?? "-"}</td>
                   <td>{b.model ?? "-"}</td>
                   <td>{b.category ?? "-"}</td>
                   <td className="num">{b.year ?? "-"}</td>
                   <td className="num">{km(b.km)}</td>
                   <td className="num">{won(b.appraisal)}</td>
-                  <td className="num"><strong>{won(b.price)}</strong></td>
                   <td className="num">{pct(b.price, b.appraisal)}</td>
                   <td className="num">{b.bidders ?? "-"}</td>
                 </tr>
               ))}
-              {r.rows.length === 0 && <tr><td colSpan={12}>조건에 맞는 낙찰 건이 없습니다.</td></tr>}
+              {r.rows.length === 0 && <tr><td colSpan={12}>조건에 맞는 낙찰 건이 없습니다. 연식이나 가격 범위를 넓혀 보세요. <Link href="/">조건 지우기</Link></td></tr>}
             </tbody>
           </table>
         </div>

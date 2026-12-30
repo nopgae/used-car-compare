@@ -9,6 +9,7 @@ import { biasNote } from "../../lib/mlops";
 import { useLive, useModels, useSimilar } from "../../lib/useData";
 import { CarPhoto, useLightbox } from "../Lightbox";
 import { carTitle, Notice, predictionNote, StaleNote, useNow } from "../live/parts";
+import { LoadError, Loading } from "../state";
 
 const back = <p><Link href="/live">← 진행 중 공매 목록</Link></p>;
 
@@ -19,8 +20,8 @@ export function CarView() {
   const { data: similar, error: similarError } = useSimilar();
   const now = useNow();
   const [openPhoto, dialog] = useLightbox();
-  if (error) return <>{back}<p>데이터를 불러오지 못했습니다: {error}</p></>;
-  if (!data) return <>{back}<p className="summary">불러오는 중…</p></>;
+  if (error) return <>{back}<LoadError error={error} /></>;
+  if (!data) return <>{back}<Loading /></>;
   const found = findCar(data, item, now), at = collectedAt(data);
 
   if (found.kind === "sold") {
@@ -71,9 +72,11 @@ export function CarView() {
             <p>{state === "before" && <>입찰 시작 <strong>{l.bidStart}</strong> · </>}입찰 마감 <strong>{l.bidEnd ?? "-"}</strong></p>
           )}
           {!ended && state === "unknown" && <p className="note"><strong>앞 회차가 이미 끝났습니다.</strong> 거기서 낙찰됐으면 이 회차는 열리지 않습니다.</p>}
-          {l.url ? <a className="open-notice" href={l.url} target="_blank" rel="noopener noreferrer">온비드 공고 보기 ↗</a>
-            : <p className="summary">온비드 공고 주소를 아직 받지 못했습니다. 물건관리번호 {item}</p>}
-          <p><Link href={`/advice?id=${encodeURIComponent(item)}`}>얼마까지 적어도 될까? 입찰 판단 →</Link></p>
+          <p className="actions">
+            <Link className="open-notice" href={`/advice?id=${encodeURIComponent(item)}`}>얼마까지 써도 될까?</Link>
+            {l.url && <a className="open-notice second" href={l.url} target="_blank" rel="noopener noreferrer">온비드 공고 보기 ↗</a>}
+          </p>
+          {!l.url && <p className="summary">온비드 공고 주소를 아직 받지 못했습니다. 물건관리번호 {item}</p>}
         </div>
       </div>
 

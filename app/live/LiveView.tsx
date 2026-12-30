@@ -8,6 +8,7 @@ import { scorecard, SHADOW_TARGET, shadowScore } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 import { CarPhoto, useLightbox } from "../Lightbox";
 import { carTitle, predictionNote, StaleNote, useNow, Warnings } from "./parts";
+import { LoadError, Loading } from "../state";
 
 const pctText = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -16,8 +17,8 @@ export function LiveView() {
   const [personal, setPersonal] = useState(true);
   const now = useNow();
   const [openPhoto, dialog] = useLightbox();
-  if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
-  if (!data) return <p className="summary">불러오는 중…</p>;
+  if (error) return <LoadError error={error} />;
+  if (!data) return <Loading />;
   const s = scorecard(data.scored), duel = shadowScore(data.scored);
   const bias = biasNote(data.scored);
   const open = openRounds(data.listings, now), closedIds = closedItems(data.listings, now);
@@ -55,6 +56,9 @@ export function LiveView() {
           </select>
         </label>
       </div>
+      {shown.length === 0 && (
+        <p className="note">지금 받아 둔 목록에 마감 전인 {personal ? "승용차·SUV가" : "차가"} 없습니다. {personal && cars.length > 0 && <button className="secondary" onClick={() => setPersonal(false)}>전체 차종 보기</button>} <Link href="/results">지난 예측과 실제 낙찰가 보기</Link></p>
+      )}
       <div className="cards">
         {shown.map((l) => {
           const title = carTitle(l), item = l.id.split("~")[0];
@@ -78,6 +82,7 @@ export function LiveView() {
                 {state === "unknown" && <p className="note"><strong>앞 회차가 이미 끝났습니다.</strong> 거기서 낙찰됐으면 이 회차는 열리지 않습니다.</p>}
                 <div className="links">
                   <Link className="open-notice" href={`/car?id=${encodeURIComponent(item)}`} aria-label={`${title} 자세히 보기`}>자세히 보기</Link>
+                  <Link className="open-notice" href={`/advice?id=${encodeURIComponent(item)}`} aria-label={`${title} 입찰 판단`}>입찰 판단</Link>
                   {l.url && <a className="open-notice" href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`${title} 온비드 공고 보기(새 창)`}>온비드 공고 보기 ↗</a>}
                 </div>
                 <Warnings d={data.details?.[item]} />

@@ -6,6 +6,7 @@ import { features, predict, similarSales, yearCheck } from "../../lib/estimate";
 import { km, won } from "../../lib/format";
 import { biasNote } from "../../lib/mlops";
 import { formQuery, useBids, useLive, useModels } from "../../lib/useData";
+import { LoadError } from "../state";
 
 export function EstimateView() {
   const sp = useSearchParams();
@@ -15,7 +16,7 @@ export function EstimateView() {
   const { data: bids, error: bidsError } = useBids(!!asked); // 사례 표에만 쓴다: 추정을 부탁하기 전에는 받지 않는다
   const { data: live } = useLive(!!asked); // 최근 예상가가 얼마나 치우쳤는지만 쓴다
   const bias = live && biasNote(live.scored);
-  if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
+  if (error) return <LoadError error={error} />;
   if (!models) return <p className="summary">모델을 불러오는 중…</p>;
 
   const thisYear = new Date().getFullYear();

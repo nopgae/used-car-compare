@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { answer, blockReason, facts, findings, intentOf, judge, QUESTIONS, retailCost, rooms, roomText, sideCosts, taxRate, type Input } from "./advice";
+import { answer, blockReason, facts, findings, formOf, inputOf, intentOf, judge, nextStep, QUESTIONS, retailCost, rooms, roomText, sideCosts, taxRate, type Input } from "./advice";
 import type { Listing } from "./data";
 import type { CarDetail } from "./detail";
 
@@ -157,4 +157,26 @@ test("the fixed questions are understood, other questions are refused", () => {
   const i = input({ repairs: [battery] }), ctx = { input: i, result: judge(i), bias: null, facts: [] };
   expect(answer("얼마까지 써도 돼?", ctx)[0]).toBe("최대 911만원~939만원입니다. 안전하게 잡으면 911만원까지입니다. 여유 50만원을 뺀 값입니다.");
   expect(answer("오늘 날씨 어때", ctx)[0]).toMatch("모릅니다");
+});
+
+test("formOf fills defaults, keeps saved text and survives broken storage", () => {
+  const l = car(), f = findings(l, d("배터리 방전, 뒷문 안에서 안 열림"));
+  const plain = formOf(l, f);
+  expect(plain).toMatchObject({ retail: ["", "", ""], tax: "4", transfer: "3", tow: { low: "2.5", high: "20" }, costs: { battery: { low: "8", high: "28" }, door: { low: "", high: "" } } });
+  expect(formOf(l, f, { ...plain, retail: ["650", "720", ""], margin: "30" })).toEqual({ ...plain, retail: ["650", "720", ""], margin: "30" });
+  // 기기에 남은 값이 깨져 있어도 화면이 죽지 않는다. 지금 공고에 없는 고장은 버린다
+  for (const bad of [{ retail: 3, costs: null, tow: "x", tax: {} }, { retail: [null, {}], costs: { gone: { low: "9", high: "9" } } }]) expect(formOf(l, f, bad as never)).toEqual(plain);
+  expect(inputOf(l, d("배터리 방전"), f, { ...plain, retail: ["650", "", "x"] }, null)).toMatchObject({ retail: [650 * man], taxRate: 0.04, repairs: [{ cost: null }, { cost: { low: 8 * man, high: 28 * man } }] });
+});
+
+test("nextStep tells what to do for each verdict", () => {
+  const door = { label: "문", kind: "ask" as const, cost: null }, start = { label: "시동", kind: "inspect" as const, cost: null };
+  const step = (x: Partial<Input>) => nextStep(input(x), judge(input(x)));
+  expect(step({ repairs: [start] })).toMatch("정비사");
+  expect(step({ repairs: [door] })).toMatch("예상 수리비");
+  expect(step({})).toMatch("직접 본 뒤");
+  expect(step({ predicted: 990 * man })).toMatch("다른 공매 차");
+  expect(step({ predicted: 938 * man })).toMatch("범위를 좁히");
+  expect(step({ predicted: null })).toMatch("낙찰 사례");
+  expect(step({ retail: [] })).toBeNull();
 });

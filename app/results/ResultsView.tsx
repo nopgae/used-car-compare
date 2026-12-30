@@ -7,6 +7,7 @@ import { isPersonalCar } from "../../lib/live";
 import { errorOf, inBand, RESULT_SORTS, type ResultSort, scorecard } from "../../lib/score";
 import { useLive } from "../../lib/useData";
 import { CarPhoto, useLightbox } from "../Lightbox";
+import { LoadError, Loading } from "../state";
 
 const pctText = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -35,8 +36,8 @@ export function ResultsView() {
   const [withPhoto, setWithPhoto] = useState(false);
   const [sort, setSort] = useState<ResultSort>("recent");
   const [openPhoto, dialog] = useLightbox();
-  if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
-  if (!data) return <p className="summary">불러오는 중…</p>;
+  if (error) return <LoadError error={error} />;
+  if (!data) return <Loading />;
   const word = q.trim().toLowerCase();
   const shown = data.scored
     .filter((r) => (!personal || isPersonalCar(r)) && (!withPhoto || r.img) && (!word || `${r.group} ${r.name}`.toLowerCase().includes(word)))

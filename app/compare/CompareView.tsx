@@ -5,6 +5,7 @@ import { median, parseIds } from "../../lib/compare";
 import type { Bid } from "../../lib/data";
 import { km, pct, won } from "../../lib/format";
 import { useBids } from "../../lib/useData";
+import { LoadError, Loading } from "../state";
 
 // "비슷한 차": 같은 모델 계열(없으면 같은 모델명)·같은 일반/특수 구분, 연식 ±1년의 낙찰가
 function peers(all: Bid[], b: Bid) {
@@ -22,8 +23,8 @@ export function CompareView() {
   if (ids.length === 0) {
     return <p>검색 결과에서 비교할 차량을 최대 3대까지 체크한 뒤 “선택한 차량 비교”를 누르세요. <Link href="/">검색으로</Link></p>;
   }
-  if (error) return <p>데이터를 불러오지 못했습니다: {error}</p>;
-  if (!bids) return <p className="summary">낙찰 데이터를 불러오는 중…</p>;
+  if (error) return <LoadError error={error} />;
+  if (!bids) return <Loading what="낙찰 자료를" />;
 
   const cars = ids.map(([c, p]) => bids.find((b) => b.id === `${c}~${p}`)).filter((b): b is Bid => b !== undefined);
   if (cars.length === 0) return <p>고른 차량을 낙찰 데이터에서 찾을 수 없습니다. <Link href="/">검색으로</Link></p>;

@@ -219,6 +219,59 @@ export const sideCosts = (i: Input, r: Result): { bid: number; total: Range } | 
   return bid === null ? null : { bid, total: { low: bid * i.taxRate + i.transfer + i.tow.low + i.other, high: bid * i.taxRate + i.transfer + i.tow.high + i.other } };
 };
 
+// 결론 옆에 붙이는 '그래서 뭘 하면 되나'. 결론과 계산은 바꾸지 않는다
+export function nextStep(i: Input, r: Result): string | null {
+  const waiting = i.repairs.filter((x) => x.cost === null && x.kind !== "option");
+  if (i.block) return "이 차 대신 다른 차를 고르세요.";
+  if (waiting.some((x) => x.kind === "inspect")) return "보관 장소에 정비사와 함께 가서 보고, 받은 견적을 ‘점검 먼저’ 칸에 넣으세요.";
+  if (!i.retail.length) return null;
+  if (r.verdict === "retail") return "소매에서 찾거나, 다른 공매 차를 고르세요.";
+  if (waiting.length) return "정비소에 공고 문장과 사진을 보여 주고, 들은 값을 ‘예상 수리비’ 칸에 넣으세요.";
+  if (r.verdict === "bid") return "온비드 공고문을 읽고, 차를 직접 본 뒤에 정하세요.";
+  return r.target === null ? "‘차 자세히 보기’의 비슷한 낙찰 사례를 보고 정하세요." : "차를 보고 수리비 범위를 좁히거나, 본 가격을 더 넣으세요.";
+}
+
+// ── 화면의 칸 ─────────────────────────────────────────────
+
+// 칸은 만원 단위 글자. 빈칸·잘못된 값은 null
+export const toWon = (s: string): number | null => { const n = Number(s.replace(/,/g, "")); return s.trim() === "" || !Number.isFinite(n) || n < 0 ? null : Math.round(n * 10_000); };
+export type Pair = { low: string; high: string };
+// 한 칸만 채우면 그 값 하나로 본다. 거꾸로 넣어도 작은 쪽을 낮음으로 쓴다
+export const toRange = (p: Pair): Range | null => {
+  const a = toWon(p.low), b = toWon(p.high), x = a ?? b, y = b ?? a;
+  return x === null || y === null ? null : { low: Math.min(x, y), high: Math.max(x, y) };
+};
+const toMan = (n: number) => String(n / 10_000), NO: Pair = { low: "", high: "" };
+export type Form = { retail: string[]; costs: Record<string, Pair>; quote: Pair; extra: Pair; tax: string; transfer: string; tow: Pair; other: string; margin: string };
+
+// 기본값 위에 기억해 둔 값을 얹는다. 기기에 남은 값은 믿지 않고 모양을 본다(옛 판이 남긴 것, 손으로 고친 것)
+export function formOf(l: Listing, found: Finding[], saved: Partial<Form> = {}): Form {
+  const str = (v: unknown, or: string) => (typeof v === "string" ? v.slice(0, 20) : or);
+  const pair = (v: unknown, or: Pair): Pair => { const p = (v ?? {}) as Partial<Pair>; return { low: str(p.low, or.low), high: str(p.high, or.high) }; };
+  return {
+    retail: [0, 1, 2].map((i) => str(Array.isArray(saved.retail) ? saved.retail[i] : "", "")),
+    costs: Object.fromEntries(found.map((f) => [f.key, pair(saved.costs?.[f.key], f.cost ? { low: toMan(f.cost.low), high: toMan(f.cost.high) } : NO)])),
+    quote: pair(saved.quote, NO), extra: pair(saved.extra, NO), tow: pair(saved.tow, { low: "2.5", high: "20" }),
+    tax: str(saved.tax, String(Math.round(taxRate(l) * 100))), transfer: str(saved.transfer, "3"), other: str(saved.other, ""), margin: str(saved.margin, ""),
+  };
+}
+
+export function inputOf(l: Listing, d: CarDetail | undefined, found: Finding[], form: Form, predicted: number | null): Input {
+  const inspect = found.filter((f) => f.kind === "inspect"), rest = found.filter((f) => f.kind !== "inspect");
+  const inspected = toRange(form.quote), more = toRange(form.extra), taxPct = Number(form.tax);
+  return {
+    block: blockReason(l, d),
+    repairs: [
+      ...(inspect.length && inspected ? [{ label: "점검 견적", kind: "inspect" as const, cost: inspected }] : inspect.map((f) => ({ label: f.label, kind: f.kind, cost: null }))),
+      ...rest.map((f) => ({ label: f.label, kind: f.kind, cost: toRange(form.costs[f.key]) })),
+      ...(more ? [{ label: "직접 넣은 수리비", kind: "price" as const, cost: more }] : []),
+    ],
+    retail: form.retail.map(toWon).filter((n): n is number => n !== null && n > 0),
+    taxRate: form.tax.trim() !== "" && taxPct >= 0 && taxPct < 100 ? taxPct / 100 : taxRate(l),
+    transfer: toWon(form.transfer) ?? 0, tow: toRange(form.tow) ?? { low: 0, high: 0 }, other: toWon(form.other) ?? 0, margin: toWon(form.margin) ?? 0, minBid: l.minBid, predicted,
+  };
+}
+
 // ── 대화: 정해진 질문만 규칙으로 알아듣는다 ───────────────────────
 
 export const QUESTIONS = ["얼마까지 써도 돼?", "수리비 얼마야?", "엔카가 나아?", "얼마에 낙찰될까?", "세금이랑 탁송비는?", "조심할 건 뭐야?"] as const;
@@ -274,11 +327,8 @@ export function answer(q: string, { input: i, result: r, bias, facts: fs }: Cont
   return say[intent]().filter((s): s is string => Boolean(s));
 }
 
-// 엔카 국산차 검색에 제조사·모델·연식을 넣은 주소. 제조사 이름이 엔카와 같은지 아는 셋만 조건을 넣고, 나머지는 검색 첫 화면을 연다.
-// 가격은 가져오지 않는다. 조건이 걸리지 않을 수 있어 화면에 고를 조건을 글로도 적는다.
-export function encarUrl(l: Pick<Listing, "group" | "year" | "name">): string {
-  const base = "https://www.encar.com/dc/dc_carsearchlist.do?carType=kor", maker = normalizeMaker(l.name), model = l.group?.split(" ")[0];
-  if (!model || !l.year || !maker || !["현대", "기아", "제네시스"].includes(maker)) return base;
-  const action = `(And.Hidden.N._.(C.CarType.Y._.(C.Manufacturer.${maker}._.ModelGroup.${model}.))_.Year.range(${l.year}00..${l.year}99).)`;
-  return `${base}#!${encodeURIComponent(JSON.stringify({ action, toggle: {}, layer: "", sort: "ModifiedDate", page: 1, limit: 20, searchKey: "", loginCheck: false }))}`;
-}
+// 엔카에서 고를 조건. 검색 조건을 주소에 넣는 방법은 확인하지 못해, 첫 화면만 열고 조건은 글로 복사하게 한다. 가격은 가져오지 않는다
+export const encarUrl = (l: Pick<Listing, "name">): string => {
+  const maker = normalizeMaker(l.name);
+  return maker && !FOREIGN.has(maker) ? "https://www.encar.com/dc/dc_carsearchlist.do?carType=kor" : "https://www.encar.com/";
+};

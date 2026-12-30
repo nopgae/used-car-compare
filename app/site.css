@@ -1,0 +1,23 @@
+/* 웹 화면만 쓰는 것. globals.css는 MCP 화면(mcp/app/view.html)에도 묶인다 */
+.loading { min-height: 70vh; }
+.load-error { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; }
+.load-error button { min-height: 44px; }
+.top nav { align-items: center; }
+.top nav > a, .more > summary { display: inline-flex; align-items: center; min-height: 44px; }
+.more { position: relative; }
+.more > summary { cursor: pointer; color: var(--accent); white-space: nowrap; list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: "▾"; margin-left: 4px; }
+.more > summary.here { color: var(--fg); font-weight: 700; }
+.more > div { position: absolute; right: 0; z-index: 10; display: grid; min-width: 200px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 20px rgb(0 0 0 / 20%); }
+.more > div a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; text-decoration: none; }
+.more > div a:hover { background: var(--row); }
+.start { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin: 16px 0 28px; }
+.start a { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; color: var(--fg); text-decoration: none; }
+.start a:first-child { border: 2px solid var(--accent); }
+.start a:hover, .start a:focus-visible { border-color: var(--accent); }
+.start strong { display: block; font-size: 17px; color: var(--accent); }
+.start span { font-size: 14px; color: var(--muted); }
+.car-head .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.car-head .actions .second { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+@media (max-width: 420px) { .top nav { gap: 0 14px; } }

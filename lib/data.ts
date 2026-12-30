@@ -37,7 +37,7 @@ export type Listing = {
   scrap?: true; // 폐차 조건 매각이라 예상가를 내지 않은 차
   unseen?: string; // 낙찰 기록에 없는 연식이라 예상가를 내지 않은 까닭(lib/estimate.ts yearCheck)
   regrouped?: true; // 예측한 뒤 계열이 다른 것으로 고쳐져 예상가가 무효인 차
-  photo?: string; // scripts/photos.ts가 붙이는 줄인 사진 경로(사이트 기준)
+  photo?: string; photoL?: string; // scripts/photos.ts가 붙이는 줄인 사진 경로(사이트 기준). 640px, 1280px
 };
 
 // 예측했던 물건이 마감·낙찰된 뒤의 채점 한 줄

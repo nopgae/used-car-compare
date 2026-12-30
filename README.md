@@ -123,7 +123,7 @@ GitHub Actions (.github/workflows/daily.yml, 매일 09:17·21:17 예약. GitHub 
     ├─ details.ts       처음 보는 차의 공고 글(차량 물건상세 API) → car_details. 이름·연락처는 저장 전에 가림. 실패해도 나머지는 계속
     ├─ save-db.sh       DB 덤프를 data 브랜치에 저장(bids 행이 줄면 멈춤)
     ├─ export.ts        MySQL → public/data/*.json (진행 중 공매는 가장 최근 수집의 목록에 있던 회차만, 가격 모델은 승격된 버전 models/)
-    ├─ photos.ts        진행 중 차량 사진 원본을 받아 640px로 줄임(Actions 캐시, 실행당 최대 150장)
+    ├─ photos.ts        진행 중 차량 사진 원본을 받아 640px(목록)·1280px(상세)로 줄임(Actions 캐시, 실행당 최대 150장)
     ├─ next build       정적 사이트(output: export)
     └─ deploy.sh        gh-pages 브랜치로 push → GitHub Pages (원격 main이 이 실행의 커밋보다 앞서 있으면 건너뜀)
   모든 수집 작업은 ingest_runs에 호출 수·저장 건수·오류를 남긴다. API 호출은 실패하면 5·20·60초 뒤 다시 한다.

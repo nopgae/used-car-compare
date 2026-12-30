@@ -134,7 +134,7 @@ function Advice({ item, l, ended, data, now }: { item: string; l: Listing; ended
       <p><Link href="/advice">← 다른 차 고르기</Link></p>
       <StaleNote at={collectedAt(data)} now={now} />
       <header className="advice-head">
-        <div className="card"><CarPhoto title={title} img={l.img} photo={l.photo} onOpen={openPhoto} /></div>
+        <div className="card"><CarPhoto big title={title} car={l} onOpen={openPhoto} /></div>
         <div>
           <h1>{title}</h1>
           <p className="summary">{[title !== l.name && l.name, l.km !== null && km(l.km), l.region].filter(Boolean).join(" · ")}</p>

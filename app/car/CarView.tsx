@@ -58,7 +58,7 @@ export function CarView() {
       {back}
       <StaleNote at={at} now={now} />
       <div className="car-head">
-        <div className="card"><CarPhoto title={title} img={l.img} photo={l.photo} onOpen={openPhoto} /></div>
+        <div className="card"><CarPhoto big title={title} car={l} onOpen={openPhoto} /></div>
         <div>
           <h1>{title}</h1>
           {title !== l.name && <p className="summary">{l.name}</p>}

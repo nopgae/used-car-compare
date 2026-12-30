@@ -62,7 +62,7 @@ export function LiveView() {
           const notes = [predictionNote(l), laterNote(l)].filter(Boolean);
           return (
             <article className="card" key={l.id}>
-              <CarPhoto title={title} img={l.img} photo={l.photo} onOpen={openPhoto} />
+              <CarPhoto title={title} car={l} onOpen={openPhoto} />
               <div className="card-body">
                 <h3>{title}</h3>
                 <p className="sub">{l.name}</p>

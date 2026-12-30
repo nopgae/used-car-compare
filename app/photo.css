@@ -1,0 +1,6 @@
+/* 사진 자리는 4:3으로 미리 비워 둔다(globals.css .card img). 화면보다 작은 사진은 늘리지 않고 가운데에 둔다 */
+.card .photo img.small { object-fit: scale-down; }
+.card .noimg { flex-direction: column; gap: 4px; padding: 0 8px; text-align: center; }
+.card .noimg a { display: inline-flex; align-items: center; min-height: 44px; }
+.lightbox img { aspect-ratio: auto 4 / 3; margin: 0 auto 4px; }
+.lightbox-none { padding: 24px 16px; }

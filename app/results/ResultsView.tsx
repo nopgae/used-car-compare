@@ -77,7 +77,7 @@ export function ResultsView() {
           const title = `${r.group}${r.year ? ` · ${r.year}년식` : ""}`;
           return (
             <article className="card" key={r.id}>
-              <CarPhoto title={title} img={r.img} photo={r.photo} onOpen={openPhoto} />
+              <CarPhoto title={title} car={r} onOpen={openPhoto} />
               <div className="card-body">
                 <h3>{title}</h3>
                 <p className="sub">{r.name}</p>

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { answer, blockReason, facts, findings, intentOf, judge, QUESTIONS, rooms, roomText, sideCosts, taxRate, type Input } from "./advice";
+import { answer, blockReason, facts, findings, intentOf, judge, QUESTIONS, retailCost, rooms, roomText, sideCosts, taxRate, type Input } from "./advice";
 import type { Listing } from "./data";
 import type { CarDetail } from "./detail";
 
@@ -70,42 +70,60 @@ test("taxRate and blockReason", () => {
 });
 
 // 손 계산: 소매 1,000만, 수리 8~28만, 탁송 7~17만, 이전 3만, 여유 50만, 취득세 7%
-//  낮음 = (1000 − 28 − 17 − 3 − 50) ÷ 1.07 = 902 ÷ 1.07 = 842.99 → 842만
-//  높음 = (1000 −  8 −  7 − 3 − 50) ÷ 1.07 = 932 ÷ 1.07 = 871.03 → 871만
-//  본전 소매가 = 700 × 1.07 + (8+7+3+50) ~ (28+17+3+50) = 817 ~ 847만
+//  소매로 살 때 드는 돈 = 1000 × 1.07 + 3 = 1,073만
+//  낮음 = (1073 − 28 − 17 − 3 − 50) ÷ 1.07 = 975 ÷ 1.07 = 911.21 → 911만
+//  높음 = (1073 −  8 −  7 − 3 − 50) ÷ 1.07 = 1005 ÷ 1.07 = 939.25 → 939만
+//  본전 소매가 = (700 × 1.07 + 68 − 3) ÷ 1.07 = 760.7만, (749 + 98 − 3) ÷ 1.07 = 788.8만
 const battery = { label: "배터리", kind: "price" as const, cost: { low: 8 * man, high: 28 * man } };
 test("judge matches the hand calculation", () => {
   const r = judge(input({ repairs: [battery] }));
-  expect(r.max).toEqual({ low: 842 * man, high: 871 * man });
-  expect([r.need!.low, r.need!.high].map(Math.round)).toEqual([817 * man, 847 * man]);
+  expect(r.max).toEqual({ low: 911 * man, high: 939 * man });
+  expect([r.need!.low, r.need!.high].map((n) => Math.round(n / 1000) / 10)).toEqual([760.7, 788.8]);
   expect(r.verdict).toBe("bid");
-  // 최대 입찰가에 사면 든 돈이 소매가를 넘지 않는다
-  expect(842 * man * 1.07 + 98 * man).toBeLessThanOrEqual(1000 * man);
+  // 최대 입찰가에 사면 든 돈이 소매로 살 때 드는 돈을 넘지 않고, 1만원만 더 써도 넘는다
+  expect(911 * man * 1.07 + 98 * man).toBeLessThanOrEqual(retailCost(input(), 1000 * man));
+  expect(912 * man * 1.07 + 98 * man).toBeGreaterThan(retailCost(input(), 1000 * man));
   // 소매가 둘: 낮은 쪽은 낮은 값으로, 높은 쪽은 높은 값으로
-  expect(judge(input({ repairs: [battery], retail: [1000 * man, 1100 * man] })).max).toEqual({ low: 842 * man, high: 964 * man });
+  expect(judge(input({ repairs: [battery], retail: [1000 * man, 1100 * man] })).max).toEqual({ low: 911 * man, high: 1039 * man });
+});
+
+// 손 계산(경차 4%): 소매 650·720만, 예상 229만, 최저 120만, 이전 3만, 탁송 2.5~20만, 여유 30만, 고칠 곳 없음
+//  소매로 살 때 드는 돈 = 650 × 1.04 + 3 = 679만, 720 × 1.04 + 3 = 751.8만
+//  최대 입찰가 = (679 − 3 − 20 − 30) ÷ 1.04 = 601.9 → 601만, (751.8 − 3 − 2.5 − 30) ÷ 1.04 = 688.8 → 688만
+//  수리비 한도 = 679 − 229 × 1.04 − 53 = 387.8 → 387만, 751.8 − 238.16 − 35.5 = 478.1 → 478만. 최저가에 사면 679 − 124.8 − 53 = 501.2 → 501만
+//  본전 소매가 = (238.16 + 2.5 + 30) ÷ 1.04 = 260.3만, (238.16 + 20 + 30) ÷ 1.04 = 277.1만
+test("retail also pays tax and transfer: a light car by hand", () => {
+  const i = input({ retail: [650 * man, 720 * man], taxRate: 0.04, tow: { low: 2.5 * man, high: 20 * man }, margin: 30 * man, minBid: 120 * man, predicted: 229 * man }), r = judge(i);
+  expect(r).toMatchObject({ verdict: "bid", max: { low: 601 * man, high: 688 * man }, room: { target: { low: 387 * man, high: 478 * man }, min: { low: 501 * man } } });
+  expect([r.need!.low, r.need!.high].map((n) => Math.round(n / 1000) / 10)).toEqual([260.3, 277.1]);
+  const says = answer("엔카가 나아?", { input: i, result: r, bias: null, facts: [] }).join(" ");
+  expect(says).toMatch("650만원짜리를 사면 취득세와 이전등록비를 더해 679만원이 듭니다");
+  expect(says).toMatch("260만원~277만원은 돼야 본전입니다(여유 30만원 포함)");
+  // 다른 비용이 없으면 소매가와 같은 값까지 적을 수 있다
+  expect(judge(input({ tow: { low: 0, high: 0 }, margin: 0 })).max).toEqual({ low: 1000 * man, high: 1000 * man });
 });
 
 test("judge at the edges", () => {
   const huge = judge(input({ repairs: [{ label: "도색", kind: "price", cost: { low: 1100 * man, high: 1200 * man } }] }));
   expect([huge.verdict, huge.max!.high < 0]).toEqual(["retail", true]); // 수리비가 소매가보다 큼
-  expect(judge(input({ retail: [] }))).toMatchObject({ verdict: "unknown", max: null, need: { low: (749 + 60) * man } }); // 가격 미입력
-  expect(judge(input({ minBid: 900 * man }))).toMatchObject({ verdict: "retail", why: expect.stringContaining("최저입찰가") });
-  // 최대 입찰가(수리 없음)는 869~878만: 예상가가 아래·사이·위
-  expect([869, 870, 879].map((p) => judge(input({ predicted: p * man })).verdict)).toEqual(["bid", "unknown", "retail"]);
-  expect(judge(input({ predicted: null }))).toMatchObject({ verdict: "unknown", max: { low: 869 * man } });
+  expect(judge(input({ retail: [] }))).toMatchObject({ verdict: "unknown", max: null, need: { low: expect.closeTo((806 / 1.07) * man, 0) } }); // 가격 미입력
+  expect(judge(input({ minBid: 950 * man }))).toMatchObject({ verdict: "retail", why: expect.stringContaining("최저입찰가") });
+  // 최대 입찰가(수리 없음)는 937~946만: 예상가가 아래·사이·위
+  expect([937, 938, 947].map((p) => judge(input({ predicted: p * man })).verdict)).toEqual(["bid", "unknown", "retail"]);
+  expect(judge(input({ predicted: null }))).toMatchObject({ verdict: "unknown", max: { low: 937 * man } });
   expect(judge(input({ predicted: 300 * man, minBid: 500 * man })).target).toBe(500 * man);
   expect(judge(input({ block: "폐차" }))).toMatchObject({ verdict: "unknown", max: null, need: null });
 });
 
 // 손 계산: 소매 1,000만, 예상 700만, 최저 500만, 이전 3만, 여유 50만, 탁송 7~17만, 7%
-//  예상가에 살 때 = 1000 − 749 − 3 − 50 − (17~7) = 181 ~ 191만, 최저가에 살 때 = 1000 − 535 − 53 − (17~7) = 395 ~ 405만
+//  예상가에 살 때 = 1073 − 749 − 3 − 50 − (17~7) = 254 ~ 264만, 최저가에 살 때 = 1073 − 535 − 53 − (17~7) = 468 ~ 478만
 test("the repair allowance is known even when the repair cost is not", () => {
   const door = { label: "문", kind: "ask" as const, cost: null }, start = { label: "시동", kind: "inspect" as const, cost: null };
-  const want = { target: { low: 181 * man, high: 191 * man }, min: { low: 395 * man, high: 405 * man } };
+  const want = { target: { low: 254 * man, high: 264 * man }, min: { low: 468 * man, high: 478 * man } };
   for (const repairs of [[], [battery], [door], [start]]) expect(judge(input({ repairs })).room).toEqual(want);
   const i = input({ repairs: [door, battery] }), r = judge(i);
-  expect(r).toMatchObject({ verdict: "unknown", max: null, known: { low: 842 * man, high: 871 * man } });
-  expect(rooms(i, r)[0]).toBe("예상 낙찰가 700만원에 사면, 수리비가 181만원을 넘지 않아야 소매보다 이득입니다.");
+  expect(r).toMatchObject({ verdict: "unknown", max: null, known: { low: 911 * man, high: 939 * man } });
+  expect(rooms(i, r)[0]).toBe("예상 낙찰가 700만원에 사면, 수리비가 254만원을 넘지 않아야 소매보다 이득입니다.");
   expect(answer("얼마까지 써도 돼?", { input: i, result: r, bias: null, facts: [] }).join(" ")).toMatch("최대 입찰가가 아닙니다");
   // 점검이 먼저면 알려진 수리비만 뺀 값도 내지 않는다
   expect(judge(input({ repairs: [start] }))).toMatchObject({ max: null, known: null, why: expect.stringMatching(/^점검 전에는/) });
@@ -126,7 +144,7 @@ test("judge does not calculate before an inspection or a missing quote, and does
   const start = { label: "시동이 안 걸림", kind: "inspect" as const, cost: null };
   expect(judge(input({ repairs: [start, battery] }))).toMatchObject({ verdict: "unknown", max: null, need: null });
   expect(judge(input({ repairs: [{ label: "문", kind: "ask", cost: null }] }))).toMatchObject({ max: null, why: expect.stringContaining("견적") });
-  expect(judge(input({ repairs: [{ ...start, cost: { low: 100 * man, high: 100 * man } }] })).max).toEqual({ low: 775 * man, high: 785 * man });
+  expect(judge(input({ repairs: [{ ...start, cost: { low: 100 * man, high: 100 * man } }] })).max).toEqual({ low: 843 * man, high: 853 * man });
   expect(judge(input({ repairs: [{ label: "긁힘", kind: "option", cost: null }] })).max).not.toBeNull();
 });
 
@@ -137,6 +155,6 @@ test("the fixed questions are understood, other questions are refused", () => {
     ["오늘 날씨 어때", null], ["안녕", null],
   ] as const) expect(intentOf(q), q).toBe(want);
   const i = input({ repairs: [battery] }), ctx = { input: i, result: judge(i), bias: null, facts: [] };
-  expect(answer("얼마까지 써도 돼?", ctx)[0]).toBe("최대 842만원~871만원입니다. 안전하게 잡으면 842만원까지입니다.");
+  expect(answer("얼마까지 써도 돼?", ctx)[0]).toBe("최대 911만원~939만원입니다. 안전하게 잡으면 911만원까지입니다. 여유 50만원을 뺀 값입니다.");
   expect(answer("오늘 날씨 어때", ctx)[0]).toMatch("모릅니다");
 });

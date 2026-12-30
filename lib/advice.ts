@@ -167,15 +167,20 @@ export type Result = {
 };
 export const VERDICT = { bid: "입찰해 볼 만함", retail: "소매로 사는 게 나음", unknown: "정보 부족" } as const;
 
-// 최대 입찰가 = (소매가 − 수리비 − 이전비 − 탁송비 − 그 밖의 비용 − 여유 금액) ÷ (1 + 취득세율)
-// 취득세는 낙찰가에 붙어, 소매가에서 빼는 대신 나눈다: 입찰가 + 입찰가 × 세율 + 나머지 비용 = 소매가. 1만원 아래는 버린다.
+// 소매로 살 때 드는 돈: 소매로 사도 취득세와 이전등록비는 낸다. 실제로 드는 돈끼리 견주고, 보증이 없는 몫은 여유 금액 칸에 맡긴다
+export const retailCost = (i: Pick<Input, "taxRate" | "transfer">, price: number): number => price * (1 + i.taxRate) + i.transfer;
+
+// 최대 입찰가 = (소매로 살 때 드는 돈 − 수리비 − 이전비 − 탁송비 − 그 밖의 비용 − 여유 금액) ÷ (1 + 취득세율)
+// 취득세는 낙찰가에 붙어, 빼는 대신 나눈다: 입찰가 + 입찰가 × 세율 + 나머지 비용 = 소매로 살 때 드는 돈. 1만원 아래는 버린다.
 export function judge(i: Input): Result {
   const waiting = i.repairs.filter((r) => r.cost === null && r.kind !== "option");
   const sum = i.repairs.reduce((s, r) => ({ low: s.low + (r.cost?.low ?? 0), high: s.high + (r.cost?.high ?? 0) }), { low: 0, high: 0 });
   const repair = waiting.length ? null : sum, target = i.predicted === null ? null : Math.max(i.predicted, i.minBid ?? 0);
   const side = { low: i.tow.low + i.transfer + i.other + i.margin, high: i.tow.high + i.transfer + i.other + i.margin }, tax = 1 + i.taxRate;
-  const need = repair && target !== null && !i.block ? { low: target * tax + repair.low + side.low, high: target * tax + repair.high + side.high } : null;
-  const floor = (n: number) => Math.floor(n / 10_000) * 10_000, retail = i.retail.length && !i.block ? { low: Math.min(...i.retail), high: Math.max(...i.retail) } : null;
+  const priceFor = (cost: number) => (cost - i.transfer) / tax; // retailCost를 거꾸로: 이 돈이 드는 소매가
+  const need = repair && target !== null && !i.block ? { low: priceFor(target * tax + repair.low + side.low), high: priceFor(target * tax + repair.high + side.high) } : null;
+  const floor = (n: number) => Math.floor(Math.round(n) / 10_000) * 10_000;
+  const retail = i.retail.length && !i.block ? { low: retailCost(i, Math.min(...i.retail)), high: retailCost(i, Math.max(...i.retail)) } : null;
   const left = (bid: number | null) => (retail && bid !== null ? { low: floor(retail.low - bid * tax - side.high), high: floor(retail.high - bid * tax - side.low) } : null);
   const room = retail && { target: left(target), min: left(i.minBid) };
   const cap = retail && { low: floor((retail.low - sum.high - side.high) / tax), high: floor((retail.high - sum.low - side.low) / tax) };
@@ -188,7 +193,7 @@ export function judge(i: Input): Result {
   if (!cap) return out("unknown", "엔카에서 비슷한 차 가격을 보고 넣어 주세요.");
   // 모르는 수리비는 이 값을 낮추기만 한다: 이미 소매가 나으면 견적이 없어도 그렇게 말할 수 있다
   const x = waiting.length ? { known: cap } : { max: cap }, name = waiting.length ? "알려진 수리비만 뺀 값" : "최대 입찰가";
-  if (cap.high <= 0) return out("retail", "수리비와 비용을 더하면 소매가보다 큽니다.", x);
+  if (cap.high <= 0) return out("retail", "수리비와 비용만으로도 소매로 살 때 드는 돈보다 큽니다.", x);
   if (i.minBid !== null && i.minBid > cap.high) return out("retail", `최저입찰가 ${won(i.minBid)}이 ${name} ${won(cap.high)}보다 높습니다.`, x);
   if (target !== null && target > cap.high) return out("retail", `예상 낙찰가 ${won(target)}이 ${name} ${won(cap.high)}보다 높습니다. 그 안에서는 낙찰되기 어렵습니다. 다만 예상가가 실제보다 크게 높았던 차도 있습니다.`, x);
   if (waiting.length) return out("unknown", `견적이 필요한 곳이 있습니다: ${names(waiting)}. 견적을 넣으면 최대 입찰가가 나옵니다.`, x);
@@ -238,12 +243,12 @@ export function answer(q: string, { input: i, result: r, bias, facts: fs }: Cont
   const intent = intentOf(q);
   if (!intent) return ["그 질문은 모릅니다. 정해진 질문만 알아듣습니다.", `이렇게 물어보세요: ${QUESTIONS.join(" / ")}`];
   if (i.block && intent !== "risk") return [i.block, "그래서 최대 입찰가를 계산하지 않습니다."];
-  const needs = r.need && r.target !== null ? `${won(r.target)}에 낙찰받으면, 같은 차의 소매가가 ${span(r.need)}은 돼야 본전입니다.` : null;
+  const needs = r.need && r.target !== null ? `${won(r.target)}에 낙찰받으면, 같은 차의 소매가가 ${span(r.need)}은 돼야 본전입니다${i.margin ? `(여유 ${won(i.margin)} 포함)` : ""}.` : null;
   const say: Record<Intent, () => (string | null)[]> = {
     max: () => (r.known
       ? [...rooms(i, r), `알려진 수리비만 빼면 ${span(r.known)}입니다. 최대 입찰가가 아닙니다: 모르는 수리비만큼 더 낮춰야 합니다.`, r.why]
       : r.max
-      ? [r.max.high <= 0 ? "적어 낼 수 있는 값이 없습니다. 수리비와 비용이 소매가보다 큽니다." : `최대 ${span(r.max)}입니다. 안전하게 잡으면 ${won(Math.max(0, r.max.low))}까지입니다.`, `판단: ${VERDICT[r.verdict]}. ${r.why}`]
+      ? [r.max.high <= 0 ? "적어 낼 수 있는 값이 없습니다. 수리비와 비용만으로도 소매로 살 때 드는 돈보다 큽니다." : `최대 ${span(r.max)}입니다. 안전하게 잡으면 ${won(Math.max(0, r.max.low))}까지입니다.${i.margin ? ` 여유 ${won(i.margin)}을 뺀 값입니다.` : ""}`, `판단: ${VERDICT[r.verdict]}. ${r.why}`]
       : [r.why, ...rooms(i, r), needs]),
     repair: () => [
       r.repair ? (i.repairs.length ? `${span(r.repair)}으로 봅니다. 차를 보기 전의 추정입니다.` : "공고 글에서 고칠 곳을 찾지 못했습니다. 이상이 없다는 뜻은 아니고, 0원으로 계산했습니다.") : "아직 모르는 항목이 있어 합계를 내지 않습니다.",
@@ -252,7 +257,7 @@ export function answer(q: string, { input: i, result: r, bias, facts: fs }: Cont
     ],
     retail: () => (!r.max && r.verdict === "unknown"
       ? [r.why, ...rooms(i, r), needs]
-      : [`${VERDICT[r.verdict]}. ${r.why}`, needs, `소매로 사도 취득세(소매가의 ${Math.round(i.taxRate * 100)}%, ${won(Math.min(...i.retail) * i.taxRate)}쯤)를 냅니다. 최대 입찰가에는 이 몫을 넣지 않아 그만큼 조심스러운 값입니다.`, "대신 매매업자에게 사면 성능점검 기록과 보증이 따르고, 공매는 현 상태 그대로 사며 환불이 없습니다."]),
+      : [`${VERDICT[r.verdict]}. ${r.why}`, needs, `소매로 ${won(Math.min(...i.retail))}짜리를 사면 취득세와 이전등록비를 더해 ${won(retailCost(i, Math.min(...i.retail)))}이 듭니다. 공매로 살 때 드는 돈과 견준 결과입니다.`, "대신 매매업자에게 사면 성능점검 기록과 보증이 따르고, 공매는 현 상태 그대로 사며 환불이 없습니다."]),
     price: () => [r.target === null ? "예상 낙찰가를 내지 않은 차입니다. 최저입찰가부터 시작합니다." : `예상 낙찰가는 ${won(i.predicted)}입니다.${i.minBid !== null ? ` 최저입찰가는 ${won(i.minBid)}입니다.` : ""}`, r.target === null ? null : bias],
     cost: () => [
       `취득세는 낙찰가의 ${Math.round(i.taxRate * 100)}%${r.target !== null ? `라서, ${won(r.target)}에 낙찰받으면 ${won(r.target * i.taxRate)}입니다` : "입니다"}.`,

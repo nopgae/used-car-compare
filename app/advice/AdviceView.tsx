@@ -126,6 +126,7 @@ function Advice({ item, l, ended, data, now }: { item: string; l: Listing; ended
   const result = judge(input), ctx = { input, result, bias, facts: read };
   const ask = (text: string) => { const t = text.trim(); if (t) { setAsked((a) => [...a.slice(-19), t]); setQ(""); } };
   const title = carTitle(l), pay = SOURCES, ready = input.retail.length > 0, side = sideCosts(input, result);
+  const accident = read.find((f) => f.label === "사고")?.value === "있다고 적힘";
   const silent = read.filter((f) => f.value === null).map((f) => f.label);
 
   return (
@@ -149,7 +150,7 @@ function Advice({ item, l, ended, data, now }: { item: string; l: Listing; ended
           {!block && (
             <>
               <h2>{ready ? "같은 차의 소매가" : "엔카에서 비슷한 차 가격을 보고 넣어 주세요"}</h2>
-              <p>고를 조건: <strong>{[l.group ?? l.name, l.year && `${l.year}년식`, l.km !== null && `${km(l.km)} 안팎`, read.find((f) => f.label === "사고")?.value === "있다고 적힘" && "사고 이력 있는 차"].filter(Boolean).join(" · ")}</strong></p>
+              <p>고를 조건: <strong>{[l.group ?? l.name, l.year && `${l.year}년식`, l.km !== null && `${km(l.km)} 안팎`, accident && "사고 이력 있는 차"].filter(Boolean).join(" · ")}</strong></p>
               <p className="links">
                 <a className="button" href={encarUrl(l)} target="_blank" rel="noopener noreferrer">엔카에서 찾기 ↗</a>
                 <a href={`https://search.naver.com/search.naver?query=${encodeURIComponent(`${l.group ?? l.name} ${l.year ? `${l.year}년식 ` : ""}중고차 시세`)}`} target="_blank" rel="noopener noreferrer">다른 시세 검색 ↗</a>
@@ -160,7 +161,9 @@ function Advice({ item, l, ended, data, now }: { item: string; l: Listing; ended
           )}
           <div className={block ? undefined : "result"} aria-live="polite">
             {block ? <><p className="verdict-word">계산하지 않음</p><p>{block}</p></>
-              : ready && <><p className="verdict-word">{VERDICT[result.verdict]}</p><p>{result.why}</p><ul className="rooms">{rooms(input, result).map((t) => <li key={t}>{t}</li>)}</ul></>}
+              : ready && <><p className="verdict-word">{VERDICT[result.verdict]}</p>
+                {found.length === 0 && <p className="unseen">차 상태는 확인 안 됨{accident && ", 사고 이력 있음"}. 현장에서 보고 결정하세요.</p>}
+                <p>{result.why}</p><ul className="rooms">{rooms(input, result).map((t) => <li key={t}>{t}</li>)}</ul></>}
             <dl className="tiles">
               {result.max && <div className="main"><dt>최대 입찰가</dt><dd>{span(result.max)}</dd></div>}
               {result.known && <div className="main partial"><dt>알려진 수리비만 뺀 값</dt><dd>{span(result.known)}<small>최대 입찰가가 아닙니다. 모르는 항목의 견적만큼 더 낮춰야 합니다.</small></dd></div>}
@@ -169,6 +172,7 @@ function Advice({ item, l, ended, data, now }: { item: string; l: Listing; ended
             </dl>
             <Line r={result} minBid={l.minBid} predicted={predicted} />
             {!ready && result.need && result.target !== null && <p className="note">{won(result.target)}에 낙찰받는다면, 같은 차의 소매가가 <strong>{span(result.need)}</strong>은 돼야 본전입니다.</p>}
+            {!block && input.margin > 0 && (ready || result.need) && <p className="summary">여유 {won(input.margin)} 포함</p>}
             {predicted === null && !block && <p className="summary">예상가 없음: {predictionNote(l)}</p>}
           </div>
           <ul className="plain">
@@ -234,7 +238,7 @@ function Advice({ item, l, ended, data, now }: { item: string; l: Listing; ended
                 <div className="item"><p>탁송비</p><PairInput label="탁송비" value={tow} onChange={setTow} /><p className="summary"><Src s={pay.towLow} /> · <Src s={pay.towHigh} />. 거리에 맞게 고치세요. 제주와 견인은 더 듭니다.</p></div>
                 <div className="item"><Num label="공채·보관료 등 그 밖의 비용" value={other} onChange={setOther} /><p className="summary">공채는 지역과 배기량마다 달라 비워 두었습니다. 비우면 0원으로 계산합니다.</p></div>
                 <div className="item"><Num label="여유 금액" value={margin} onChange={setMargin} /><p className="summary">보증이 없는 만큼 남겨 둘 돈입니다. 비우면 0원으로 계산합니다.</p></div>
-                <p className="summary">최대 입찰가 = (소매가 − 수리비 − 이전등록비 − 탁송비 − 그 밖의 비용 − 여유 금액) ÷ (1 + 취득세율). 낮은 값은 소매가가 가장 낮고 비용이 가장 많이 드는 경우, 높은 값은 그 반대입니다.</p>
+                <p className="summary">최대 입찰가 = (소매로 살 때 드는 돈 − 수리비 − 이전등록비 − 탁송비 − 그 밖의 비용 − 여유 금액) ÷ (1 + 취득세율). 소매로 살 때 드는 돈 = 소매가 × (1 + 취득세율) + 이전등록비. 소매로 사도 세금은 내므로 실제로 드는 돈끼리 견줍니다. 낮은 값은 소매가가 가장 낮고 비용이 가장 많이 드는 경우, 높은 값은 그 반대입니다.</p>
               </details>
             </>
           )}

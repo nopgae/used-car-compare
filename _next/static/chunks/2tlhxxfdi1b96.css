@@ -1,0 +1,1 @@
+.card .photo img.small{object-fit:scale-down}.card .noimg{text-align:center;flex-direction:column;gap:4px;padding:0 8px}.card .noimg a{align-items:center;min-height:44px;display:inline-flex}.lightbox img{aspect-ratio:auto 4/3;margin:0 auto 4px}.lightbox-none{padding:24px 16px}
